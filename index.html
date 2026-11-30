@@ -2578,7 +2578,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v848 · 27.11.2026';
+const APP_VER='v849 · 30.11.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -19660,7 +19660,7 @@ function mmTab(t){
 function _mmTurSinif(ad){ const t=String(ad||'').toLocaleLowerCase('tr'); if(/hal[ıi]/.test(t))return 'hali'; if(/kuyum|alt[ıi]n|gold/.test(t))return 'kuyum'; if(/deri|leather/.test(t))return 'deri'; return 'diger'; }
 function _mmKayitTur(k,firmalar){ const fm=(firmalar||_moFirmalar()).find(x=>x.id===k.firmaId)||{}; const sb=(fm.subeler||[]).find(x=>String(x.ad||x.sehir||'')===String(k.magaza||'')); return [sb&&sb.tur,fm.tur,k.magaza,fm.ad].map(_mmTurSinif).find(t=>t!=='diger')||'diger'; }
 function _mmGirenPax(k){ let gp=_tdN(k.rehPax); if(!gp){ try{ const b=getRehBildirim().find(b=>_rehbBildEsle(b,k)); if(b) gp=_tdN(b.pax); }catch(e){} } return gp; }
-function _mmOpAd(kod){ try{ for(const parca of String(kod||'').split('+')){ const pk=getPackages().find(p=>_norm(p.paketKodu||'')===_norm(parca.replace(/×\d+$/,''))); if(pk){ const ad=_resOpAd(pk); if(ad) return ad; } } }catch(e){} return ''; }
+function _mmOpAd(kod){ try{ { const _f=getPackages().find(p=>_norm(p.paketKodu||'')===_norm(String(kod||'').replace(/×\d+$/,''))); if(_f){ const _a=_resOpAd(_f); if(_a) return _a; } } for(const parca of String(kod||'').split('+')){ const pk=getPackages().find(p=>_norm(p.paketKodu||'')===_norm(parca.replace(/×\d+$/,''))); if(pk){ const ad=_resOpAd(pk); if(ad) return ad; } } }catch(e){} return ''; }
 // v830: dönem ölçütü — 'kalkis' (grup/tur kalkış tarihi, varsayılan) ya da 'giris' (mağaza giriş tarihi). Tüm mağaza ekranlarında ortak.
 function _mmOlcut(){ return window._mmOlcutSec||'kalkis'; }
 function _mmDonemTarih(k){ if(_mmOlcut()==='kalkis'){ const kz=String(k.kalkis||'').trim(); if(/^\d{4}-\d{2}-\d{2}$/.test(kz)) return kz; } return String(_pdate(k.tarih)||''); }
@@ -19754,7 +19754,7 @@ function _mmRehberOzet(){
   const Z=getMagMuhAktif().filter(_mmDonemF('_mrh')).filter(k=>!k.plan);
   // tur = kod|kalkış|rehber
   const T={};
-  Z.forEach(k=>{ const reh=String(k.rehberAd||'').trim()||'(rehber yok)'; const kod=String(k.kod||'').trim().toUpperCase()||'—'; const op=_mmOpAd(kod);
+  Z.forEach(k=>{ const reh=String(k.rehberAd||'').trim()||'(rehber yok)'; const kod=String(k.kod||'').trim().toUpperCase()||'—'; const op=String(k.op||'').trim()||_mmOpAd(kod);
     if(opF&&_norm(op)!==_norm(opF)) return; if(kodF&&kod!==kodF) return;
     const tk=kod+'|'+String(k.kalkis||'')+'|'+reh;
     const t=T[tk]=T[tk]||{reh,kod,kalkis:k.kalkis||'',op,pax:0,gir:0,ciro:0,acente:0,rehPay:0,hali:0,kuyum:0,deri:0,diger:0,bek:0,n:0,mag:new Set(),tarih:''};
@@ -19780,7 +19780,7 @@ function renderMagRehber(){
   const SR={ppax:'Ciro P.Pax',ciro:'Toplam ciro',girY:'Giriş %',tur:'Tur sayısı',gpax:'Giren P.Pax',acente:'Acente kom.'};
   R.sort((a,b)=>(b[W._mrhSira]||0)-(a[W._mrhSira]||0)||b.ciro-a.ciro);
   const T=R.reduce((t,r)=>{ t.tur+=r.tur; t.pax+=r.pax; t.gir+=r.gir; t.ciro+=r.ciro; t.acente+=r.acente; t.hali+=r.hali; t.kuyum+=r.kuyum; t.deri+=r.deri; t.bek+=r.bek; return t; },{tur:0,pax:0,gir:0,ciro:0,acente:0,hali:0,kuyum:0,deri:0,bek:0});
-  const ops=[...new Set(getMagMuhAktif().map(k=>_mmOpAd(k.kod)).filter(Boolean))].sort();
+  const ops=[...new Set(getMagMuhAktif().map(k=>String(k.op||'').trim()||_mmOpAd(k.kod)).filter(Boolean))].sort();
   const kodlar=[...new Set(getMagMuhAktif().map(k=>String(k.kod||'').trim().toUpperCase()).filter(Boolean))].sort();
   const gizli=(typeof sbRol!=='undefined'&&sbRol==='sirket');
   const enP=R.slice().sort((a,b)=>b.ppax-a.ppax)[0], enT=R.slice().sort((a,b)=>b.tur-a.tur)[0];
