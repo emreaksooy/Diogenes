@@ -2578,7 +2578,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v849 · 30.11.2026';
+const APP_VER='v850 · 30.11.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -19776,7 +19776,7 @@ function renderMagRehber(){
   const box=document.getElementById('magmuhRehberWrap'); if(!box) return;
   if(_cloudOn&&sbRol&&_acl('magmuh')==='-'){ box.innerHTML='<div class="card"><b>Bu bölüme erişim yetkiniz yok.</b></div>'; return; }
   const W=window; W._mrhSira=W._mrhSira||'ppax'; W._mrhAcik=W._mrhAcik||new Set();
-  const R=_mmRehberOzet();
+  const R0=_mmRehberOzet(); const rehF=W._mrhReh||''; const R=rehF?R0.filter(r=>r.reh===rehF):R0; const rehListe=R0.map(r=>r.reh).sort((a,b)=>String(a).localeCompare(String(b),'tr')); if(rehF&&R[0]) W._mrhAcik.add(R[0].reh);
   const SR={ppax:'Ciro P.Pax',ciro:'Toplam ciro',girY:'Giriş %',tur:'Tur sayısı',gpax:'Giren P.Pax',acente:'Acente kom.'};
   R.sort((a,b)=>(b[W._mrhSira]||0)-(a[W._mrhSira]||0)||b.ciro-a.ciro);
   const T=R.reduce((t,r)=>{ t.tur+=r.tur; t.pax+=r.pax; t.gir+=r.gir; t.ciro+=r.ciro; t.acente+=r.acente; t.hali+=r.hali; t.kuyum+=r.kuyum; t.deri+=r.deri; t.bek+=r.bek; return t; },{tur:0,pax:0,gir:0,ciro:0,acente:0,hali:0,kuyum:0,deri:0,bek:0});
@@ -19791,6 +19791,7 @@ function renderMagRehber(){
       ${_mmDonemSec('_mrh','renderMagRehber')}
       <select onchange="window._mrhOp=this.value;renderMagRehber()" style="${_MM_INP}"><option value="">Tüm operatörler</option>${ops.map(o=>`<option ${W._mrhOp===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
       <select onchange="window._mrhKod=this.value;renderMagRehber()" style="${_MM_INP}"><option value="">Tüm ürünler</option>${kodlar.map(o=>`<option ${W._mrhKod===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
+      <select onchange="window._mrhReh=this.value;renderMagRehber()" style="${_MM_INP}"><option value="">Tüm rehberler</option>${rehListe.map(o=>`<option ${W._mrhReh===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
       <select onchange="window._mrhSira=this.value;renderMagRehber()" style="${_MM_INP}">${Object.keys(SR).map(k=>`<option value="${k}" ${W._mrhSira===k?'selected':''}>Sırala: ${SR[k]}</option>`).join('')}</select>
       <span style="margin-left:auto;font-size:.74rem;color:var(--muted)">${R.length} rehber · ${T.tur} tur</span>
       <button class="btn btn-outline btn-sm" onclick="mmRehberExcel()">📥 Excel</button>
