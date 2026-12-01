@@ -2578,7 +2578,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v851 · 02.12.2026';
+const APP_VER='v852 · 02.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -10018,6 +10018,19 @@ function _mutIssues(){
     }
     out.push({tip:'seferUrunYok',pkgId:g.pkgId,kalkis:g.kalkis,voucher:'—',kod:pk.paketKodu||pk.paketAdi||'',detay:'uçak bu tarihe liste açtı, üründe bu kalkış tarihi yok — tarihi ürüne ekleyin'});
   });
+  // UÇUŞSUZ yolcu: PNR var ama uçuş no boş (yeniden biletlenmiş/beklemede) → 'uçuş yok' transferi
+  grids.forEach(g=>{
+    if(!g||!g.pkgId||!g.kalkis||!(g.rows||[]).length) return;
+    try{ const gf=_isoDiff(_opsToday(),g.kalkis); if(gf>14||gf<-1) return; }catch(e){}
+    const pk=pkgs.find(p=>p.id===g.pkgId)||{}; const kod=pk.paketKodu||'';
+    const grupV={};
+    (g.rows||[]).filter(x=>_isim(x)&&_durumEff(x)!=='iptal').forEach(x=>{
+      const pnrVar=String(x.d_pnr||'').trim()||String(x.g_pnr||'').trim();
+      const ucVar=String(x.d_u1||'').trim()||String(x.d_u2||'').trim()||String(x.g_u1||'').trim()||String(x.g_u2||'').trim();
+      if(pnrVar&&!ucVar){ const v=String(x.resno||'').trim()||'—'; grupV[v]=(grupV[v]||0)+1; }
+    });
+    Object.keys(grupV).forEach(v=>out.push({tip:'ucussuz',pkgId:g.pkgId,kalkis:g.kalkis,voucher:v,kod,detay:grupV[v]+' yolcu PNR var ama uçuş no yok — "uçuş yok" transferi oluşur, uçuşu girin'}));
+  });
   // aynı uyarının tekrarını ele (yinelenen rezv kayıtları vb.)
   const tekil=[], gz=new Set();
   out.forEach(x=>{ const k=x.tip+'|'+x.pkgId+'|'+x.kalkis+'|'+x.voucher+'|'+x.detay; if(gz.has(k)) return; gz.add(k); tekil.push(x); });
@@ -14671,9 +14684,9 @@ function _opsUyarilar(gun){
   try{ _rzDeadlineler(gun||7).filter(x=>x.tarih>=bugun&&x.tarih<=son).filter(x=>RZ_KONF_ALARM||x.tip!=='konf').slice(0,40).forEach(x=>{
     out.push({tarih:x.tarih,ikon:x.tip==='konf'?'🏨':'⏳',onem:x.tip==='konf'?1:2,mesaj:(x.tip==='konf'?('Otel konfirmesi yok — '):(x.ne+' — '))+x.otel+' · '+x.kim+(x.ek?' · '+x.ek:'')+(x.tip!=='konf'?' · giriş '+_rzTrT(x.giris):''),git:"showPage('rezervasyon');rzDeadlineAc('"+x.rid+"',"+x.ki+")"}); }); }catch(e){}
   // uçak listesi ↔ rezervasyon ÇARPIŞMALARI (Rezervasyon Monitörü)
-  try{ _mutIssues().filter(x=>x.kalkis>=bugun&&x.kalkis<=son).forEach(x=>{
-    const AD={ucakYok:'Rezervasyon var, UÇAK LİSTESİNDE YOK',rezvYok:'Uçak listesinde var, REZERVASYONDA YOK',ucFark:'Uçuş bilgisi UYUŞMUYOR',iptalBilet:'İPTAL rezervasyon — BİLET İPTALİ gerekli',biletIptalRezvAktif:'Bilet İPTAL işaretli — REZERVASYON AKTİF'};
-    out.push({tarih:x.kalkis,ikon:'⚡',onem:3,pkgId:x.pkgId,kalkis:x.kalkis,mutTip:x.tip,voucher:x.voucher,mesaj:(AD[x.tip]||x.tip)+' — '+(x.kod||'')+' · '+(x.voucher||'')+(x.detay?' · '+x.detay:''),git:"showPage('ucak');setTimeout(()=>{try{ucakOpen('"+x.pkgId+"','"+x.kalkis+"')}catch(e){}},80)"}); }); }catch(e){}
+  try{ const sonTut=_isoAdd(bugun,14); _mutIssues().filter(x=>x.kalkis>=bugun&&x.kalkis<=sonTut).forEach(x=>{
+    const AD={ucakYok:'Rezervasyon var, UÇAK LİSTESİNDE YOK',rezvYok:'Uçak listesinde var, REZERVASYONDA YOK',ucFark:'Uçuş bilgisi UYUŞMUYOR',iptalBilet:'İPTAL rezervasyon — BİLET İPTALİ gerekli',biletIptalRezvAktif:'Bilet İPTAL işaretli — REZERVASYON AKTİF',ucussuz:'UÇUŞSUZ yolcu — PNR var, uçuş no yok',seferUrunYok:'Uçak listesi tarihi üründe yok'};
+    out.push({tarih:x.kalkis,ikon:x.tip==='ucussuz'?'✈️':'⚡',onem:3,pkgId:x.pkgId,kalkis:x.kalkis,mutTip:x.tip,voucher:x.voucher,kod:x.kod,mutAd:(AD[x.tip]||x.tip),mesaj:(AD[x.tip]||x.tip)+' — '+(x.kod||'')+' · '+(x.voucher||'')+(x.detay?' · '+x.detay:''),git:"showPage('ucak');setTimeout(()=>{try{ucakOpen('"+x.pkgId+"','"+x.kalkis+"')}catch(e){}},80)"}); }); }catch(e){}
   // UÇUŞ DEĞİŞİKLİKLERİ (import diff — son 3 günde tespit edilenler)
   try{ (window._ucusDegisim||[]).filter(d=>d.ts>Date.now()-3*86400000).forEach(d=>{
     out.push({tarih:d.kalkis,ikon:'🛎',onem:3,mesaj:'UÇUŞ DEĞİŞTİ — '+d.mesaj,git:"opsTab('transfer');opsTrSet('"+d.kalkis+"')"}); }); }catch(e){}
@@ -14728,11 +14741,16 @@ function _opsVdGridSil(pkgId,kalkis){
   });
 }
 function _opsUyariPanelHTML(){
-  const uy=_opsUyarilar(7);
+  const uyRaw=_opsUyarilar(7);
+  // Seçenek A: gürültülü tipleri (rezvYok, iptalBilet) sefer başına tek satırda topla
+  const _topluTip=new Set(['rezvYok','iptalBilet']); const _grp={}, uy=[];
+  uyRaw.forEach(u=>{ if(_topluTip.has(u.mutTip)){ const k=u.pkgId+'|'+u.kalkis+'|'+u.mutTip; if(!_grp[k]){ _grp[k]=Object.assign({},u,{_n:0}); uy.push(_grp[k]); } _grp[k]._n++; } else uy.push(u); });
+  uy.forEach(u=>{ if(u._n){ u.mesaj=(u._n>1?(u._n+' voucher'):'1 voucher')+' — '+(u.kod||'')+' · '+(u.mutAd||''); } });
+  uy.sort((a,b)=>String(a.tarih).localeCompare(String(b.tarih))||((b.onem||0)-(a.onem||0)));
   const gunFar2=iso=>{const n=_isoDiff(_opsToday(),iso); return n===0?'BUGÜN':(n===1?'yarın':n+' gün sonra');};
   if(!uy.length) return '<div class="card" style="margin-bottom:12px;border:1.5px solid #86efac;background:#f0fdf4"><b style="font-size:.85rem;color:#166534">✓ Önümüzdeki 7 gün temiz — atanmamış transfer, rehber ve mağaza yok.</b></div>';
   return '<div class="card" style="margin-bottom:12px;border:1.5px solid #fca5a5;background:#fff8f6">'
-   +'<div style="font-weight:800;font-size:.9rem;color:#b91c1c;margin-bottom:8px">⚠ Operasyon Uyarıları — önümüzdeki 7 gün ('+uy.length+')</div>'
+   +'<div style="font-weight:800;font-size:.9rem;color:#b91c1c;margin-bottom:8px">⚠ Operasyon & Tutarlılık Uyarıları ('+uy.length+')</div>'
    +uy.slice(0,25).map(u=>'<div onclick="'+u.git+'" style="display:flex;gap:9px;align-items:center;padding:5px 6px;border-bottom:1px dashed #fecaca;cursor:pointer;font-size:.8rem" onmouseover="this.style.background=\'#fef2f2\'" onmouseout="this.style.background=\'\'">'
      +'<b style="min-width:86px;color:'+(_isoDiff(_opsToday(),u.tarih)<=1?'#b91c1c':'#b45309')+'">'+_fmtDateTR(u.tarih)+'</b>'
      +'<span style="min-width:70px;font-size:.7rem;font-weight:700;color:var(--muted)">'+gunFar2(u.tarih)+'</span>'
@@ -16025,7 +16043,7 @@ function renderTrYeni(){
     const hat=_trHatTipi(r.rota||'');
     const pt=txt=>{ const p=String(txt||'—').split(' · '); return `<span class="pt" title="${esc(txt||'')}">${esc(p[0])}${p[1]?` <small>· ${esc(p.slice(1).join(' · '))}</small>`:''}</span>`; };
     let durum;
-    if(r.grup){ durum=`<div class="okl"><span class="kod" title="${r.onay?'onaylı':'atandı'}">${esc(_trKodOf(r.grup))}</span>${gr.firma?`<span class="f">${esc(gr.firma)}</span>`:''}${gr.arac||gr.arac2?`<span>${esc([gr.arac,gr.arac2].filter(Boolean).join(' + '))}</span>`:''}${gr.plaka?`<span class="plk">${esc(gr.plaka)}</span>`:''}</div><div class="oks">${[gr.soforAd||gr.sofor?'Şoför '+(gr.soforAd||gr.sofor):'',gr.soforTel||gr.stel||'',dep.saat?'depar '+dep.saat:'',r.onay?'✓ onaylı':'onay bekliyor',!gr.plaka?'plaka girilmedi':''].filter(Boolean).map(esc).join(' · ')}</div>`; }
+    if(r.grup){ durum=`<div class="okl"><span class="kod" title="${r.onay?'onaylı':'atandı'}">${esc(_trKodOf(r.grup))}</span>${gr.firma?`<span class="f">${esc(gr.firma)}</span>`:''}${gr.arac||gr.arac2?`<span>${esc([gr.arac,gr.arac2].filter(Boolean).join(' + '))}</span>`:''}${gr.plaka?`<span class="plk">${esc(gr.plaka)}</span>`:''}</div><div class="oks">${[gr.soforAd||gr.sofor?'Şoför '+(gr.soforAd||gr.sofor):'',gr.soforTel||gr.stel||'',dep.saat?'depar '+dep.saat:'',!gr.plaka?'plaka girilmedi':''].filter(Boolean).map(esc).join(' · ')}</div>${_trOnayKart(r.onay,`_trOnayGrup('${esc(r.grup)}')`,_trOnayTtl(r))}`; }
     else if(r.tahsis){ durum=`<div class="ths"><span class="kod">TAHSİS</span>${esc([r.tahsis.firma,r.tahsis.arac].filter(Boolean).join(' · ')||'tur aracı')}</div><div class="oks">${r.tahsis.plaka?esc(r.tahsis.plaka):'plaka girilmedi — Tahsisler\'den ekle'}</div>`; }
     else { durum=`<button class="ata" onclick="event.stopPropagation();_trYeniAta('${esc(r.id)}')">🚌 Taşımacı ata ${!dep.saat?'<span>depar saati yok</span>':''}</button>`; }
     return `<div class="row ${esc(r.tip)} ${sel?'sel':''} ${x.gece?'gece':''} ${r.onay?'onay':''}">
@@ -16053,7 +16071,7 @@ function renderTrYeni(){
       <div class="route" onclick="_trDetayCoklu('${enc}')" title="Detay: tüm uçuşlar ve yolcular"><div class="l">${nereden.length===1?pt(nereden[0]):`<span class="pt">${esc(nereden.map(n=>n.split(' · ')[0]).join(' / '))}</span>`}<button class="pin${U.some(x=>x.r.ovrNereden)?' man':''}" title="Alınış yerini düzelt — bu karttaki tüm transferler" onclick="event.stopPropagation();_trYerAc('${enc}','nereden',true)">📍</button><span class="arr">→</span>${nereye.length===1?pt(nereye[0]):`<span class="pt">${esc(nereye.map(n=>n.split(' · ')[0]).join(' / '))}</span>`}<button class="pin${U.some(x=>x.r.ovrNereye)?' man':''}" title="Bırakış yerini düzelt — bu karttaki tüm transferler" onclick="event.stopPropagation();_trYerAc('${enc}','nereye',true)">📍</button></div><div class="ucl">${ucl}</div></div>
       <div class="who"><span class="op">${u1(r=>r.op).map(esc).join(' + ')||'—'} · ${u1(r=>r.urun).map(u=>`<span class="tag urun">${esc(u)}</span>`).join(' ')}</span><span class="reh">${rehler.length?'Rehber: '+rehler.map(esc).join(' + '):'<em>Rehber yok</em>'}</span></div>
       <div class="pax"><span class="n">${paxT}</span><span class="l">pax</span></div>
-      <div class="state"><div class="okl"><span class="kod">${esc(_trKodOf(r0.grup))}</span>${gr.firma?`<span class="f">${esc(gr.firma)}</span>`:''}${gr.arac||gr.arac2?`<span>${esc([gr.arac,gr.arac2].filter(Boolean).join(' + '))}</span>`:''}${gr.plaka?`<span class="plk">${esc(gr.plaka)}</span>`:''}</div><div class="oks">${[gr.soforAd||gr.sofor?'Şoför '+(gr.soforAd||gr.sofor):'',gr.soforTel||gr.stel||'',U.length+' uçuş tek araç',r0.onay?'✓ onaylı':'onay bekliyor',!gr.plaka?'plaka girilmedi':''].filter(Boolean).map(esc).join(' · ')}</div></div>
+      <div class="state"><div class="okl"><span class="kod">${esc(_trKodOf(r0.grup))}</span>${gr.firma?`<span class="f">${esc(gr.firma)}</span>`:''}${gr.arac||gr.arac2?`<span>${esc([gr.arac,gr.arac2].filter(Boolean).join(' + '))}</span>`:''}${gr.plaka?`<span class="plk">${esc(gr.plaka)}</span>`:''}</div><div class="oks">${[gr.soforAd||gr.sofor?'Şoför '+(gr.soforAd||gr.sofor):'',gr.soforTel||gr.stel||'',U.length+' uçuş tek araç',!gr.plaka?'plaka girilmedi':''].filter(Boolean).map(esc).join(' · ')}</div>${_trOnayKart(r0.onay,`_trOnayGrup('${esc(r0.grup)}')`,_trOnayTtl(r0))}</div>
     </div>`; };
   const cizim=[]; const gIdx={};
   L.forEach(x=>{ const g0=x.r.grup; if(g0&&x.r.tip!=='TUR'){ if(gIdx[g0]!=null){ cizim[gIdx[g0]].push(x); return; } gIdx[g0]=cizim.length; cizim.push([x]); } else cizim.push([x]); });
@@ -20868,7 +20886,7 @@ function renderOpsMutabakat(){
       <td style="${td}"><b>${x.pax||''}</b></td>
       <td style="${td};font-size:.7rem;color:var(--muted)">${esc(x.detay)}</td>
       <td style="${td}">${x.gun}</td>
-      <td style="${td};white-space:nowrap">${x.tahsis?'<span style="color:#92400e;font-weight:700;font-size:.68rem">tahsise dahil</span>':(x.edit?(function(){ const oto=x.fKaynak&&x.fKaynak!=='elle'; return `<input inputmode="decimal" value="${esc(x.fKaynak==='elle'?x.ucret:'')}" placeholder="${esc(oto?x.ucret:'—')}" style="width:64px;padding:3px 6px;border:1.5px solid ${oto?'#86efac':'var(--border)'};border-radius:7px;text-align:right;font-family:inherit" onchange="_mutUcretSet('${x.edit}','ucret',this.value)"><select onchange="_mutUcretSet('${x.edit}','ucretPara',this.value)" style="padding:3px 4px;border:1.5px solid var(--border);border-radius:7px;font-family:inherit;font-size:.7rem">${['EUR','USD','TRY'].map(p=>`<option ${x.ucretPara===p?'selected':''}>${p}</option>`).join('')}</select>${oto?'<span style="color:#166534;font-weight:700;font-size:.62rem;margin-left:3px">'+esc(x.ucret)+' '+esc(x.ucretPara)+' · '+esc(x.fKaynak)+'</span>':(x.fKaynak===''&&!x.ucret?(function(){ const _u=_afDonemUyari(x.firma,x.tarih); return _u?'<span style="color:#b45309;font-weight:800;font-size:.62rem;margin-left:3px" title="'+esc(_u)+'">⚠ tarih dışı</span>':'<span style="color:#b45309;font-weight:700;font-size:.62rem;margin-left:3px" title="Firma kontratında bu iş için fiyat tanımlı değil — tarife gir ya da elle yaz">tarife yok</span>'; })():'')}`; })():esc(x.ucret?x.ucret+' '+x.ucretPara:'—'))}</td></tr>`;
+      <td style="${td};white-space:nowrap">${x.tahsis?'<span style="color:#92400e;font-weight:700;font-size:.68rem">tahsise dahil</span>':(x.edit?(function(){ const oto=x.fKaynak&&x.fKaynak!=='elle'; return `<input inputmode="decimal" value="${esc(x.fKaynak==='elle'?x.ucret:'')}" placeholder="${esc(oto?x.ucret:'—')}" style="width:64px;padding:3px 6px;border:1.5px solid ${oto?'#86efac':'var(--border)'};border-radius:7px;text-align:right;font-family:inherit" onchange="_mutUcretSet('${x.edit}','ucret',this.value)"><select onchange="_mutUcretSet('${x.edit}','ucretPara',this.value)" style="padding:3px 4px;border:1.5px solid var(--border);border-radius:7px;font-family:inherit;font-size:.7rem">${['EUR','USD','TRY'].map(p=>`<option ${x.ucretPara===p?'selected':''}>${p}</option>`).join('')}</select>${oto?'<span style="color:#166534;font-weight:700;font-size:.62rem;margin-left:3px">'+esc(x.ucret)+' '+esc(x.ucretPara)+' · '+esc(x.fKaynak)+'</span>'+(function(){ const _u=_afDonemUyari(x.firma,x.tarih); return _u?'<span style="color:#b45309;font-weight:800;font-size:.62rem;margin-left:4px" title="'+esc(_u)+' — fiyat süresi geçmiş dönemden alındı">⚠ dönem dışı</span>':''; })():(x.fKaynak===''&&!x.ucret?(function(){ const _u=_afDonemUyari(x.firma,x.tarih); return _u?'<span style="color:#b45309;font-weight:800;font-size:.62rem;margin-left:3px" title="'+esc(_u)+'">⚠ tarih dışı</span>':'<span style="color:#b45309;font-weight:700;font-size:.62rem;margin-left:3px" title="Firma kontratında bu iş için fiyat tanımlı değil — tarife gir ya da elle yaz">tarife yok</span>'; })():'')}`; })():esc(x.ucret?x.ucret+' '+x.ucretPara:'—'))}</td></tr>`;
   });
   if(curF!==null) h+=araToplam(curF);
   h+='</table></div>';
@@ -21508,7 +21526,7 @@ function _renderOpsTahsisIc(box){
           <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">PLAKA<input id="the_plaka" value="${esc(a.plaka||'')}" list="thsPlakaL" onchange="thsPlakaSecildi()" style="padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.8rem;width:100px;text-transform:uppercase"><datalist id="thsPlakaL"></datalist></label>${li('ŞOFÖR','sofor',a.sofor,110)}${li('ŞOFÖR TEL','stel',a.stel,110)}
           <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">BAŞLANGIÇ<input id="the_bas" type="date" value="${esc(_pdate(a.bas)||'')}" style="padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.8rem"></label>
           <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">BİTİŞ<input id="the_bit" type="date" value="${esc(_pdate(a.bit)||'')}" style="padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.8rem"></label>
-          ${li('BAŞLANGIÇ YERİ','basyer',a.basYer||t.basYer,120,'AYT / otel adı')}<label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">BAŞ. SAATİ<input id="the_bassaat" type="time" value="${esc(a.basSaat||'')}" style="padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.8rem;width:96px"></label>${li('TUR / GÖREV','gorev',a.gorev,130)}${li('PROGRAM','program',a.program,180)}${li('FİYAT','fiyat',a.fiyat,70)}${li('NOT','not',a.not,110)}
+          ${li('BAŞLANGIÇ YERİ','basyer',a.basYer||t.basYer,120,'AYT / otel adı')}<label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">BAŞ. SAATİ<input id="the_bassaat" type="time" value="${esc(a.basSaat||'')}" style="padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.8rem;width:96px"></label>${li('TUR / GÖREV','gorev',a.gorev,130)}${li('PROGRAM','program',a.program,180)}${li('TOPLAM FİYAT','fiyat',a.fiyat,90)}${li('NOT','not',a.not,110)}
           <button class="btn btn-primary" onclick="thsGuncelle('${t.gid}','${t.aid}')">💾 Kaydet</button>
         </div></td></tr>`;})():''}`).join('')}
   </table></div>`:'<p class="section-tip">Henüz tahsis atanmadı.</p>';
@@ -22023,6 +22041,7 @@ function _trDetayCoklu(enc){
   </div>`;
 }
 function _trAtamaKaldir(id){ _trSatKaydet(id,{grup:null,onay:false}); window._trKod=null; renderOpsTransfer(); }
+function _trOnayGrup(grupId){ try{ const rows=_trGenRows().filter(r=>r.grup===grupId); if(!rows.length) return; const hedef=!rows.every(r=>r.onay); const bil=hedef?{ts:Date.now(),kim:((sbUser&&sbUser.email)||'').split('@')[0]}:null; rows.forEach(r=>_trSatKaydet(r.id,{onay:hedef,onayBilgi:bil})); renderOpsTransfer(); }catch(e){} }
 function _trOnayTtl(r){ const b=r&&r.onayBilgi; if(!b) return ''; const t=b.ts?_fmtDateTR(new Date(b.ts).toISOString().slice(0,10)):''; return 'Onaylayan: '+(b.kim||'—')+(t?(' · '+t):''); }
 function _trOnayKart(onayli,onclick,ttl){ return onayli ? `<span onclick="event.stopPropagation();${onclick}" title="${esc((ttl||'')+' · geri almak icin tikla')}" style="margin-top:4px;display:inline-block;cursor:pointer;color:#166534;background:#dcfce7;border-radius:8px;padding:2px 9px;font-size:.66rem;font-weight:700">✓ onayli</span>` : `<button onclick="event.stopPropagation();${onclick}" style="margin-top:4px;background:#16a34a;color:#fff;border:none;border-radius:8px;padding:3px 11px;font-size:.7rem;font-weight:700;cursor:pointer">✓ Onayla</button>`; }
 function _trOnay(id){ const r=_trGenRows().find(x=>x.id===id); const yeni=!(r&&r.onay); _trSatKaydet(id,yeni?{onay:true,onayBilgi:{ts:Date.now(),kim:((sbUser&&sbUser.email)||'').split('@')[0]}}:{onay:false,onayBilgi:null}); renderOpsTransfer(); }
