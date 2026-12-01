@@ -2578,7 +2578,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v850 · 30.11.2026';
+const APP_VER='v851 · 02.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -19526,6 +19526,7 @@ function _afHizmetFiyat(firmaAd,tarihIso,hzId,arTip){
   const v=(f.kHiz||{})[hzId+'|'+_afTipN(arTip)+'|'+don.id];
   return (v!=null&&String(v).trim()!=='')?{fiyat:_tdN(v),para:f.kPara||'EUR'}:null;
 }
+function _afDonemUyari(firmaAd,tarihIso){ try{ const f=_afFirmaBul(firmaAd); if(!f||!tarihIso) return ''; const dnm=(f.kDonem||[]).filter(d=>d&&d.bas&&d.bit); if(!dnm.length) return ''; if(_afDonemBul(f,tarihIso)) return ''; const ar=dnm.map(d=>_fmtDateTR(d.bas)+'–'+_fmtDateTR(d.bit)).join(', '); return (f.ad||firmaAd)+' için '+_fmtDateTR(tarihIso)+' tarihli geçerli tarife yok (tanımlı: '+ar+')'; }catch(e){ return ''; } }
 function _afTahsisFiyat(firmaAd,tarihIso,arTip){
   const f=_afFirmaBul(firmaAd); if(!f) return null; const don=_afDonemBul(f,tarihIso); if(!don) return null;
   const v=(f.kTahsis||{})[_afTipN(arTip)+'|'+don.id];
@@ -20867,7 +20868,7 @@ function renderOpsMutabakat(){
       <td style="${td}"><b>${x.pax||''}</b></td>
       <td style="${td};font-size:.7rem;color:var(--muted)">${esc(x.detay)}</td>
       <td style="${td}">${x.gun}</td>
-      <td style="${td};white-space:nowrap">${x.tahsis?'<span style="color:#92400e;font-weight:700;font-size:.68rem">tahsise dahil</span>':(x.edit?(function(){ const oto=x.fKaynak&&x.fKaynak!=='elle'; return `<input inputmode="decimal" value="${esc(x.fKaynak==='elle'?x.ucret:'')}" placeholder="${esc(oto?x.ucret:'—')}" style="width:64px;padding:3px 6px;border:1.5px solid ${oto?'#86efac':'var(--border)'};border-radius:7px;text-align:right;font-family:inherit" onchange="_mutUcretSet('${x.edit}','ucret',this.value)"><select onchange="_mutUcretSet('${x.edit}','ucretPara',this.value)" style="padding:3px 4px;border:1.5px solid var(--border);border-radius:7px;font-family:inherit;font-size:.7rem">${['EUR','USD','TRY'].map(p=>`<option ${x.ucretPara===p?'selected':''}>${p}</option>`).join('')}</select>${oto?'<span style="color:#166534;font-weight:700;font-size:.62rem;margin-left:3px">'+esc(x.ucret)+' '+esc(x.ucretPara)+' · '+esc(x.fKaynak)+'</span>':(x.fKaynak===''&&!x.ucret?'<span style="color:#b45309;font-weight:700;font-size:.62rem;margin-left:3px" title="Firma kontratında bu iş için fiyat tanımlı değil — tarife gir ya da elle yaz">tarife yok</span>':'')}`; })():esc(x.ucret?x.ucret+' '+x.ucretPara:'—'))}</td></tr>`;
+      <td style="${td};white-space:nowrap">${x.tahsis?'<span style="color:#92400e;font-weight:700;font-size:.68rem">tahsise dahil</span>':(x.edit?(function(){ const oto=x.fKaynak&&x.fKaynak!=='elle'; return `<input inputmode="decimal" value="${esc(x.fKaynak==='elle'?x.ucret:'')}" placeholder="${esc(oto?x.ucret:'—')}" style="width:64px;padding:3px 6px;border:1.5px solid ${oto?'#86efac':'var(--border)'};border-radius:7px;text-align:right;font-family:inherit" onchange="_mutUcretSet('${x.edit}','ucret',this.value)"><select onchange="_mutUcretSet('${x.edit}','ucretPara',this.value)" style="padding:3px 4px;border:1.5px solid var(--border);border-radius:7px;font-family:inherit;font-size:.7rem">${['EUR','USD','TRY'].map(p=>`<option ${x.ucretPara===p?'selected':''}>${p}</option>`).join('')}</select>${oto?'<span style="color:#166534;font-weight:700;font-size:.62rem;margin-left:3px">'+esc(x.ucret)+' '+esc(x.ucretPara)+' · '+esc(x.fKaynak)+'</span>':(x.fKaynak===''&&!x.ucret?(function(){ const _u=_afDonemUyari(x.firma,x.tarih); return _u?'<span style="color:#b45309;font-weight:800;font-size:.62rem;margin-left:3px" title="'+esc(_u)+'">⚠ tarih dışı</span>':'<span style="color:#b45309;font-weight:700;font-size:.62rem;margin-left:3px" title="Firma kontratında bu iş için fiyat tanımlı değil — tarife gir ya da elle yaz">tarife yok</span>'; })():'')}`; })():esc(x.ucret?x.ucret+' '+x.ucretPara:'—'))}</td></tr>`;
   });
   if(curF!==null) h+=araToplam(curF);
   h+='</table></div>';
@@ -21097,6 +21098,7 @@ function _renderOpsTransferKlasik(){
             ${ucTx?`<div class="trk-ucus">✈ ${esc(ucTx)}</div>`:''}
             <div class="trk-alt">${u1(r=>r.nereden).map(esc).join(' / ')} → ${u1(r=>r.nereye).map(esc).join(' / ')} · <b>${paxT} pax</b>${rehTx?' · '+esc(rehTx):''}</div>
             <span class="trk-durum${durumTx?'':' yok'}">${durumTx?esc(durumTx):'atanmadı'}</span>
+            ${r0.grup?_trOnayKart(U.every(x=>x.r.onay),`_trOnayCoklu('${_idsEnc}')`,_trOnayTtl(r0)):''}
           </div>
           <button class="trk-dots" onclick="event.stopPropagation();_trKartMenuCoklu('${_idsEnc}','${esc(dh0.saat||'')}','${r0.grup}')">⋯</button>
         </div>`;
@@ -21132,6 +21134,7 @@ function _renderOpsTransferKlasik(){
           ${r.ucus&&r.saat?`<div class="trk-ucus">✈ ${esc(r.ucus)} · ${r.tip==='G'?'iniş':'uçuş'} <b>${esc(r.saat)}</b></div>`:''}
           <div class="trk-alt">${esc(r.nereden)} → ${esc(r.nereye)} · <b>${r.pax} pax</b>${ri.ad?' · '+esc(ri.ad):''}${gece?' · <span style="color:#b45309;font-weight:800">GECE</span>':''}${_opsTrDate2?' · '+_fmtDateTR(r.tarih):''}</div>
           <span class="trk-durum${durumTx?'':(thsTx?' ths':' yok')}">${durumTx?esc(durumTx):(thsTx?esc(thsTx):'atanmadı')}</span>
+          ${r.grup?_trOnayKart(r.onay,`_trOnay('${r.id}')`,_trOnayTtl(r)):''}
         </div>
         <button class="trk-dots" onclick="event.stopPropagation();_trKartMenu('${r.id}','${esc(dh.saat||'')}')">⋯</button>
       </div>`;
@@ -21166,6 +21169,7 @@ function _thsRota(pkgId,kalkis){
 function _thsTahsisleri(gid){
   try{ const g=(getOpsGrup().gruplar||{})[gid]; return g?(g.araclar||[]).filter(a=>a.tip==='tahsis'):[]; }catch(e){ return []; }
 }
+function _thsFiyatHesap(){ try{ const g=id=>(document.getElementById(id)||{}).value||''; const bas=g('ths_bas'), bit=g('ths_bit')||g('ths_bas'); const f=_tdN(g('ths_fiyat')); const hint=document.getElementById('ths_fiyatHint'); if(!hint) return; const para=((document.getElementById('ths_para')||{}).textContent||'€').trim(); let gun=1; if(bas&&bit){ const d=(new Date(bit)-new Date(bas))/86400000; if(isFinite(d)) gun=Math.max(1,Math.round(d)+1); } hint.textContent=f?(gun+' gün · günlük ≈ '+_mmF(f/gun)+' '+para):(gun+' gün'); }catch(e){} }
 function thsFirmaDoldur(){
   const fAd=((document.getElementById('ths_firma')||document.getElementById('the_firma')||{}).value||'').trim();
   const fk=_afFirmaBul(fAd);
@@ -21177,6 +21181,7 @@ function thsFirmaDoldur(){
   doldur('thsTipL',tipler.map(t2=>`<option value="${esc(t2.kod||'')}">${esc(t2.ad||'')}${t2.koltuk?' · '+esc(String(t2.koltuk)):''}</option>`).join(''));
   doldur('thsPlakaL',plakalar.map(a2=>`<option value="${esc(a2.plaka||'')}">${a2.tip?esc(a2.tip):''}${a2.koltuk?' · '+esc(String(a2.koltuk)):''}${a2.sofor?' · '+esc(a2.sofor):''}</option>`).join(''));
   doldur('thsAracL',araclar.filter(x=>x.ad).map(x=>`<option value="${esc(x.ad)}">${esc(x.plaka||'')}</option>`).join(''));
+  const _pe=document.getElementById('ths_para'); if(_pe) _pe.textContent=(fk&&fk.kPara)||'€'; try{_thsFiyatHesap();}catch(e){}
 }
 function thsPlakaSecildi(){
   const inp=document.getElementById('ths_plaka')||document.getElementById('the_plaka'); if(!inp) return;
@@ -21551,13 +21556,13 @@ function _renderOpsTahsisIc(box){
             <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">PLAKA<input id="ths_plaka" list="thsPlakaL" onchange="thsPlakaSecildi()" style="${inp};width:100px;text-transform:uppercase"><datalist id="thsPlakaL"></datalist></label>
             <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">ŞOFÖR<input id="ths_sofor" style="${inp};width:110px"></label>
             <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">ŞOFÖR TEL<input id="ths_stel" style="${inp};width:110px"></label>
-            <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">BAŞLANGIÇ<input id="ths_bas" type="date" value="${esc(t.kalkis)}" style="${inp}"></label>
-            <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">BİTİŞ<input id="ths_bit" type="date" value="${esc(t.end)}" style="${inp}"></label>
+            <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">BAŞLANGIÇ<input id="ths_bas" type="date" value="${esc(t.kalkis)}" onchange="_thsFiyatHesap()" style="${inp}"></label>
+            <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">BİTİŞ<input id="ths_bit" type="date" value="${esc(t.end)}" onchange="_thsFiyatHesap()" style="${inp}"></label>
             <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">BAŞLANGIÇ YERİ<input id="ths_basyer" value="${esc(_thsBasOtelSefer(t.pkgId,t.kalkis,t.kalkis))}" placeholder="AYT / otel adı" style="${inp};min-width:120px"></label>
             <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">BAŞ. SAATİ<input id="ths_bassaat" type="time" style="${inp};width:96px"></label>
             <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">TUR / GÖREV<input id="ths_gorev" list="thsGorevL" placeholder="Kapadokya turu" style="${inp};min-width:140px"><datalist id="thsGorevL"><option value="Tam gün tur"><option value="Yarım gün tur"><option value="Kapadokya turu"><option value="Şehir turu"><option value="Karşılama + tur"><option value="Tur boyunca tahsis"></datalist></label>
             <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted);flex:1;min-width:180px">YAPILACAK İŞ / PROGRAM<input id="ths_program" value="${esc(_thsRota(t.pkgId,t.kalkis))}" style="${inp}"></label>
-            <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">FİYAT<input id="ths_fiyat" placeholder="€" style="${inp};width:80px"></label>
+            <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">TOPLAM FİYAT<span style="display:flex;align-items:center;gap:4px"><input id="ths_fiyat" placeholder="0" oninput="_thsFiyatHesap()" style="${inp};width:90px"><span id="ths_para" style="font-weight:700;color:var(--muted)">€</span></span><span id="ths_fiyatHint" style="font-size:.58rem;color:var(--muted);font-weight:600;margin-top:2px"></span></label>
             <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">NOT<input id="ths_not" style="${inp};min-width:120px"></label>
             <button class="btn btn-primary" onclick="thsKaydet('${enc}')">💾 Tahsisi Kaydet</button>
           </div></td></tr>`;
@@ -21966,7 +21971,7 @@ function _trNotToplu(){
 }
 function _trIdsCoz(enc){ return String(enc||'').split('~').map(x=>{ try{ return decodeURIComponent(x); }catch(e){ return x; } }).filter(Boolean); }
 function _trSecCoklu(enc,on){ _trIdsCoz(enc).forEach(id=>{ on?_trSel.add(id):_trSel.delete(id); }); renderOpsTransfer(); }
-function _trOnayCoklu(enc){ const all=_trGenRows(); const ids=_trIdsCoz(enc); const hedef=!ids.every(id=>{ const r=all.find(x=>x.id===id); return r&&r.onay; }); ids.forEach(id=>_trSatKaydet(id,{onay:hedef})); renderOpsTransfer(); }
+function _trOnayCoklu(enc){ const all=_trGenRows(); const ids=_trIdsCoz(enc); const hedef=!ids.every(id=>{ const r=all.find(x=>x.id===id); return r&&r.onay; }); const _bil=hedef?{ts:Date.now(),kim:((sbUser&&sbUser.email)||'').split('@')[0]}:null; ids.forEach(id=>_trSatKaydet(id,{onay:hedef,onayBilgi:_bil})); renderOpsTransfer(); }
 function _trAtamaKaldirCoklu(enc){
   const ids=_trIdsCoz(enc);
   showConfirm('✂️','Birleşiği Dağıt',ids.length+' transferin araç ataması kaldırılacak — satırlar yeniden ayrı görünür.','Dağıt',()=>{
@@ -22018,7 +22023,9 @@ function _trDetayCoklu(enc){
   </div>`;
 }
 function _trAtamaKaldir(id){ _trSatKaydet(id,{grup:null,onay:false}); window._trKod=null; renderOpsTransfer(); }
-function _trOnay(id){ const r=_trGenRows().find(x=>x.id===id); _trSatKaydet(id,{onay:!(r&&r.onay)}); renderOpsTransfer(); }
+function _trOnayTtl(r){ const b=r&&r.onayBilgi; if(!b) return ''; const t=b.ts?_fmtDateTR(new Date(b.ts).toISOString().slice(0,10)):''; return 'Onaylayan: '+(b.kim||'—')+(t?(' · '+t):''); }
+function _trOnayKart(onayli,onclick,ttl){ return onayli ? `<span onclick="event.stopPropagation();${onclick}" title="${esc((ttl||'')+' · geri almak icin tikla')}" style="margin-top:4px;display:inline-block;cursor:pointer;color:#166534;background:#dcfce7;border-radius:8px;padding:2px 9px;font-size:.66rem;font-weight:700">✓ onayli</span>` : `<button onclick="event.stopPropagation();${onclick}" style="margin-top:4px;background:#16a34a;color:#fff;border:none;border-radius:8px;padding:3px 11px;font-size:.7rem;font-weight:700;cursor:pointer">✓ Onayla</button>`; }
+function _trOnay(id){ const r=_trGenRows().find(x=>x.id===id); const yeni=!(r&&r.onay); _trSatKaydet(id,yeni?{onay:true,onayBilgi:{ts:Date.now(),kim:((sbUser&&sbUser.email)||'').split('@')[0]}}:{onay:false,onayBilgi:null}); renderOpsTransfer(); }
 function _trDeparElle(id,v){ v=_saatNorm((v||'').trim());
   if(!_saatGecerli(v)){ showToast('Geçersiz saat: "'+v+'" — ss:dd biçiminde gir (ör. 16, 1615, 16:15)','error',4000); renderOpsTransfer(); return; }
   _trSatKaydet(id,{depar:v,deparMan:!!v}); renderOpsTransfer(); }
