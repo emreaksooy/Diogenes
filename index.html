@@ -2647,7 +2647,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v864 · 02.12.2026';
+const APP_VER='v865 · 02.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -4370,7 +4370,7 @@ function collectData(){
     aktiviteler:JSON.parse(JSON.stringify(aktiviteler)),
     ekstraMaliyetler:JSON.parse(JSON.stringify(ekstraMaliyetler)),
     havalimanSuppleri:JSON.parse(JSON.stringify(havalimanSuppleri)),
-    orenPlani:JSON.parse(JSON.stringify(orenPlani)),
+    orenPlani:JSON.parse(JSON.stringify((orenPlani||[]).filter(p=>p&&p.yeriId))),
     fiyatlandirma:JSON.parse(JSON.stringify(fiyatlandirma)),
     sezonlar:JSON.parse(JSON.stringify(sezonlar)),
     uzatma:JSON.parse(JSON.stringify(uzatma)),
@@ -16252,7 +16252,7 @@ function opsTab(t,noPush){
 }
 /* ───────── Ören Yeri / Müzekart (v863 — sayı odaklı; ücret/bakiye YOK) ───────── */
 // Ören yeri tanım listesi: {id, ad, kod(CatalogNo)} — ilk açılışta Göreme+Zelve tohumlanır
-function _orenTanim(){ const t=getTanimlar(); if(!Array.isArray(t.orenYerleri)){ t.orenYerleri=[{id:'oy_grm',ad:'Göreme Örenyeri',kod:'ACC-GRM01-03-008'},{id:'oy_zpo',ad:'Zelve-Paşabağlar Örenyeri',kod:'ACC-ZPO01-03-008'}]; setTanimlar(t); } return t; }
+function _orenTanim(){ const t=getTanimlar(); let d=false; if(!t.orenSeed && (!Array.isArray(t.orenYerleri)||!t.orenYerleri.length)){ t.orenYerleri=[{id:'oy_grm',ad:'Göreme Örenyeri',kod:'ACC-GRM01-03-008'},{id:'oy_zpo',ad:'Zelve-Paşabağlar Örenyeri',kod:'ACC-ZPO01-03-008'}]; t.orenSeed=true; d=true; } if(!Array.isArray(t.orenYerleri)) t.orenYerleri=[]; if('orenKural' in t){ delete t.orenKural; d=true; } if('orenBakiye' in t){ delete t.orenBakiye; d=true; } if(d) setTanimlar(t); return t; }
 function _orenYeriListe(){ return _orenTanim().orenYerleri; }
 function orenYeriAdd(){ const t=_orenTanim(); t.orenYerleri.push({id:genId(),ad:'',kod:''}); setTanimlar(t); renderOrenYeri(); }
 function orenYeriSet(id,f,v){ const t=_orenTanim(); const s=t.orenYerleri.find(x=>x.id===id); if(!s)return; s[f]=v; setTanimlar(t); }
@@ -16270,6 +16270,7 @@ function renderOrenYeri(){
   // iptal rezervasyon haritası (aktif pax'tan düş)
   const _iptalMap={}; try{ (getRezv()||[]).forEach(r=>{ if(r&&r.tip==='urun'&&r.pkgId&&r.kalkis&&r.durum==='iptal'){ const k=r.pkgId+'|'+_pdate(r.kalkis); const a=_iptalMap[k]=_iptalMap[k]||[]; if(r.voucher)a.push(String(r.voucher).trim()); if(r.asilVoucher)a.push(String(r.asilVoucher).trim()); } }); }catch(e){}
   const pkgs=getPackages();
+  const _rehMap={}; try{ (_rtTurlar(_rzGun(today,-25),son)||[]).forEach(tt=>{ const sl=(tt.uyeSeferler&&tt.uyeSeferler.length)?tt.uyeSeferler:[{pkgId:tt.pkgId,kalkis:tt.kalkis}]; sl.forEach(sf=>{ if(tt.rehberAd) _rehMap[sf.pkgId+'|'+_pdate(sf.kalkis)]=tt.rehberAd; }); }); }catch(e){}
   const rows=[];
   (getReservations()||[]).forEach(g=>{
     if(!g||!g.pkgId||!g.kalkis||g.iptal) return;
@@ -16280,10 +16281,13 @@ function renderOrenYeri(){
     const aktif=adli.filter(r=>_durumEff(r)!=='iptal');
     const iv=_iptalMap[g.pkgId+'|'+kal]||[];
     const rezvIpt=iv.length?aktif.filter(x=>_rowRezvIptal(x,iv)).length:0;
-    const net=aktif.length-rezvIpt;
+    const ucakNet=aktif.length-rezvIpt;
+    const opx=(typeof _opsPax==='function')?(+_opsPax(g.pkgId,kal)||0):0;
+    const net=Math.max(ucakNet,opx); // uçak satırına güvenme: rezervasyon pax ile büyüğü
     const op=(typeof _resOpAd==='function'?_resOpAd(pk):'')||'';
-    const reh=_orenSeferReh(g.pkgId,kal);
+    const reh=_rehMap[g.pkgId+'|'+kal]||'';
     plan.forEach(pl=>{
+      if(!pl.yeriId) return;
       const gun=+pl.gun||1; const vd=_rzGun(kal,gun-1); if(vd<today||vd>son) return;
       const def=defById(pl.yeriId);
       rows.push({vd,kod:(pk.paketKodu||'').toUpperCase(),ad:pk.paketAdi||'',op,kalkis:kal,reh,net,oren:def?def.ad:'⚠ tanımsız',odeme:pl.odeme==='misafir'?'misafir':'muzekart',gun});
