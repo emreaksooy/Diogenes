@@ -1170,6 +1170,7 @@ body.sb-kapali #sbKenarBtn svg{transform:rotate(180deg)}
 .resgrid .kisa{position:absolute;right:1px;top:1px;font-size:.55rem;font-weight:800;background:#fee2e2;color:#b91c1c;border-radius:4px;padding:0 3px;pointer-events:none}
 .reschip{font-size:.62rem;font-weight:700;border-radius:9px;padding:1px 7px;white-space:nowrap}
 .rc-ok{background:#d1fae5;color:#065f46}.rc-bek{background:#fef3c7;color:#92400e}.rc-frk{background:#fde8c8;color:#7c4a03}
+.rc-rezvipt{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5}
 .resgrid td.res-durum{padding:2px 3px;vertical-align:top}
 .res-dstat{font-size:.57rem;color:var(--muted);text-align:center;margin-top:1px;line-height:1.1}
 .res-opsd{width:100%;border:1.5px solid var(--border);border-radius:5px;font-size:.62rem;font-family:inherit;padding:1px 2px;margin-top:2px;color:var(--text);background:var(--card)}
@@ -1177,6 +1178,9 @@ body.sb-kapali #sbKenarBtn svg{transform:rotate(180deg)}
 .resgrid tr.res-iptal td.fg,.resgrid tr.res-iptal td.fd,.resgrid tr.res-iptal td.fa{background:#f6cccc!important}
 .resgrid tr.res-iptal input,.resgrid tr.res-iptal select{color:#b91c1c!important;text-decoration:line-through}
 .resgrid tr.res-iptal td.res-durum select{text-decoration:none}
+.resgrid tr.res-rezvipt td{background:#fff1f2!important}
+.resgrid tr.res-rezvipt td.rn{box-shadow:inset 3px 0 #dc2626}
+.resgrid tr.res-rezvipt.res-iptal td{background:#fde2e2!important}
 .resgrid td.selc{outline:2px solid var(--primary);outline-offset:-2px;background:rgba(242,101,34,.14)!important}
 .resgrid td.anchor{outline:2px solid var(--primary);outline-offset:-2px}
 .resgrid td.cvtd .cv{padding:5px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:25px;cursor:cell;font-size:.75rem}
@@ -1345,6 +1349,7 @@ body.dark .resgrid td.fg{background:#173d31}body.dark .resgrid td.fd{background:
 body.dark .resgrid th.sep,body.dark .resgrid td.sep{background:#2b3038!important}
 body.dark .resgrid td{border-right-color:#2b3038}body.dark .resgrid td.fg input,body.dark .resgrid td.fd input,body.dark .resgrid td.fa input{color:#eef}
 body.dark .resgrid tr.farkli td{background:#3a2f12}body.dark .resgrid tr.farkli td.fg,body.dark .resgrid tr.farkli td.fd,body.dark .resgrid tr.farkli td.fa{background:#4a3b12}
+body.dark .resgrid tr.res-rezvipt td{background:#3a1f22!important}body.dark .rc-rezvipt{background:#4a1d1d;color:#fca5a5;border-color:#7f1d1d}
 
 /* Transfer monitörü */
 table.tm{width:100%;border-collapse:collapse;font-size:.76rem}
@@ -2634,7 +2639,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v861 · 02.12.2026';
+const APP_VER='v862 · 02.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -8012,6 +8017,8 @@ function renderUcakGenel(){
     return `<div class="ud-status" style="background:#f3e8ff;color:#7e22ce;white-space:nowrap" title="Bu listedeki ${n} voucher başka kalkışta da kayıtlı — kaydırma/kalıntı olabilir. 🔍 Çift Voucher aracıyla temizle">🔀 ${n} voucher ${[...diger].slice(0,3).join(', ')}'te de var</div>`;
   }catch(e){ return ''; } };
   const resAll=getReservations();
+  const _iptalMap={}; try{ (getRezv()||[]).forEach(r=>{ if(r&&r.tip==='urun'&&r.pkgId&&r.kalkis&&r.durum==='iptal'){ const k=r.pkgId+'|'+_pdate(r.kalkis); const a=_iptalMap[k]=_iptalMap[k]||[]; if(r.voucher)a.push(String(r.voucher).trim()); if(r.asilVoucher)a.push(String(r.asilVoucher).trim()); } }); }catch(e){}
+  const _rezvIptN=(pid,kal,real)=>{ const iv=_iptalMap[pid+'|'+_pdate(kal)]; return (iv&&iv.length)?real.filter(x=>_rowRezvIptal(x,iv)).length:0; };
   const pkgs=getPackages().filter(p=>pkgDurum(p)!=='arsiv');
   let items=[];
   pkgs.forEach(pkg=>{
@@ -8026,7 +8033,7 @@ function renderUcakGenel(){
       const pend=real.filter(r=>!((r.g_pnr||'').toString().trim())).length;
       let status; if(!_adli.length){status='giris';} else if(pend>0){status='bekliyor';} else {status='biletlendi';}
       const aps=new Set(); real.forEach(r=>{ [r.g_k1,r.g_v1,r.g_v2,r.d_k1,r.d_v1,r.d_v2].forEach(a=>{ const t=(a||'').toString().trim().toUpperCase(); if(t.length===3) aps.add(t); }); });
-      items.push({id:pkg.id,kalkis:d||'',yil:(d||'').slice(0,4)||'—',ay:(d||'').slice(5,7)||'--',pkg,opAd,pax,real:_adli.length,pend,status,aps:[...aps],iptalN,iptal:!!(g&&g.iptal)});
+      items.push({id:pkg.id,kalkis:d||'',yil:(d||'').slice(0,4)||'—',ay:(d||'').slice(5,7)||'--',pkg,opAd,pax,real:_adli.length,pend,status,aps:[...aps],iptalN,rezvIptalN:_rezvIptN(pkg.id,d,real),iptal:!!(g&&g.iptal)});
     });
   });
   // Uçakçının açtığı ürün-dışı listeler + özel gruplar da klasörlerde görünsün
@@ -8045,7 +8052,7 @@ function renderUcakGenel(){
     const pend=real.filter(r=>!((r.g_pnr||'').toString().trim())).length;
     let status; if(!_adli.length){status='giris';} else if(pend>0){status='bekliyor';} else {status='biletlendi';}
     const aps=new Set(); real.forEach(r=>{ [r.g_k1,r.g_v1,r.g_v2,r.d_k1,r.d_v1,r.d_v2].forEach(a=>{ const t=(a||'').toString().trim().toUpperCase(); if(t.length===3) aps.add(t); }); });
-    items.push({id:pkg.id,kalkis:gr.kalkis,yil:(gr.kalkis||'').slice(0,4)||'—',ay:(gr.kalkis||'').slice(5,7)||'--',pkg,opAd:_resOpAd(pkg)||'',pax,real:_adli.length,pend,status,aps:[...aps],iptalN,ekstra:!pkg.ozelGrup&&!_rozetSet.has(gr.pkgId+'|'+_pdate(gr.kalkis)),ozel:!!pkg.ozelGrup,iptal:!!gr.iptal});
+    items.push({id:pkg.id,kalkis:gr.kalkis,yil:(gr.kalkis||'').slice(0,4)||'—',ay:(gr.kalkis||'').slice(5,7)||'--',pkg,opAd:_resOpAd(pkg)||'',pax,real:_adli.length,pend,status,aps:[...aps],iptalN,rezvIptalN:_rezvIptN(gr.pkgId,gr.kalkis,real),ekstra:!pkg.ozelGrup&&!_rozetSet.has(gr.pkgId+'|'+_pdate(gr.kalkis)),ozel:!!pkg.ozelGrup,iptal:!!gr.iptal});
   });
   if(_ucakGizle.bos) items=items.filter(x=>x.real);
   if(_ucakGizle.iptal) items=items.filter(x=>!x.iptal);
@@ -8066,7 +8073,7 @@ function renderUcakGenel(){
       <input type="checkbox" ${_ucakSec.has(it.id+'|'+_pdate(it.kalkis))?'checked':''} onclick="_ucakSecTog('${it.id}|${_pdate(it.kalkis)}',event)" title="Toplu silme için seç" style="width:15px;height:15px;flex:0 0 auto;cursor:pointer">
       <div class="ud-date">${fmtGun(it.kalkis)}</div>
       <div class="ud-main"><div class="ud-name">${esc((it.pkg.paketKodu?it.pkg.paketKodu+' · ':'')+(it.pkg.paketAdi||'Adsız'))}</div><div class="ud-aps">${esc(it.opAd)||'—'}${it.aps.length?' · '+esc(it.aps.join(' · ')):''}</div></div>
-      <div class="ud-pax">${it.pax?it.pax+' yolcu':(it.iptalN?'':'—')}${it.iptalN?`<span style="color:#b91c1c;font-weight:700"> ${it.pax?'· ':''}${it.iptalN} iptal</span>`:''}</div>
+      <div class="ud-pax">${it.pax?it.pax+' yolcu':(it.iptalN?'':'—')}${it.iptalN?`<span style="color:#b91c1c;font-weight:700"> ${it.pax?'· ':''}${it.iptalN} iptal</span>`:''}${it.rezvIptalN?`<span style="color:#b91c1c;font-weight:700" title="Rezervasyonu iptal ama uçak listesinde duran yolcu"> · ${it.rezvIptalN} rez-iptal</span>`:''}</div>
       ${it.ozel?'<div class="ud-status ozelg">özel grup</div>':(it.ekstra?`<div class="ud-status urunyok">üründe yok</div><button title="Bu eski/yanlış listeyi kalıcı sil — üründe bu tarih tanımlı değil" style="background:#fee2e2;color:#dc2626;border:none;border-radius:8px;padding:3px 8px;cursor:pointer;font-size:.72rem" onclick="event.stopPropagation();ucakSeferSil('${it.id}','${it.kalkis}')">🗑</button>`:'')}
       ${it.pkg.ucakOperatorde?'<div class="ud-status" style="background:#dbeafe;color:#1d4ed8;white-space:nowrap">✈ Uçakları Operatör Alıyor</div>':''}
       ${it.pkg.opsDisAcente?'<div class="ud-status" style="background:#e0f2fe;color:#0369a1;white-space:nowrap">🚌 Dış Operasyon</div>':''}
@@ -9162,11 +9169,13 @@ function _renderRezervasyonIc(){
     +(aCnt?'<th colspan="'+aCnt+'" class="gh-a">ARA UÇUŞ</th><th class="sep"></th>':'')
     +'<th colspan="'+dCnt+'" class="gh-d">DÖNÜŞ</th><th class="sep"></th><th colspan="2"></th></tr>';
   gh+='<tr><th class="rnh" onclick="_resRowSecTum()" style="cursor:pointer" title="Tümünü seç / bırak">#</th>'+disp.map(c=>{ if(c===null) return '<th class="sep"></th>'; const f=c[0]; const grp=f.startsWith('g_')?' hg':f.startsWith('a_')?' ha':f.startsWith('d_')?' hd':''; return `<th class="${grp.trim()}">${c[1]}<span class="rs" data-f="${f}"></span></th>`; }).join('')+'<th></th><th></th></tr>';
+  const _riArr=_rezvIptalVouchers(_resPkgId,_resKalkis); let _riN=0;
   rows.forEach((y,r)=>{
     const st=_durum(y), frk=_farkliMi(y,rows);
     const hlMatch=_hl && ((y.resno||'').toLowerCase().includes(_hl)||((y.soyad||'')+' '+(y.ad||'')).toLowerCase().includes(_hl));
     const _eff=_durumEff(y);
-    gh+=`<tr class="${_eff==='iptal'?'res-iptal ':''}${frk?'farkli ':''}${hlMatch?'reshl':''}${_resRowSec.has(r)?' res-secili':''}"><td class="rn" data-rn="${r}" onclick="_resRowSecTog(${r})" style="cursor:pointer" title="Seçmek için tıkla">${_resRowSec.has(r)?'☑':(r+1)}</td>`;
+    const _rezvIpt=_eff!=='iptal'&&_isim(y)&&_rowRezvIptal(y,_riArr); if(_rezvIpt)_riN++;
+    gh+=`<tr class="${_eff==='iptal'?'res-iptal ':''}${_rezvIpt?'res-rezvipt ':''}${frk?'farkli ':''}${hlMatch?'reshl':''}${_resRowSec.has(r)?' res-secili':''}"><td class="rn" data-rn="${r}" onclick="_resRowSecTog(${r})" style="cursor:pointer" title="Seçmek için tıkla">${_resRowSec.has(r)?'☑':(r+1)}</td>`;
     disp.forEach(c=>{
       if(c===null){ gh+='<td class="sep"></td>'; return; }
       const f=c[0]; const v=y[f]==null?'':y[f];
@@ -9184,7 +9193,7 @@ function _renderRezervasyonIc(){
         gh+=`<td class="${tdCls} cvtd" data-r="${r}" data-f="${f}"><div class="cv">${esc(_dispV)}${badge}&nbsp;</div></td>`;
       }
     });
-    gh+=`<td style="padding:3px 5px;text-align:center">${frk?'<span class="reschip rc-frk">farklı PNR</span>':''}</td>`;
+    gh+=`<td style="padding:3px 5px;text-align:center;white-space:nowrap">${_rezvIpt?'<span class="reschip rc-rezvipt" title="Rezervasyonu iptal ama uçak listesinde — bileti iptal et / satırı kaldır">REZ. İPTAL</span> ':''}${frk?'<span class="reschip rc-frk">farklı PNR</span>':''}</td>`;
     gh+=`<td style="text-align:center"><button class="rowdel" onclick="delResRow(${r})">✕</button></td></tr>`;
   });
   // PNR maliyet tablosu
@@ -9212,6 +9221,7 @@ function _renderRezervasyonIc(){
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
         <b style="font-size:.9rem">Yolcu Listesi</b>
+        ${_riN?`<span class="reschip rc-rezvipt" title="Rezervasyonu iptal olduğu hâlde uçak listesinde duran yolcu — bileti iptal et / satırı kaldır">⚠ ${_riN} rez. iptal (uçakta)</span>`:''}
         <label class="tgl"><input type="checkbox" ${_resTgl.g?'checked':''} onchange="_resToggle('g')"> Geliş aktarma</label>
         <label class="tgl"><input type="checkbox" ${_resTgl.a?'checked':''} onchange="_resToggle('a')"> Ara uçuş</label>
         <label class="tgl"><input type="checkbox" ${_resTgl.d?'checked':''} onchange="_resToggle('d')"> Dönüş aktarma</label>
@@ -9317,6 +9327,9 @@ const DURUM_OPTS=[['','—'],['bekliyor','Bekliyor'],['opsiyon','Opsiyon'],['bil
 const _DURCLR={bekliyor:'#b45309',opsiyon:'#c2410c',biletlendi:'#15803d',iptal:'#b91c1c'};
 const _OPSCLR={acil:{bg:'#fff1e6',bd:'#f26522',tx:'#9a3412'},yakin:{bg:'#fef9e7',bd:'#e0a800',tx:'#854d0e'},rahat:{bg:'#eafaf1',bd:'#22c55e',tx:'#15803d'}};
 function _durumEff(y){ return (y&&y.durum)||_durum(y)||''; }
+// v862: rezervasyonu İPTAL ama uçak listesinde aktif duran satır tespiti (yeniden yükleme beklemeden)
+function _rezvIptalVouchers(pkgId,kalkis){ const arr=[]; try{ (getRezv()||[]).forEach(r=>{ if(r&&r.tip==='urun'&&r.pkgId===pkgId&&r.kalkis===kalkis&&r.durum==='iptal'){ if(r.voucher)arr.push(String(r.voucher).trim()); if(r.asilVoucher)arr.push(String(r.asilVoucher).trim()); } }); }catch(e){} return arr; }
+function _rowRezvIptal(x,arr){ if(!arr||!arr.length) return false; const rn=String(x.resno||'').trim(); if(!rn) return false; return arr.some(v=>v&&_vEsit(rn,v)); }
 function _opsGun(st){ return st.days<0?(Math.abs(st.days)+'g geçti'):(st.days===0?'BUGÜN':(st.days+'g kaldı')); }
 function _opsStat(y){ if(!y||_durumEff(y)!=='opsiyon'||!y.opsTarih) return null; const t=String(y.opsTarih).slice(0,10); const today=new Date().toISOString().slice(0,10); const d=Math.round((Date.parse(t)-Date.parse(today))/86400000); if(isNaN(d)) return null; const level=d<=0?'acil':(d<=3?'yakin':'rahat'); return {days:d,level:level,tarih:t}; }
 function _resDurumCell(r,y){ const eff=_durumEff(y); const isOv=!!(y&&y.durum); const clr=_DURCLR[eff]||'var(--muted)'; let h='<select data-r="'+r+'" data-f="durum" onchange="_resSetDurum('+r+',this.value)" style="width:100%;border:none;background:transparent;font-family:inherit;font-size:.72rem;font-weight:700;cursor:pointer;color:'+clr+'">'+DURUM_OPTS.map(function(o){ return '<option value="'+o[0]+'"'+(((y&&y.durum)||'')===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select>'; if(!isOv && eff) h+='<div class="res-dstat">oto: '+eff+'</div>'; if(eff==='opsiyon'){ const st=_opsStat(y); const c=st?_OPSCLR[st.level]:null; const style=c?('border-color:'+c.bd+';background:'+c.bg+';color:'+c.tx):''; h+='<input type="date" class="res-opsd" value="'+esc((y&&y.opsTarih)||'')+'" onchange="_resSetOpsT('+r+',this.value)" style="'+style+'">'; if(st) h+='<div class="res-dstat" style="color:'+c.tx+';font-weight:800">'+_opsGun(st)+'</div>'; } return h; }
