@@ -2634,7 +2634,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v857 · 02.12.2026';
+const APP_VER='v860 · 02.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -8496,7 +8496,7 @@ function _ucakSablonAktar(rows,wb,sessiz){
   });
   // YENİ LİSTEDE OLMAYAN eski satırlar: rezervasyonu İPTAL olanlar otomatik iptale çekilir
   // (operatör iptal yolcuyu listeden tamamen çıkarır — uyarının kendiliğinden düşmesi için)
-  let listedenDusen=0, listedeYok=0, isimDegisti=0;
+  let listedenDusen=0, listedeYok=0, isimDegisti=0, hayaletTemiz=0;
   try{
     const iptV=new Set();
     (getRezv()||[]).forEach(rz=>{ if(rz&&rz.durum==='iptal'&&rz.pkgId===_resPkgId&&rz.kalkis===_resKalkis){
@@ -8514,7 +8514,12 @@ function _ucakSablonAktar(rows,wb,sessiz){
         if(String(x.g_pnr||x.d_pnr||'').trim()){ x.durum='iptal'; x.not=((x.not?x.not+' · ':'')+'Listeden çıktı (isim değişti) — bilet kontrol'); isimDegisti++; }
         else { silinecek.push(x); isimDegisti++; }
       }
-      else listedeYok++;
+      else {
+        // v858/1.4: dosyada olmayan + resno BOŞ + isimsiz (NO NAME/koltuk bloğu) → import artığı hayalet satır, kaldır (legit bekleyen koltuğun voucher'ı vardır, o korunur)
+        const _ad=(String(x.soyad||'')+' '+String(x.ad||'')).toUpperCase();
+        if(!v && (x.noname || /NO ?NAME|NAME ?NO|GROUP|^\s*PAX\b/.test(_ad))){ silinecek.push(x); hayaletTemiz++; }
+        else listedeYok++;
+      }
     });
     if(silinecek.length) g.rows=(g.rows||[]).filter(x=>!silinecek.includes(x));
   }catch(e){}
@@ -8548,7 +8553,7 @@ function _ucakSablonAktar(rows,wb,sessiz){
     try{_hataKaydet&&_hataKaydet('UÇUŞ-DEĞİŞİM',degisimOzet);}catch(_e){}
     if(!sessiz) showConfirm('🛎','Uçuş Değişikliği Tespit Edildi',degisimOzet+'\n\nSatırlar güncellendi. Transfer atamalarını gözden geçir!','Tamam',()=>{});
   }
-  if(!sessiz) showToast(n+' yolcu aktarıldı (şirket şablonu)'+(atla?' · '+atla+' satır güncellendi':'')+(bosTemiz?' · '+bosTemiz+' boş satır temizlendi':'')+(iptalYolcu?' · 🚫 '+iptalYolcu+' yolcu İPTALE çekildi (kırmızı+0)':'')+(listedenDusen?' · 🚫 '+listedenDusen+' yolcu İPTALE çekildi (iptal rezv, yeni listede yok)':'')+(isimDegisti?' · ✎ '+isimDegisti+' yolcu değişti (aynı voucher, eski isim listeden çıktı)':'')+(listedeYok?' · ⚠ '+listedeYok+' eski satır yeni listede görünmüyor (kontrol et)':'')+(pnrN?' · '+pnrN+' PNR maliyeti deftere işlendi':'')+(degisimler.length?' · ⚠ '+degisimler.length+' uçuş değişikliği':''),'success',6500);
+  if(!sessiz) showToast(n+' yolcu aktarıldı (şirket şablonu)'+(atla?' · '+atla+' satır güncellendi':'')+(bosTemiz?' · '+bosTemiz+' boş satır temizlendi':'')+(iptalYolcu?' · 🚫 '+iptalYolcu+' yolcu İPTALE çekildi (kırmızı+0)':'')+(listedenDusen?' · 🚫 '+listedenDusen+' yolcu İPTALE çekildi (iptal rezv, yeni listede yok)':'')+(isimDegisti?' · ✎ '+isimDegisti+' yolcu değişti (aynı voucher, eski isim listeden çıktı)':'')+(hayaletTemiz?' · 👻 '+hayaletTemiz+' hayalet satır temizlendi (resno boş/isimsiz, yeni listede yok)':'')+(listedeYok?' · ⚠ '+listedeYok+' eski satır yeni listede görünmüyor (kontrol et)':'')+(pnrN?' · '+pnrN+' PNR maliyeti deftere işlendi':'')+(degisimler.length?' · ⚠ '+degisimler.length+' uçuş değişikliği':''),'success',6500);
   try{ if(!sessiz) setTimeout(_ucakKaydirmaKontrol,400); }catch(e){}
   return {n,atla,degisim:degisimler.length,pnrN,degisimOzet,iptalYolcu,listedenDusen,listedeYok,isimDegisti};
 }
@@ -14749,6 +14754,29 @@ function _opsUyarilar(gun){
   out.sort((a,b)=>a.tarih.localeCompare(b.tarih)||(b.onem-a.onem));
   return out;
 }
+// ═══ B2 (v859): window.dioOps.gun(tarih) — SALT-OKUNUR günlük operasyon JSON'u (yapay zekâ personel için; veri DEĞİŞTİRMEZ) ═══
+window.dioOps=window.dioOps||{};
+window.dioOps.gun=function(tarih){
+  try{
+    tarih=tarih||_opsToday();
+    const gruplar=(getTransfer().gruplar)||{};
+    const rows=_trGenRows().filter(r=>r.tarih===tarih);
+    const transferler=rows.map(r=>{
+      const g=r.grup?(gruplar[r.grup]||{}):{};
+      let reh=''; try{ const ri=_trRehInfo(r); reh=(ri&&ri.ad)||''; }catch(e){}
+      return {id:r.id,tip:r.tip,yon:r.tip==='G'?'geliş':(r.tip==='D'?'dönüş':(r.tip==='TUR'?'tur':r.tip)),
+        saat:r.depar||r.saat||'',ucus:r.ucus||'',nereden:r.nereden||'',nereye:r.nereye||'',bolge:r.bolge||'',
+        pax:+r.pax||0,kod:r.urun||'',op:r.op||'',grup:r.grup||'',
+        firma:g.firma||'',arac:[g.arac,g.arac2].filter(Boolean).join(' + '),plaka:g.plaka||'',sofor:g.soforAd||g.sofor||'',soforTel:g.soforTel||g.stel||'',
+        rehber:reh||g.rehber||'',onay:!!r.onay,
+        tahsis:r.tahsis?{firma:r.tahsis.firma||'',arac:r.tahsis.arac||'',plaka:r.tahsis.plaka||''}:null};
+    }).sort((a,b)=>String(a.saat).localeCompare(String(b.saat)));
+    const tahsisler=[];
+    try{ const S=getOpsGrup().gruplar||{}; Object.values(S).forEach(gr=>{ (gr.araclar||[]).forEach(a=>{ if(a.tip!=='tahsis')return; const bas=String(a.bas||'').slice(0,10),bit=String(a.bit||a.bas||'').slice(0,10); if(bas&&bas<=tarih&&tarih<=(bit||bas)){ const pk=getPackages().find(p=>gr.sefer&&p.id===gr.sefer.pkgId)||{}; tahsisler.push({firma:a.firma||'',arac:a.arac||'',plaka:a.plaka||'',sofor:a.sofor||'',gorev:a.gorev||'',bas,bit:bit||bas,kod:pk.paketKodu||gr.ad||''}); } }); }); }catch(e){}
+    let uyarilar=[]; try{ const gf=Math.max(1,_isoDiff(_opsToday(),tarih)); uyarilar=_opsUyarilar(gf).filter(u=>u.tarih===tarih).map(u=>({tip:u.mutTip||'operasyon',mesaj:u.mesaj,kod:u.kod||'',voucher:u.voucher||''})); }catch(e){}
+    return {tarih,transferSayi:transferler.length,tahsisSayi:tahsisler.length,uyariSayi:uyarilar.length,transferler,tahsisler,uyarilar};
+  }catch(e){ return {hata:String(e&&e.message||e)}; }
+};
 function _opsVeriDok(pkgId,kalkis){
   let box=document.getElementById('opsVdModal');
   if(!box){ box=document.createElement('div'); box.id='opsVdModal';
@@ -22231,7 +22259,6 @@ function _trInfoCok(ids,dil){
   sira.sort((a,b)=>{ const ra=grupMap[a][0], rb=grupMap[b][0];
     return String(ra.tarih+(ra.saat||'')).localeCompare(String(rb.tarih+(rb.saat||''))); });
   const govde=sira.map((gk,i)=>`<div style="${i<sira.length-1?'page-break-after:always;':''}margin-bottom:6mm">${_trInfoBolum(grupMap[gk],L)}</div>`).join('');
-  const w=window.open('','_blank'); if(!w){ showToast('Açılır pencere engellendi — tarayıcı izni ver','error'); return; }
   // dosya adı: Tarih-Departure List-Otel Adı
   const _r0=grupMap[sira[0]][0];
   const _hepsiD=sira.every(k=>grupMap[k][0].tip==='D'), _hepsiG=sira.every(k=>grupMap[k][0].tip==='G'), _hepsiU=sira.every(k=>grupMap[k][0].tip==='UZT');
@@ -22239,12 +22266,35 @@ function _trInfoCok(ids,dil){
   const _oteller=[...new Set(sira.map(k=>{ const r=grupMap[k][0]; return String((r.tip==='G'?(r.nereye0||r.nereye):(r.nereden0||r.nereden))||'').trim(); }).filter(Boolean))];
   const _otelTx=(_oteller[0]||'')+(_oteller.length>1?' +'+(_oteller.length-1):'');
   const _dosyaAd=[_fmtDateTR(_r0.tarih),_listeAd,_otelTx].filter(Boolean).join('-');
+  // v860: yazdırma penceresi yerine DOĞRUDAN PDF indir; kütüphane yoksa/başarısızsa eski print penceresine düş
+  showToast('PDF hazırlanıyor…');
+  _pdfIndir(sira.map(gk=>_trInfoBolum(grupMap[gk],L)),_dosyaAd).then(ok=>{ if(!ok) _trInfoPrintPencere(govde,_dosyaAd); else showToast('📄 '+_dosyaAd+'.pdf indirildi','success'); });
+}
+function _trInfoPrintPencere(govde,_dosyaAd){
+  const w=window.open('','_blank'); if(!w){ showToast('Açılır pencere engellendi — tarayıcı izni ver','error'); return; }
   w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(_dosyaAd)}</title>
   <style>body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:11mm;font-size:10pt}
   @media print{.noprint{display:none}}</style></head><body>${govde}
   <button class="noprint" onclick="print()" style="margin-top:6mm;padding:6px 14px">🖨 PDF</button>
   <script>setTimeout(function(){try{print()}catch(e){}},400)<\/script></body></html>`);
   w.document.close();
+}
+async function _pdfIndir(sayfalar,dosyaAd){
+  try{
+    const JS=window.jspdf&&window.jspdf.jsPDF; if(!JS||!window.html2canvas) return false;
+    const pdf=new JS('p','mm','a4'); const pw=210, ph=297;
+    for(let i=0;i<sayfalar.length;i++){
+      const wrap=document.createElement('div');
+      wrap.style.cssText='position:fixed;left:-9999px;top:0;width:794px;background:#fff;color:#111;font-family:Arial,Helvetica,sans-serif;font-size:10pt;padding:40px 44px;box-sizing:border-box';
+      wrap.innerHTML=sayfalar[i]; document.body.appendChild(wrap);
+      let canvas; try{ canvas=await html2canvas(wrap,{scale:2,backgroundColor:'#ffffff',logging:false}); } finally { document.body.removeChild(wrap); }
+      const img=canvas.toDataURL('image/jpeg',0.93); const imgH=canvas.height*pw/canvas.width;
+      if(i>0) pdf.addPage();
+      if(imgH<=ph){ pdf.addImage(img,'JPEG',0,0,pw,imgH); }
+      else { let hLeft=imgH,pos=0; pdf.addImage(img,'JPEG',0,pos,pw,imgH); hLeft-=ph; while(hLeft>0){ pos-=ph; pdf.addPage(); pdf.addImage(img,'JPEG',0,pos,pw,imgH); hLeft-=ph; } }
+    }
+    pdf.save(dosyaAd+'.pdf'); return true;
+  }catch(e){ return false; }
 }
 function _trInfoDilSor(hedef,coklu){
   if(!hedef&&!_trSel.size){ showToast('Önce transfer seç (kutucuklardan)','error'); return; }
