@@ -53,6 +53,20 @@ body.dark .pkg-card,body.dark .pkg-new-card,body.dark .op-main-card,body.dark .o
 body.dark .btn-danger{background:transparent}
 body.dark #resBody table td,body.dark #resBody table th:not([style*="1a3c5e"]):not([style*="16314d"]){border-color:#333a45 !important}
 body.dark #resBody tbody td:first-child{background:#20242c !important;color:var(--muted) !important}
+/* ═══ v853: KOYU TEMA KONTRAST DÜZELTMELERİ (yalnız body.dark — açık tema etkilenmez) ═══ */
+/* tablo başlıkları + Yenile: açık mavi (--navy) üstüne beyaz (kontrast 2.2) → koyu mavi + açık yazı */
+body.dark th:not([style*="1a3c5e"]):not([style*="16314d"]){background:#26354a !important;color:#dbe4f0 !important}
+body.dark #navYenileBtn{background:#26354a !important;color:#dbe4f0 !important}
+body.dark thead tr[style*="background:var(--primary)"]{color:#fff}
+/* açık zeminler → koyu yüzey (önce nötr #fff* yakalanır, sonra renkli tonlar override eder) */
+body.dark [style*="background:#fff"],body.dark [style*="background:#f8fafc"],body.dark [style*="background:#fafbfe"],body.dark [style*="background:#f6f7fb"],body.dark [style*="background:#f5f7fa"]{background-color:#1b2028 !important}
+body.dark [style*="background:#f0f9ff"],body.dark [style*="background:#e0f2fe"],body.dark [style*="background:#eff6ff"]{background-color:#13263a !important}
+body.dark [style*="background:#f0fdf4"],body.dark [style*="background:#dcfce7"],body.dark [style*="background:#ecfdf5"]{background-color:#10281d !important}
+body.dark [style*="background:#fffbeb"],body.dark [style*="background:#fef3c7"],body.dark [style*="background:#fff3cd"],body.dark [style*="background:#fffbe6"],body.dark [style*="background:#fff4df"],body.dark [style*="background:#fef9c3"],body.dark [style*="background:#fff7e6"],body.dark [style*="background:#fffbe0"]{background-color:#2e2713 !important}
+body.dark [style*="background:#fff7ed"],body.dark [style*="background:#fff3e0"],body.dark [style*="background:#fff3ec"],body.dark [style*="background:#fff4ee"],body.dark [style*="background:#fff6f0"]{background-color:#2c1f12 !important}
+body.dark [style*="background:#fef2f2"],body.dark [style*="background:#fff8f6"],body.dark [style*="background:#fff5f5"],body.dark [style*="background:#fff7f2"],body.dark [style*="background:#fee2e2"],body.dark [style*="background:#fde2e2"]{background-color:#2a1818 !important}
+/* beyaz zemine çizilmiş pastel satır/sınır kutularında yazı okunur kalsın */
+body.dark [style*="background:#fff"] *:not([style*="color"]){color:inherit}
 .theme-toggle{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:9px;height:34px;width:36px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .theme-toggle:hover{border-color:var(--primary);color:var(--primary)}
 /* Uçak kalkış özeti */
@@ -2578,7 +2592,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v852 · 02.12.2026';
+const APP_VER='v853 · 02.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -19544,7 +19558,7 @@ function _afHizmetFiyat(firmaAd,tarihIso,hzId,arTip){
   const v=(f.kHiz||{})[hzId+'|'+_afTipN(arTip)+'|'+don.id];
   return (v!=null&&String(v).trim()!=='')?{fiyat:_tdN(v),para:f.kPara||'EUR'}:null;
 }
-function _afDonemUyari(firmaAd,tarihIso){ try{ const f=_afFirmaBul(firmaAd); if(!f||!tarihIso) return ''; const dnm=(f.kDonem||[]).filter(d=>d&&d.bas&&d.bit); if(!dnm.length) return ''; if(_afDonemBul(f,tarihIso)) return ''; const ar=dnm.map(d=>_fmtDateTR(d.bas)+'–'+_fmtDateTR(d.bit)).join(', '); return (f.ad||firmaAd)+' için '+_fmtDateTR(tarihIso)+' tarihli geçerli tarife yok (tanımlı: '+ar+')'; }catch(e){ return ''; } }
+function _afDonemUyari(firmaAd,tarihIso){ try{ const f=_afFirmaBul(firmaAd); if(!f||!tarihIso) return ''; const dnm=(f.kDonem||[]).filter(d=>d&&d.bas&&d.bit); if(!dnm.length) return ''; const _p=_pdate(tarihIso); if(dnm.some(d=>{const db=_pdate(d.bas||''),de=_pdate(d.bit||'');return db&&de&&db<=_p&&_p<=de;})) return ''; const ar=dnm.map(d=>_fmtDateTR(d.bas)+'–'+_fmtDateTR(d.bit)).join(', '); return (f.ad||firmaAd)+' için '+_fmtDateTR(tarihIso)+' tarihli geçerli tarife yok (tanımlı: '+ar+')'; }catch(e){ return ''; } }
 function _afTahsisFiyat(firmaAd,tarihIso,arTip){
   const f=_afFirmaBul(firmaAd); if(!f) return null; const don=_afDonemBul(f,tarihIso); if(!don) return null;
   const v=(f.kTahsis||{})[_afTipN(arTip)+'|'+don.id];
