@@ -1560,6 +1560,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
         <div class="pkg-section-item ops-navitem" data-ot="transfer" onclick="opsTab('transfer')"><svg class="ic"><use href="#i-bus"/></svg> <span class="nlbl" data-k="Transfer">Transfer</span></div>
         <div class="pkg-section-item ops-navitem" data-ot="tahsis" onclick="opsTab('tahsis')"><svg class="ic"><use href="#i-ticket"/></svg> <span class="nlbl" data-k="Tahsisler">Tahsisler</span></div>
         <div class="pkg-section-item ops-navitem" data-ot="mutabakat" onclick="opsTab('mutabakat')"><svg class="ic"><use href="#i-coins"/></svg> <span class="nlbl" data-k="Mutabakat">Araç Mutabakatı</span></div>
+        <div class="pkg-section-item ops-navitem" data-ot="oren" onclick="opsTab('oren')"><svg class="ic"><use href="#i-ticket"/></svg> <span class="nlbl" data-k="Ören Yeri">Ören Yeri / Müzekart</span></div>
         <div class="pkg-section-item ops-navitem" data-ot="tanim" onclick="opsTab('tanim')"><svg class="ic"><use href="#i-gear"/></svg> <span class="nlbl" data-k="Tanımlar">Tanımlamalar</span></div>
       </div>
     </div>
@@ -2350,6 +2351,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
         <div id="opsPane_transfer" style="display:none"></div>
         <div id="opsPane_tahsis" style="display:none"></div>
         <div id="opsPane_mutabakat" style="display:none"></div>
+        <div id="opsPane_oren" style="display:none"></div>
         <div id="opsPane_hesap" style="display:none"></div>
         <div id="opsPane_tanim" style="display:none"></div>
       </div>
@@ -2639,7 +2641,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v862 · 02.12.2026';
+const APP_VER='v863 · 02.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -16226,7 +16228,7 @@ function opsTab(t,noPush){
   _opsTab=t; try{localStorage.setItem('dmc_opsTab',t);}catch(e){}
   try{ if(t!=='transfer'){ const ab=document.querySelector('body>#trAtabar'); ab&&ab.remove(); } }catch(e){} _rehEdit=null; _opsView(false);
   document.querySelectorAll('.ops-navitem').forEach(b=>b.classList.toggle('active-ops', b.getAttribute('data-ot')===t));
-  ['anasayfa','gunluk','rehtak','grup','transfer','tahsis','tanim','mutabakat','hesap','birlestir','turlar'].forEach(p=>{const el=document.getElementById('opsPane_'+p); if(el) el.style.display=(p===t)?'':'none';});
+  ['anasayfa','gunluk','rehtak','grup','transfer','tahsis','tanim','mutabakat','oren','hesap','birlestir','turlar'].forEach(p=>{const el=document.getElementById('opsPane_'+p); if(el) el.style.display=(p===t)?'':'none';});
   if(t==='anasayfa') renderOpsAnasayfa();
   else if(t==='rehtak') renderRehberTakvim();
   else if(t==='gunluk') renderOperasyonPage();
@@ -16236,9 +16238,115 @@ function opsTab(t,noPush){
   else if(t==='birlestir') renderGrupBirlestir();
   else if(t==='turlar') renderOpsTurlar();
   else if(t==='mutabakat') renderOpsMutabakat();
+  else if(t==='oren') renderOrenYeri();
   else if(t==='hesap') renderOpsHesap();
   else if(t==='tanim') renderOpsTanim();
 }
+/* ───────── Ören Yeri / Müzekart İhtiyacı (v863) ───────── */
+function _orenTanim(){ const t=getTanimlar(); if(!Array.isArray(t.orenYerleri)) t.orenYerleri=[]; if(!t.orenKural||typeof t.orenKural!=='object') t.orenKural={}; if(t.orenBakiye==null) t.orenBakiye=''; return t; }
+function _orenGunN(){ return window._orenGun||7; }
+function orenGunSet(n){ window._orenGun=+n||7; renderOrenYeri(); }
+function orenBakiyeSet(v){ const t=_orenTanim(); t.orenBakiye=v; setTanimlar(t); renderOrenYeri(); }
+function orenSiteAdd(){ const t=_orenTanim(); t.orenYerleri.push({id:genId(),ad:'',ucret:''}); setTanimlar(t); renderOrenYeri(); }
+function orenSiteSet(id,f,v){ const t=_orenTanim(); const s=t.orenYerleri.find(x=>x.id===id); if(!s)return; s[f]=v; setTanimlar(t); if(f==='ucret') renderOrenYeri(); }
+function orenSiteDel(id){ const t=_orenTanim(); t.orenYerleri=t.orenYerleri.filter(x=>x.id!==id); Object.keys(t.orenKural).forEach(k=>{ const r=t.orenKural[k]; if(r&&Array.isArray(r.siteIds)) r.siteIds=r.siteIds.filter(sid=>sid!==id); }); setTanimlar(t); renderOrenYeri(); }
+function orenKuralToggle(pkgId,siteId){ const t=_orenTanim(); const r=t.orenKural[pkgId]=t.orenKural[pkgId]||{siteIds:[],misafirOder:false}; if(!Array.isArray(r.siteIds))r.siteIds=[]; const i=r.siteIds.indexOf(siteId); if(i>=0)r.siteIds.splice(i,1); else r.siteIds.push(siteId); r.misafirOder=false; setTanimlar(t); renderOrenYeri(); }
+function orenKuralMisafir(pkgId){ const t=_orenTanim(); const r=t.orenKural[pkgId]=t.orenKural[pkgId]||{siteIds:[],misafirOder:false}; r.misafirOder=!r.misafirOder; if(r.misafirOder)r.siteIds=[]; setTanimlar(t); renderOrenYeri(); }
+function _orenTL(n){ return (Math.round(_tdN(n))||0).toLocaleString('tr-TR'); }
+function renderOrenYeri(){
+  const box=document.getElementById('opsPane_oren'); if(!box) return;
+  const t=_orenTanim(); const sites=t.orenYerleri; const N=_orenGunN();
+  const today=_opsToday(); const son=_rzGun(today,N-1);
+  // iptal rezervasyon haritası (aktif pax'tan düşmek için)
+  const _iptalMap={}; try{ (getRezv()||[]).forEach(r=>{ if(r&&r.tip==='urun'&&r.pkgId&&r.kalkis&&r.durum==='iptal'){ const k=r.pkgId+'|'+_pdate(r.kalkis); const a=_iptalMap[k]=_iptalMap[k]||[]; if(r.voucher)a.push(String(r.voucher).trim()); if(r.asilVoucher)a.push(String(r.asilVoucher).trim()); } }); }catch(e){}
+  const pkgs=getPackages();
+  const turlar=[];
+  (getReservations()||[]).forEach(g=>{
+    if(!g||!g.pkgId||!g.kalkis) return; const kal=_pdate(g.kalkis); if(!kal||kal<today||kal>son) return;
+    const pk=pkgs.find(p=>p.id===g.pkgId); if(!pk||(typeof pkgDurum==='function'&&pkgDurum(pk)==='arsiv')) return;
+    if(g.iptal) return;
+    const adli=(g.rows||[]).filter(r=>((r.resno||'')+'').trim()||(r.soyad||'').trim()||(r.ad||'').trim());
+    const aktif=adli.filter(r=>_durumEff(r)!=='iptal');
+    const iv=_iptalMap[g.pkgId+'|'+kal]||[];
+    const rezvIpt=iv.length?aktif.filter(x=>_rowRezvIptal(x,iv)).length:0;
+    turlar.push({pkgId:g.pkgId,kod:(pk.paketKodu||'').toUpperCase(),ad:pk.paketAdi||'',kalkis:kal,net:aktif.length-rezvIpt,rezvIpt});
+  });
+  turlar.sort((a,b)=>a.kalkis.localeCompare(b.kalkis)||String(a.kod).localeCompare(b.kod));
+  const siteFee=id=>{ const s=sites.find(x=>x.id===id); return s?_tdN(s.ucret):0; };
+  let toplam=0, tanimsizVar=false;
+  turlar.forEach(tr=>{ const r=t.orenKural[tr.pkgId];
+    if(r&&r.misafirOder){ tr.durum='misafir'; tr.need=0; tr.siteAd='misafir öder'; }
+    else if(r&&r.siteIds&&r.siteIds.length){ const fee=r.siteIds.reduce((a,sid)=>a+siteFee(sid),0); tr.need=fee*tr.net; tr.birim=fee; tr.siteAd=r.siteIds.map(sid=>{const s=sites.find(x=>x.id===sid);return s?s.ad:'';}).filter(Boolean).join(' + '); toplam+=tr.need; }
+    else { tr.durum='tanimsiz'; tr.need=0; tr.siteAd=''; tanimsizVar=true; } });
+  const bakiye=_tdN(t.orenBakiye); const yukle=Math.max(0,toplam-bakiye);
+  const TH='background:var(--navy);color:#fff;padding:6px 9px;font-size:.64rem;text-align:left;white-space:nowrap';
+  const TD='padding:6px 9px;font-size:.78rem;border-bottom:1px solid var(--border);white-space:nowrap';
+  const RT=TD+';text-align:right;font-variant-numeric:tabular-nums';
+  // KPI'lar
+  let h=`<div style="margin-bottom:8px"><button class="btn btn-outline btn-sm" onclick="opsTab('anasayfa')">← Ana Sayfa</button></div>
+  <div class="card">
+    <h3 style="margin:0 0 3px;color:var(--primary);font-size:1rem">🏛 Ören Yeri / Müzekart İhtiyacı</h3>
+    <p style="font-size:.74rem;color:var(--muted);margin:0 0 12px">Önümüzdeki ${N} gün içindeki tüm turlar · aktif pax (iptal rezervasyonlar düşülmüş) × kişi-başı müze ücreti · portal bakiyesiyle fark.</p>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+      <div style="display:flex;border:1.5px solid var(--border);border-radius:9px;overflow:hidden">
+        ${[7,14,30].map(n=>`<button onclick="orenGunSet(${n})" style="border:0;padding:6px 13px;font-size:.78rem;font-weight:700;cursor:pointer;${N===n?'background:var(--navy);color:#fff':'background:#fff;color:var(--muted)'}">${n} gün</button>`).join('')}
+      </div>
+      <span style="font-size:.76rem;color:var(--muted)">${_fmtDateTR(today)} → ${_fmtDateTR(son)}</span>
+      <label style="margin-left:auto;display:flex;align-items:center;gap:7px;font-size:.8rem;font-weight:600">Müze Portal bakiyesi
+        <input value="${esc(String(t.orenBakiye||''))}" inputmode="decimal" placeholder="0" onchange="orenBakiyeSet(this.value)" style="width:120px;padding:6px 9px;border:1.5px solid var(--border);border-radius:8px;text-align:right;font-weight:700;font-family:inherit"> TL</label>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px">
+      <div style="border-radius:12px;padding:13px;text-align:center;background:#eef2f7;color:var(--navy)"><div style="font-size:.66rem;font-weight:700;text-transform:uppercase;opacity:.75">Toplam ihtiyaç</div><div style="font-size:1.4rem;font-weight:800;margin-top:3px">${_orenTL(toplam)} TL</div></div>
+      <div style="border-radius:12px;padding:13px;text-align:center;background:#ecfeff;color:#0e7490"><div style="font-size:.66rem;font-weight:700;text-transform:uppercase;opacity:.75">Portal bakiyesi</div><div style="font-size:1.4rem;font-weight:800;margin-top:3px">${_orenTL(bakiye)} TL</div></div>
+      <div style="border-radius:12px;padding:13px;text-align:center;background:${yukle>0?'#fee2e2':'#f0fdf4'};color:${yukle>0?'#b91c1c':'#166534'}"><div style="font-size:.66rem;font-weight:700;text-transform:uppercase;opacity:.75">${yukle>0?'⚠ Yükleme gerekli':'✓ Bakiye yeterli'}</div><div style="font-size:1.4rem;font-weight:800;margin-top:3px">${_orenTL(yukle)} TL</div></div>
+    </div>`;
+  // tablo
+  if(!turlar.length){ h+=`<p style="color:var(--muted);font-size:.84rem;padding:6px 0">Bu pencerede tur yok.</p>`; }
+  else {
+    h+=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+      <tr><th style="${TH}">Tarih</th><th style="${TH}">Tur</th><th style="${TH};text-align:right">Aktif pax</th><th style="${TH}">Ören yeri</th><th style="${TH};text-align:right">Kişi başı</th><th style="${TH};text-align:right">Tur toplamı</th></tr>`;
+    turlar.forEach(tr=>{
+      const dAd=tr.durum==='misafir'?`<span style="color:#0e7490;font-weight:700">misafir öder</span>`:(tr.durum==='tanimsiz'?`<span style="color:#b45309;font-weight:700">⚠ tanımsız — Tanımlar'dan ayarla</span>`:esc(tr.siteAd||'—'));
+      h+=`<tr><td style="${TD}">${_fmtDateTR(tr.kalkis)}</td><td style="${TD}"><b style="color:var(--navy)">${esc(tr.kod)}</b> <span style="color:var(--muted);font-size:.72rem">${esc(tr.ad)}</span>${tr.rezvIpt?`<span style="color:#b91c1c;font-size:.66rem;font-weight:700"> · ${tr.rezvIpt} rez-iptal düşüldü</span>`:''}</td><td style="${RT}">${tr.net}</td><td style="${TD}">${dAd}</td><td style="${RT}">${tr.birim?_orenTL(tr.birim)+' TL':'—'}</td><td style="${RT};font-weight:800;color:${tr.need?'var(--primary)':'var(--muted)'}">${tr.need?_orenTL(tr.need)+' TL':'—'}</td></tr>`;
+    });
+    h+=`<tr style="font-weight:800;background:#fff7ed"><td style="${TD};border-top:2px solid var(--primary)" colspan="2">TOPLAM · ${turlar.length} tur</td><td style="${RT};border-top:2px solid var(--primary)">${turlar.reduce((a,x)=>a+x.net,0)}</td><td style="${TD};border-top:2px solid var(--primary)"></td><td style="${TD};border-top:2px solid var(--primary)"></td><td style="${RT};border-top:2px solid var(--primary)">${_orenTL(toplam)} TL</td></tr>`;
+    h+=`</table></div>`;
+    if(tanimsizVar) h+=`<p style="font-size:.74rem;color:#b45309;margin-top:8px">⚠ "tanımsız" turların ören yeri eşleşmesi girilmemiş — aşağıdaki Tanımlar'dan ayarla (ören yeri yoksa boş bırak / "misafir öder" işaretle).</p>`;
+  }
+  h+=`</div>`;
+  // ── TANIMLAR ──
+  h+=`<div class="card">
+    <h3 style="margin:0 0 4px;color:var(--navy);font-size:.92rem">⚙ Tanımlar</h3>
+    <p style="font-size:.74rem;color:var(--muted);margin:0 0 12px">Bir kez girilir, sonra otomatik hesaplanır. Ücret = kişi başı TL (müze portalına yansıyan birim).</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div>
+        <div style="font-size:.82rem;font-weight:700;color:var(--navy);margin-bottom:6px">Ören Yerleri (kişi başı TL)</div>
+        <table style="width:100%;border-collapse:collapse">
+        ${sites.length?sites.map(s=>`<tr><td style="padding:3px 4px"><input value="${esc(s.ad||'')}" placeholder="Ören yeri adı" onchange="orenSiteSet('${s.id}','ad',this.value)" style="width:100%;padding:5px 7px;border:1.5px solid var(--border);border-radius:7px;font-family:inherit;font-size:.78rem"></td><td style="padding:3px 4px;width:92px"><input value="${esc(String(s.ucret||''))}" inputmode="decimal" placeholder="TL" onchange="orenSiteSet('${s.id}','ucret',this.value)" style="width:100%;padding:5px 7px;border:1.5px solid var(--border);border-radius:7px;text-align:right;font-family:inherit;font-size:.78rem"></td><td style="width:28px"><button onclick="orenSiteDel('${s.id}')" style="background:none;border:none;color:var(--muted);cursor:pointer">✕</button></td></tr>`).join(''):'<tr><td style="font-size:.76rem;color:var(--muted);padding:6px 4px">Henüz ören yeri yok.</td></tr>'}
+        </table>
+        <button class="btn btn-outline btn-sm" style="margin-top:7px" onclick="orenSiteAdd()">+ Ören yeri ekle</button>
+      </div>
+      <div>
+        <div style="font-size:.82rem;font-weight:700;color:var(--navy);margin-bottom:6px">Hangi ürün hangi ören yerine uğrar</div>
+        <p style="font-size:.7rem;color:var(--muted);margin:0 0 6px">Aşağıdaki ${N} gün penceresindeki turların ürünleri. Müze seç ya da "misafir öder".</p>
+        ${(()=>{ const seen={}; const list=[]; turlar.forEach(tr=>{ if(!seen[tr.pkgId]){ seen[tr.pkgId]=1; list.push(tr); } });
+          if(!list.length) return '<p style="font-size:.76rem;color:var(--muted)">Bu pencerede ürün yok.</p>';
+          return list.map(tr=>{ const r=t.orenKural[tr.pkgId]||{siteIds:[],misafirOder:false};
+            return `<div style="border:1px solid var(--border);border-radius:9px;padding:8px 10px;margin-bottom:7px">
+              <div style="font-weight:700;font-size:.78rem;margin-bottom:5px"><span style="color:var(--navy)">${esc(tr.kod)}</span> <span style="color:var(--muted);font-weight:400">${esc(tr.ad)}</span></div>
+              <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center">
+                ${sites.map(s=>{ const on=!r.misafirOder&&r.siteIds&&r.siteIds.indexOf(s.id)>=0; return `<button onclick="orenKuralToggle('${tr.pkgId}','${s.id}')" style="border:1.5px solid ${on?'var(--primary)':'var(--border)'};background:${on?'var(--primary)':'#fff'};color:${on?'#fff':'var(--muted)'};border-radius:7px;padding:3px 9px;font-size:.72rem;font-weight:700;cursor:pointer">${on?'✓ ':''}${esc(s.ad||'?')}</button>`; }).join('')}
+                ${sites.length?'<span style="color:var(--border)">·</span>':''}
+                <button onclick="orenKuralMisafir('${tr.pkgId}')" style="border:1.5px solid ${r.misafirOder?'#0e7490':'var(--border)'};background:${r.misafirOder?'#0e7490':'#fff'};color:${r.misafirOder?'#fff':'var(--muted)'};border-radius:7px;padding:3px 9px;font-size:.72rem;font-weight:700;cursor:pointer">${r.misafirOder?'✓ ':''}misafir öder</button>
+              </div>
+            </div>`; }).join('');
+        })()}
+      </div>
+    </div>
+  </div>`;
+  box.innerHTML=h;
+}
+
 /* ── Tanımlamalar ── */
 // ── Rehber tanımlama (zengin form) ──
 let _rehEdit=null, _rehFilter='', _tanimFilter='', _rehDilFilter='', _rehDiller=[];
