@@ -2653,7 +2653,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v869 · 03.12.2026';
+const APP_VER='v870 · 03.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -10111,6 +10111,15 @@ function _mutIssues(){
         out.push({tip:'rezvYok',pkgId:g.pkgId,kalkis:g.kalkis,voucher:rn,kod,detay:'uçak listesinde var, rezervasyon modülünde kaydı yok'});
     });
   });
+  // v870 (OPS-1): resno/voucher BOŞ isimli satır → rezervasyonla eşleşemez, Info PDF/transfer sayımında uyuşmazlık
+  grids.forEach(g=>{
+    if(!g||!g.pkgId||!g.kalkis||g.iptal) return;
+    const pk=pkgs.find(p=>p.id===g.pkgId); if(!pk||pk.ozelGrup||pkgDurum(pk)==='arsiv') return;
+    const boslar=(g.rows||[]).filter(x=>_isim(x)&&_durumEff(x)!=='iptal'&&!String(x.resno||'').trim());
+    if(!boslar.length) return;
+    const ad=boslar.map(x=>((x.soyad||'')+' '+(x.ad||'')).trim());
+    out.push({tip:'resnoBos',pkgId:g.pkgId,kalkis:g.kalkis,voucher:'—',kod:pk.paketKodu||'',detay:boslar.length+' yolcu resno/voucher BOŞ ('+ad.slice(0,4).join(', ')+(ad.length>4?'…':'')+') — rezervasyonla eşleşmiyor; voucher gir',isimler:ad});
+  });
   // uçakçı üründe olmayan tarihe liste açmış → tarih ürüne eklenince uyarı kendiliğinden kalkar
   grids.forEach(g=>{
     if(!g||!g.pkgId||!g.kalkis) return;
@@ -10183,7 +10192,7 @@ function _mutRezvChip(r){
 }
 function _mutPanel(list,baslik,digerN){
   if(!list.length) return ''; // bu tarihte uyarı yoksa bant hiç gösterilmez
-  const R={ucakYok:['#b45309','#fef3c7','UÇAK LİSTESİNDE YOK'],rezvYok:['#0369a1','#e0f2fe','REZV. KAYDI YOK'],ucFark:['#b91c1c','#fee2e2','UÇUŞ UÇLARI FARKLI'],seferUrunYok:['#7e22ce','#f3e8ff','ÜRÜNDE TARİH YOK'],iptalBilet:['#b91c1c','#fee2e2','İPTAL — BİLETİ İPTAL ET'],biletIptalRezvAktif:['#b45309','#fef3c7','BİLET İPTAL — REZV AKTİF']};
+  const R={ucakYok:['#b45309','#fef3c7','UÇAK LİSTESİNDE YOK'],rezvYok:['#0369a1','#e0f2fe','REZV. KAYDI YOK'],ucFark:['#b91c1c','#fee2e2','UÇUŞ UÇLARI FARKLI'],seferUrunYok:['#7e22ce','#f3e8ff','ÜRÜNDE TARİH YOK'],iptalBilet:['#b91c1c','#fee2e2','İPTAL — BİLETİ İPTAL ET'],biletIptalRezvAktif:['#b45309','#fef3c7','BİLET İPTAL — REZV AKTİF'],resnoBos:['#b45309','#fef3c7','RESNO BOŞ — VOUCHER GİR']};
   let ic2=list.slice(0,20).map(x=>`<div style="display:flex;gap:8px;align-items:center;font-size:.74rem;padding:3px 0;flex-wrap:wrap">
       <span style="background:${R[x.tip][1]};color:${R[x.tip][0]};font-weight:800;font-size:.58rem;padding:2px 7px;border-radius:9px;white-space:nowrap">${R[x.tip][2]}</span>
       <b>${esc(x.voucher)}</b><span style="color:#6b7280">${esc(x.kod)} · ${_fmtDateTR(x.kalkis)}</span><span>${esc(x.detay)}</span>${x.tip==='ucFark'?`<button class="btn btn-outline btn-sm" style="padding:1px 8px;font-size:.66rem;border-color:#86efac;color:#166534" title="Bilet listesindeki rota doğru kabul edilir; müşteri kayıtlarındaki geliş/dönüş alanları biletten güncellenir" onclick="_mutBiletiEsasAl('${x.pkgId}','${x.kalkis}','${esc(x.voucher)}')">✓ Bileti esas al</button>`:''}</div>`).join('');
@@ -14801,7 +14810,7 @@ function _opsUyarilar(gun){
     out.push({tarih:x.tarih,ikon:x.tip==='konf'?'🏨':'⏳',onem:x.tip==='konf'?1:2,mesaj:(x.tip==='konf'?('Otel konfirmesi yok — '):(x.ne+' — '))+x.otel+' · '+x.kim+(x.ek?' · '+x.ek:'')+(x.tip!=='konf'?' · giriş '+_rzTrT(x.giris):''),git:"showPage('rezervasyon');rzDeadlineAc('"+x.rid+"',"+x.ki+")"}); }); }catch(e){}
   // uçak listesi ↔ rezervasyon ÇARPIŞMALARI (Rezervasyon Monitörü)
   try{ const sonTut=_isoAdd(bugun,14); _mutIssues().filter(x=>x.kalkis>=bugun&&x.kalkis<=sonTut).forEach(x=>{
-    const AD={ucakYok:'Rezervasyon var, UÇAK LİSTESİNDE YOK',rezvYok:'Uçak listesinde var, REZERVASYONDA YOK',ucFark:'Uçuş bilgisi UYUŞMUYOR',iptalBilet:'İPTAL rezervasyon — BİLET İPTALİ gerekli',biletIptalRezvAktif:'Bilet İPTAL işaretli — REZERVASYON AKTİF',ucussuz:'UÇUŞSUZ yolcu — PNR var, uçuş no yok',seferUrunYok:'Uçak listesi tarihi üründe yok'};
+    const AD={ucakYok:'Rezervasyon var, UÇAK LİSTESİNDE YOK',rezvYok:'Uçak listesinde var, REZERVASYONDA YOK',ucFark:'Uçuş bilgisi UYUŞMUYOR',iptalBilet:'İPTAL rezervasyon — BİLET İPTALİ gerekli',biletIptalRezvAktif:'Bilet İPTAL işaretli — REZERVASYON AKTİF',ucussuz:'UÇUŞSUZ yolcu — PNR var, uçuş no yok',seferUrunYok:'Uçak listesi tarihi üründe yok',resnoBos:'Resno/voucher BOŞ satır — eşleşmiyor (pax uyuşmazlığı)'};
     out.push({tarih:x.kalkis,ikon:x.tip==='ucussuz'?'✈️':'⚡',onem:3,pkgId:x.pkgId,kalkis:x.kalkis,mutTip:x.tip,voucher:x.voucher,kod:x.kod,mutAd:(AD[x.tip]||x.tip),mesaj:(AD[x.tip]||x.tip)+' — '+(x.kod||'')+' · '+(x.voucher||'')+(x.detay?' · '+x.detay:''),git:"showPage('ucak');setTimeout(()=>{try{ucakOpen('"+x.pkgId+"','"+x.kalkis+"')}catch(e){}},80)"}); }); }catch(e){}
   // UÇUŞ DEĞİŞİKLİKLERİ (import diff — son 3 günde tespit edilenler)
   try{ (window._ucusDegisim||[]).filter(d=>d.ts>Date.now()-3*86400000).forEach(d=>{
