@@ -2653,7 +2653,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v868 · 03.12.2026';
+const APP_VER='v869 · 03.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -16232,6 +16232,7 @@ function renderTrYeni(){
         <button class="btn btn-outline btn-sm m-sheet-item" onclick="_trWhatsapp()" title="Taşımacı Excel'ini indirir + firmanın WhatsApp sohbetini açar">📲 WhatsApp</button>
         <button class="btn btn-outline btn-sm m-sheet-item" onclick="_trPrintDay()">🖨 Günün görev listeleri (PDF)</button>
         <button class="btn btn-outline btn-sm m-sheet-item" onclick="_trRehberIsPdfWa()" title="Rehber çipinden rehber seç — işlerini PDF + WhatsApp">📱 Rehbere İş Listesi</button>
+        <button class="btn btn-outline btn-sm m-sheet-item" onclick="_trRehberMesaj()" title="Rehber seç — işlerini kopyalanabilir mesaj olarak ver">💬 Rehber Mesajı</button>
         </span>
       </span>`;
   box.innerHTML=`<div class="card tdm">
@@ -21284,6 +21285,7 @@ function _renderOpsTransferKlasik(){
       <button class="btn btn-outline btn-sm m-sheet-item" onclick="_trWhatsapp()" title="Taşımacı Excel'ini indirir + firmanın WhatsApp sohbetini hazır mesajla açar — dosyayı sohbete sürüklemen yeterli">📲 WhatsApp</button>
       <button class="btn btn-outline btn-sm m-sheet-item" onclick="_trPrintDay()">🖨 Günün görev listeleri (PDF)</button>
       <button class="btn btn-outline btn-sm m-sheet-item" onclick="_trRehberIsPdfWa()" title="Üst filtreden REHBER seç — aralıktaki tüm işleri (taşımacı formatında, yolcu isimli) PDF indirir + rehberin WhatsApp'ını açar">📲 Rehbere İş Listesi</button>
+      <button class="btn btn-outline btn-sm m-sheet-item" onclick="_trRehberMesaj()" title="Üst filtreden REHBER seç — işlerini kopyalanabilir mesaj olarak ver">💬 Rehber Mesajı</button>
       </span>
     </div>`;
   // ── ÜST FİLTRE PANELİ ──
@@ -22536,6 +22538,44 @@ function _trGorevHtml(kod){ const T=getTransfer(); const gr=T.gruplar[kod]; if(!
     ${rows.map(r=>{const dh=_trDeparHesap(r);return `<tr><td><b>${esc(dh.saat)}</b></td><td>${esc(r.tip)}</td><td>${esc(r.nereden)}</td><td>${esc(r.nereye)}</td><td>${esc(r.ucus||'')}</td><td>${esc(r.saat||'')}</td><td>${esc(r.op)}</td><td>${esc(r.urun)}</td><td>${r.pax}</td><td>${esc(r.not||'')}</td></tr>`;}).join('')}</table>
     <div class="imza"><span>Şoför: ____________</span><span>Rehber: ____________</span><span>Operasyon: ____________</span></div></div>`; }
 function _trPrint(html){ let p=document.getElementById('trfPrint'); if(!p){ p=document.createElement('div'); p.id='trfPrint'; document.body.appendChild(p); } p.innerHTML=html; document.body.classList.add('trf-printing'); window.print(); setTimeout(()=>document.body.classList.remove('trf-printing'),400); }
+function _trRehberMesaj(){
+  const rehAd=(_trUst.reh||'').trim();
+  if(!rehAd){ showToast('Önce üst filtreden REHBER seç — mesaj o rehbere özel','error',5000); return; }
+  const list=(_trGorunur()||[]).filter(x=>x.r.grup&&(_trGrupOf(x.r).rehber||'')===rehAd);
+  if(!list.length){ showToast('Bu aralıkta '+rehAd+' rehberine atanmış iş yok','error'); return; }
+  const donem=_opsTrDate2?(_fmtDateTR(_opsTrDate)+' – '+_fmtDateTR(_opsTrDate2)):_fmtDateTR(_opsTrDate);
+  const bolum=x=>x.r.tip==='G'?'GELİŞ':((x.r.tip==='D'||x.r.tip==='UZT')?'DÖNÜŞ':(x.r.tip==='TUR'?'TUR':'ARA UÇUŞ'));
+  const sirali=[...list].sort((a,b)=>String(a.r.tarih).localeCompare(String(b.r.tarih))||((_dk(a.dh.saat)??_dk(a.r.saat)??9999)-(_dk(b.dh.saat)??_dk(b.r.saat)??9999)));
+  const grupla={}; sirali.forEach(x=>{ (grupla[bolum(x)]=grupla[bolum(x)]||[]).push(x); });
+  const cokGun=new Set(list.map(x=>x.r.tarih)).size>1;
+  let govde='';
+  ['GELİŞ','ARA UÇUŞ','TUR','DÖNÜŞ'].forEach(B=>{ const L=grupla[B]; if(!L||!L.length) return;
+    govde+=(govde?'\n':'')+B+':\n';
+    govde+=L.map(x=>{ const r=x.r, gr=_trGrupOf(r); const arac=[gr.arac,gr.arac2].filter(Boolean).join(' + ')||'—';
+      const ek=[gr.plaka?('Plaka '+gr.plaka):'', gr.sofor?('Şoför '+gr.sofor+(gr.stel?' '+gr.stel:'')):''].filter(Boolean).join(' · ');
+      const gunEk=cokGun?(_fmtDateTR(r.tarih).slice(0,5)+' '):'';
+      return gunEk+(x.dh.saat||'—')+' – '+(r.ucus||(r.rota&&r.rota.includes('→')?r.rota:'')||(r.nereden+'→'+r.nereye))+(r.saat?' ('+r.saat+')':'')+' – '+r.pax+' kişi – '+arac+(ek?' · '+ek:''); }).join('\n');
+  });
+  const mesaj='Ben Diogenes Operasyon yapay zeka asistanıyım.\n\n'+donem+' · Rehber: '+rehAd+'\n\n'+govde+'\n\nDiogenes Operasyon Bot\'u';
+  _trMesajModal(mesaj);
+}
+function _trMesajModal(mesaj){
+  let o=document.getElementById('trMsgModal'); if(o)o.remove();
+  o=document.createElement('div'); o.id='trMsgModal';
+  o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+  o.onclick=e=>{ if(e.target===o) o.remove(); };
+  o.innerHTML='<div style="background:#fff;border-radius:14px;max-width:470px;width:100%;padding:16px;box-shadow:0 12px 44px rgba(0,0,0,.35)">'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><b style="font-size:.95rem;color:var(--navy)">💬 Rehber Mesajı</b><button onclick="document.getElementById(\'trMsgModal\').remove()" style="background:none;border:none;font-size:1.2rem;cursor:pointer;color:var(--muted)">✕</button></div>'
+    +'<textarea id="trMsgTxt" readonly style="width:100%;height:230px;border:1.5px solid var(--border);border-radius:9px;padding:10px;font-family:inherit;font-size:.82rem;line-height:1.5;resize:vertical;color:#111">'+esc(mesaj)+'</textarea>'
+    +'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-primary" style="flex:1" onclick="_trMsgKopya()">📋 Kopyala</button>'
+    +'<button class="btn btn-outline" onclick="document.getElementById(\'trMsgModal\').remove();_trRehberIsPdfWa()" title="Aynı rehberin iş listesini PDF olarak indir">📄 İş Listesi PDF</button></div></div>';
+  document.body.appendChild(o);
+}
+function _trMsgKopya(){ const t=document.getElementById('trMsgTxt'); if(!t) return; const v=t.value;
+  const ok=()=>showToast('📋 Mesaj kopyalandı','success');
+  const fallback=()=>{ try{ t.focus(); t.select(); document.execCommand('copy'); ok(); }catch(e){ showToast('Kopyalanamadı — metni elle seç','error'); } };
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(v).then(ok,fallback); } else fallback();
+}
 function _trRehberIsPdfWa(){
   const rehAd=(_trUst.reh||'').trim();
   if(!rehAd){ showToast('Önce üst filtreden REHBER seç — liste o rehbere özel hazırlanır','error',5000); return; }
