@@ -2653,7 +2653,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v871 · 04.12.2026';
+const APP_VER='v872 · 04.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -2813,6 +2813,44 @@ const getOpsGrup      = () => (_ogCache&&typeof _ogCache==='object')?_ogCache:{g
 const setOpsGrup      = a => { _paxMemoSifirla(); _ogCache=a; clearTimeout(_ogSaveT); _ogSaveT=setTimeout(()=>idbSet('opsgrup', _ogCache),250); _cloudQueue('opsgrup'); return true; };
 const genId = () => 'id_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
 
+
+// ═══ OTOMATİK YEDEK — G-007: cekirdek/130-cekirdek-ortak-yardimcilar dosyasından taşındı ═══
+function _maybeBackup(){
+  const now=Date.now();
+  if(now-_lastBackupTs<10*60*1000) return;
+  _lastBackupTs=now;
+  idbGet('backups').then(list=>{
+    list=Array.isArray(list)?list:[];
+    list.push({ts:new Date().toISOString(),packages:getPackages(),operators:getOperators()});
+    while(list.length>5) list.shift();
+    idbSet('backups',list).then(()=>{ renderBackupList(); });
+  });
+}
+function renderBackupList(){
+  const el=document.getElementById('backupList'); if(!el) return;
+  idbGet('backups').then(list=>{
+    list=Array.isArray(list)?list:[];
+    if(!list.length){ el.innerHTML='<div class="section-tip">Henüz otomatik yedek yok. Her kayıtta (en fazla 10 dakikada bir) sistem otomatik yedek alır ve son 5 yedeği saklar.</div>'; return; }
+    el.innerHTML=list.slice().reverse().map((b,i)=>{
+      const d=new Date(b.ts), idx=list.length-1-i;
+      return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">'
+        +'<div style="font-size:.84rem"><b>'+d.toLocaleDateString('tr-TR')+' '+d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+'</b>'
+        +'<span style="color:var(--muted)"> · '+(b.packages||[]).length+' paket, '+(b.operators||[]).length+' operatör</span></div>'
+        +'<button class="btn btn-outline btn-sm" onclick="restoreBackup('+idx+')">Geri Yükle</button></div>';
+    }).join('');
+  });
+}
+function restoreBackup(idx){
+  idbGet('backups').then(list=>{
+    const b=(Array.isArray(list)?list:[])[idx]; if(!b) return;
+    showConfirm('⚠️','Yedeği Geri Yükle','Mevcut tüm paket ve operatörler bu yedekteki sürümle değiştirilecek. Devam edilsin mi?','Geri Yükle',()=>{
+      setPackages(b.packages||[]); setOperators(b.operators||[]);
+      currentId=null; isDirty=false; clearForm(); updateCurrentLabel('','');
+      renderOpList(); renderOperatorSelect(); renderDashboard(); showPage('paketlerim');
+      showToast('Yedek geri yüklendi','success');
+    });
+  });
+}
 // ═══════════════ NAV ═══════════════
 let currentViewOpId = null;
 
@@ -2909,99 +2947,7 @@ function updatePkgSidebarMeta() {
   renderPkgSummary();
 }
 
-// ═══════════════ SAĞ ÖZET SIDEBAR ═══════════════
-function renderPkgSummary(){
-  const el = document.getElementById('pkgSummary');
-  if (!el || !el.classList.contains('show')) return;
-  const ad   = (document.getElementById('paketAdi')?.value || '').trim();
-  const kod  = (document.getElementById('paketKodu')?.value || '').trim();
-  const dest = (document.getElementById('destinasyon')?.value || '').trim();
-  const sehir= (document.getElementById('destinasyonSehir')?.value || '').trim();
-  const gece = document.getElementById('gece')?.value || '';
-  const pax  = document.getElementById('pax')?.value || '';
-  const bas  = document.getElementById('baslangic')?.value || '';
-  const bit  = document.getElementById('bitis')?.value || '';
-  const op   = getActiveOp();
-
-  if (!ad && !kod && !(oteller||[]).length && !(gunler||[]).length) {
-    el.innerHTML = `<div class="psum-head"><div class="psum-name">Paket Özeti</div></div>
-      <div class="psum-empty">Henüz veri yok. Soldaki bölümlerden paketi doldurmaya başlayın — özet burada canlı güncellenir.</div>`;
-    return;
-  }
-
-  const konaRows = _konaklamaRows();
-  const otelGece = konaRows.reduce((s,r)=>s+(+r.gece||0),0);
-  const fiyatlar = (sezonlar||[]).map(f=>+f.ciftKisi||0).filter(n=>n>0);
-  let fiyatRange = '';
-  if (fiyatlar.length){
-    const mn=Math.min(...fiyatlar), mx=Math.max(...fiyatlar);
-    fiyatRange = mn===mx ? fmt(mn) : `${fmt(mn)} – ${fmt(mx)}`;
-  }
-  const dahilCount = (dahilItems||[]).length;
-  const aktifAkt = (aktiviteler||[]).filter(a=>a.dahilMi).length;
-  const calc = (typeof updateCalc==='function') ? updateCalc() : null;
-
-  const stat = (n,l)=>`<div class="psum-stat"><div class="n">${n}</div><div class="l">${l}</div></div>`;
-  const row  = (k,vv)=>`<div class="psum-row"><span class="k">${esc(k)}</span><span class="vv">${vv}</span></div>`;
-
-  let html = `<div class="psum-head">
-      <div class="psum-name">${esc(ad||'Adsız Paket')}</div>
-      ${kod?`<span class="psum-code">${esc(kod)}</span>`:''}
-      <div class="psum-dest"><svg class="ic"><use href="#i-pin"/></svg> ${esc([dest,sehir].filter(Boolean).join(' · ')||'—')}</div>
-      ${op?`<div class="psum-dest"><svg class="ic"><use href="#i-users"/></svg> ${esc(op.ad||'')}</div>`:''}
-    </div>`;
-
-  html += `<div class="psum-stats">
-      ${stat(gece||'—','gece')}
-      ${stat(pax||'—','kişi (pax)')}
-      ${stat((gunler||[]).length||'—','program günü')}
-      ${stat(konaRows.length||'—','konaklama')}
-    </div>`;
-
-  // İçerik dökümü
-  const lines=[];
-  if((ucuslar||[]).length) lines.push(`<svg class="ic"><use href="#i-plane"/></svg> ${ucuslar.length} uçuş kaydı`);
-  if((transferler||[]).length) lines.push(`<svg class="ic"><use href="#i-bus"/></svg> ${transferler.length} transfer`);
-  if(aktifAkt) lines.push(`<svg class="ic"><use href="#i-ticket"/></svg> ${aktifAkt} dahil aktivite`);
-  if(dahilCount) lines.push(`<svg class="ic"><use href="#i-list"/></svg> ${dahilCount} dahil hizmet`);
-  if(lines.length){
-    html += `<div class="psum-sect"><h4>İçerik</h4>${lines.map(l=>`<div class="psum-line"><span>${l}</span></div>`).join('')}</div>`;
-  }
-
-  // Konaklama — tur programındaki "Örnek Konaklama" tablosuyla aynı (Bölge / Kalite / Pansiyon / Gece)
-  if(konaRows.length){
-    const konaTotal = otelGece;
-    html += `<div class="psum-sect"><h4>Konaklama</h4>` +
-      konaRows.map((r,i)=>{
-        const detay = [esc(r.kalite||''), esc(r.pansiyon||'BB'), `${r.gece||0}G`].filter(Boolean).join(' ');
-        return `<div class="psum-row psum-otel" onclick="focusOtel(${i})" title="Tur programındaki konaklamaya git" style="cursor:pointer">`+
-          `<span class="k">${esc(r.sehir||'—')}</span><span class="vv">${detay}</span></div>`;
-      }).join('') +
-      (konaTotal?row('Toplam gece', konaTotal):'') + `</div>`;
-  }
-
-  // Tarih
-  if(bas||bit){
-    html += `<div class="psum-sect"><h4>Tarih</h4>${row('Başlangıç', esc(bas||'—'))}${row('Bitiş', esc(bit||'—'))}</div>`;
-  }
-
-  // Fiyat
-  if(fiyatRange){
-    html += `<div class="psum-sect"><h4>Satış Fiyatı (kişi)</h4>${row('Aralık', fiyatRange)}${row('Sezon sayısı', (sezonlar||[]).length)}</div>`;
-  }
-
-  // Maliyet kartı
-  if(calc && calc.total>0){
-    html += `<div class="psum-cost">
-        <div class="cl"><span>Toplam maliyet</span><span>${fmt(calc.total)}</span></div>
-        <div class="cl"><span>Kişi başı maliyet</span><span>${fmt(calc.cost)}</span></div>
-        <div class="cl"><span>Marj</span><span>%${calc.margin||0}</span></div>
-        <div class="cl big"><span>Önerilen satış</span><span>${fmt(calc.sell)}</span></div>
-      </div>`;
-  }
-
-  el.innerHTML = html;
-}
+// (G-007: "SAĞ ÖZET SIDEBAR" bölümü — renderPkgSummary — urun/090-urun-form-satirlar.js sonuna taşındı)
 
 // ── showPage ──────────────────────────────────────────────────
 // ═══ GLOBAL GERİ (Chrome mantığı): her görünüm değişimi geçmişe yazılır, ← geldiğin yere döner ═══
@@ -4829,6 +4775,22 @@ function fillForm(d){
   renderAll(); updateCalc(); renderOpList(); renderOperatorSelect();
 }
 
+
+// ═══ DİL / LANGUAGE (LANG_LABELS ve _sunum* değişkenleri motor/110'da kaldı) — G-007: motor/110-motor-hesaplama-dil dosyasından taşındı ═══
+function toggleSunumMap(show){
+  _sunumShowMap = !!show;
+  if(_sunumShowMap){ _renderSunumHarita(); }
+  else { const c=document.getElementById('sunumMapContainer'); if(c) c.style.display='none'; }
+}
+async function gTranslate(text, lang){
+  if(!text||!text.trim()) return text;
+  try{
+    const url=`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(lang)}&dt=t&q=${encodeURIComponent(text)}`;
+    const res=await fetch(url);
+    const data=await res.json();
+    return (data[0]||[]).map(c=>c[0]||'').join('');
+  }catch(e){return text;}
+}
 // ═══════════════ ÜRÜN YAŞAM DÖNGÜSÜ ═══════════════
 const PKG_DURUMLAR={
   taslak:    {ad:'Taslak',                bg:'#e5e7eb', fg:'#374151'},
@@ -5208,14 +5170,44 @@ function _ucakEksikRapor(list,n){
   document.body.appendChild(ov);
 }
 
-// ═══════════════ CURRENCY ═══════════════
-const currency=()=>document.getElementById('para').value;
-function fmt(n){const c=currency();const s=c==='EUR'?'€':c==='USD'?'$':c==='GBP'?'£':'₺';return s+Number(n||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});}
-// Opsiyonel turları görüntü metnine çevirir (dizi {ad,fiyat} veya eski metin formatı)
-function _optStr(v){
-  if(Array.isArray(v)) return v.filter(t=>t&&t.ad).map(t=>esc(t.ad)+((t.fiyat!==undefined&&String(t.fiyat).trim()!=='')?` (${esc(String(t.fiyat))}€)`:'')).join(' · ');
-  return esc(String(v||'')).replace(/\n/g,' · ');
+
+// ═══ EXPORT ALL (packages + operators) — G-007: cekirdek/130-cekirdek-ortak-yardimcilar dosyasından taşındı ═══
+function exportAllData(){
+  idbGet('txCache').then(tc=>{
+    const data = { packages: getPackages(), operators: getOperators(), txCache: tc||{}, exportedAt: new Date().toISOString() };
+    dlJSON(data, 'dmc_yedek_'+new Date().toISOString().slice(0,10)+'.json');
+    showToast('Tüm veriler dışa aktarıldı','success');
+  });
 }
+function importAllData(evt){
+  const file = evt.target.files[0]; if(!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      // Tam yedek formatı (packages + operators)
+      if(data.packages && data.operators){
+        setPackages(data.packages); setOperators(data.operators);
+        renderOpList(); renderDashboard();
+        if(data.txCache&&typeof data.txCache==='object'){
+          idbGet('txCache').then(cur=>{ const merged=Object.assign({},cur||{},data.txCache); _txCache=merged; idbSet('txCache',merged); });
+        }
+        showToast(`✅ ${data.packages.length} paket, ${data.operators.length} operatör yüklendi`,'success');
+      }
+      // Sadece paket dizisi
+      else if(Array.isArray(data)){
+        const all=getPackages();
+        data.forEach(pkg=>{if(!pkg.id)pkg.id=genId();if(!pkg.createdAt)pkg.createdAt=new Date().toISOString();if(!pkg.updatedAt)pkg.updatedAt=pkg.createdAt;all.push(pkg);});
+        setPackages(all); renderDashboard();
+        showToast(`✅ ${data.length} paket içe aktarıldı`,'success');
+      } else { showToast('❌ Tanımlanamayan format','error'); }
+    } catch { showToast('❌ Geçersiz JSON dosyası','error'); }
+  };
+  r.readAsText(file); evt.target.value='';
+}
+// ═══════════════ CURRENCY ═══════════════
+// (G-007: fmt, _optStr → cekirdek/130-cekirdek-ortak-yardimcilar.js sonu; currency sabiti burada kaldı)
+const currency=()=>document.getElementById('para').value;
 
 // ═══════════════ DYNAMIC ROWS ═══════════════
 function removeRow(arr,idx,fn){pushUndo('satır silindi');arr.splice(idx,1);fn();updateCalc();markDirty();}
@@ -6039,6 +6031,100 @@ function renderAirportCalendar(i){
   div.innerHTML=html;
 }
 
+
+// ═══ SAĞ ÖZET SIDEBAR (ürün düzenleme ekranı) — G-007: cekirdek/020-cekirdek-gezinme dosyasından taşındı ═══
+function renderPkgSummary(){
+  const el = document.getElementById('pkgSummary');
+  if (!el || !el.classList.contains('show')) return;
+  const ad   = (document.getElementById('paketAdi')?.value || '').trim();
+  const kod  = (document.getElementById('paketKodu')?.value || '').trim();
+  const dest = (document.getElementById('destinasyon')?.value || '').trim();
+  const sehir= (document.getElementById('destinasyonSehir')?.value || '').trim();
+  const gece = document.getElementById('gece')?.value || '';
+  const pax  = document.getElementById('pax')?.value || '';
+  const bas  = document.getElementById('baslangic')?.value || '';
+  const bit  = document.getElementById('bitis')?.value || '';
+  const op   = getActiveOp();
+
+  if (!ad && !kod && !(oteller||[]).length && !(gunler||[]).length) {
+    el.innerHTML = `<div class="psum-head"><div class="psum-name">Paket Özeti</div></div>
+      <div class="psum-empty">Henüz veri yok. Soldaki bölümlerden paketi doldurmaya başlayın — özet burada canlı güncellenir.</div>`;
+    return;
+  }
+
+  const konaRows = _konaklamaRows();
+  const otelGece = konaRows.reduce((s,r)=>s+(+r.gece||0),0);
+  const fiyatlar = (sezonlar||[]).map(f=>+f.ciftKisi||0).filter(n=>n>0);
+  let fiyatRange = '';
+  if (fiyatlar.length){
+    const mn=Math.min(...fiyatlar), mx=Math.max(...fiyatlar);
+    fiyatRange = mn===mx ? fmt(mn) : `${fmt(mn)} – ${fmt(mx)}`;
+  }
+  const dahilCount = (dahilItems||[]).length;
+  const aktifAkt = (aktiviteler||[]).filter(a=>a.dahilMi).length;
+  const calc = (typeof updateCalc==='function') ? updateCalc() : null;
+
+  const stat = (n,l)=>`<div class="psum-stat"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  const row  = (k,vv)=>`<div class="psum-row"><span class="k">${esc(k)}</span><span class="vv">${vv}</span></div>`;
+
+  let html = `<div class="psum-head">
+      <div class="psum-name">${esc(ad||'Adsız Paket')}</div>
+      ${kod?`<span class="psum-code">${esc(kod)}</span>`:''}
+      <div class="psum-dest"><svg class="ic"><use href="#i-pin"/></svg> ${esc([dest,sehir].filter(Boolean).join(' · ')||'—')}</div>
+      ${op?`<div class="psum-dest"><svg class="ic"><use href="#i-users"/></svg> ${esc(op.ad||'')}</div>`:''}
+    </div>`;
+
+  html += `<div class="psum-stats">
+      ${stat(gece||'—','gece')}
+      ${stat(pax||'—','kişi (pax)')}
+      ${stat((gunler||[]).length||'—','program günü')}
+      ${stat(konaRows.length||'—','konaklama')}
+    </div>`;
+
+  // İçerik dökümü
+  const lines=[];
+  if((ucuslar||[]).length) lines.push(`<svg class="ic"><use href="#i-plane"/></svg> ${ucuslar.length} uçuş kaydı`);
+  if((transferler||[]).length) lines.push(`<svg class="ic"><use href="#i-bus"/></svg> ${transferler.length} transfer`);
+  if(aktifAkt) lines.push(`<svg class="ic"><use href="#i-ticket"/></svg> ${aktifAkt} dahil aktivite`);
+  if(dahilCount) lines.push(`<svg class="ic"><use href="#i-list"/></svg> ${dahilCount} dahil hizmet`);
+  if(lines.length){
+    html += `<div class="psum-sect"><h4>İçerik</h4>${lines.map(l=>`<div class="psum-line"><span>${l}</span></div>`).join('')}</div>`;
+  }
+
+  // Konaklama — tur programındaki "Örnek Konaklama" tablosuyla aynı (Bölge / Kalite / Pansiyon / Gece)
+  if(konaRows.length){
+    const konaTotal = otelGece;
+    html += `<div class="psum-sect"><h4>Konaklama</h4>` +
+      konaRows.map((r,i)=>{
+        const detay = [esc(r.kalite||''), esc(r.pansiyon||'BB'), `${r.gece||0}G`].filter(Boolean).join(' ');
+        return `<div class="psum-row psum-otel" onclick="focusOtel(${i})" title="Tur programındaki konaklamaya git" style="cursor:pointer">`+
+          `<span class="k">${esc(r.sehir||'—')}</span><span class="vv">${detay}</span></div>`;
+      }).join('') +
+      (konaTotal?row('Toplam gece', konaTotal):'') + `</div>`;
+  }
+
+  // Tarih
+  if(bas||bit){
+    html += `<div class="psum-sect"><h4>Tarih</h4>${row('Başlangıç', esc(bas||'—'))}${row('Bitiş', esc(bit||'—'))}</div>`;
+  }
+
+  // Fiyat
+  if(fiyatRange){
+    html += `<div class="psum-sect"><h4>Satış Fiyatı (kişi)</h4>${row('Aralık', fiyatRange)}${row('Sezon sayısı', (sezonlar||[]).length)}</div>`;
+  }
+
+  // Maliyet kartı
+  if(calc && calc.total>0){
+    html += `<div class="psum-cost">
+        <div class="cl"><span>Toplam maliyet</span><span>${fmt(calc.total)}</span></div>
+        <div class="cl"><span>Kişi başı maliyet</span><span>${fmt(calc.cost)}</span></div>
+        <div class="cl"><span>Marj</span><span>%${calc.margin||0}</span></div>
+        <div class="cl big"><span>Önerilen satış</span><span>${fmt(calc.sell)}</span></div>
+      </div>`;
+  }
+
+  el.innerHTML = html;
+}
 // ═══════════════ SEZON FİYATLANDIRMASI ═══════════════
 
 function _fiyatInput(tarih,val){ /* artık kullanılmıyor */ }
@@ -6535,6 +6621,7 @@ function updateCalc(){
 
 
 // ═══════════════ DİL / LANGUAGE ═══════════════
+// (G-007: toggleSunumMap, gTranslate → cekirdek/060-cekirdek-ceviri.js sonu; LANG_LABELS ve _sunum* değişkenleri sıra kuralı gereği burada kaldı)
 const LANG_LABELS = {
   tr: { flights:'Uçuş Bilgileri', tourProgram:'Tur Programı', activities:'Aktiviteler',
         included:'Fiyata Dahil', notIncluded:'Fiyata Dahil Değil',
@@ -6584,21 +6671,7 @@ const LANG_LABELS = {
 
 let _sunumLang = 'tr';
 let _sunumShowMap = true;
-function toggleSunumMap(show){
-  _sunumShowMap = !!show;
-  if(_sunumShowMap){ _renderSunumHarita(); }
-  else { const c=document.getElementById('sunumMapContainer'); if(c) c.style.display='none'; }
-}
 
-async function gTranslate(text, lang){
-  if(!text||!text.trim()) return text;
-  try{
-    const url=`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(lang)}&dt=t&q=${encodeURIComponent(text)}`;
-    const res=await fetch(url);
-    const data=await res.json();
-    return (data[0]||[]).map(c=>c[0]||'').join('');
-  }catch(e){return text;}
-}
 
 // ═══════════════ ÇIKTILAR ═══════════════
 function getActiveOp(){return currentOpId?getOperators().find(o=>o.id===currentOpId):null;}
@@ -7247,43 +7320,8 @@ function closeConfirm(){document.getElementById('confirmOverlay').classList.remo
 document.getElementById('confirmOkBtn').onclick=()=>{const cb=_cb; _cb=null; closeConfirm(); if(cb) cb();};
 
 // ═══════════════ OTOMATİK YEDEK ═══════════════
+// (G-007: _maybeBackup, renderBackupList, restoreBackup → veri/010-veri-depolama.js sonu; değişken burada kaldı)
 let _lastBackupTs=0;
-function _maybeBackup(){
-  const now=Date.now();
-  if(now-_lastBackupTs<10*60*1000) return;
-  _lastBackupTs=now;
-  idbGet('backups').then(list=>{
-    list=Array.isArray(list)?list:[];
-    list.push({ts:new Date().toISOString(),packages:getPackages(),operators:getOperators()});
-    while(list.length>5) list.shift();
-    idbSet('backups',list).then(()=>{ renderBackupList(); });
-  });
-}
-function renderBackupList(){
-  const el=document.getElementById('backupList'); if(!el) return;
-  idbGet('backups').then(list=>{
-    list=Array.isArray(list)?list:[];
-    if(!list.length){ el.innerHTML='<div class="section-tip">Henüz otomatik yedek yok. Her kayıtta (en fazla 10 dakikada bir) sistem otomatik yedek alır ve son 5 yedeği saklar.</div>'; return; }
-    el.innerHTML=list.slice().reverse().map((b,i)=>{
-      const d=new Date(b.ts), idx=list.length-1-i;
-      return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">'
-        +'<div style="font-size:.84rem"><b>'+d.toLocaleDateString('tr-TR')+' '+d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+'</b>'
-        +'<span style="color:var(--muted)"> · '+(b.packages||[]).length+' paket, '+(b.operators||[]).length+' operatör</span></div>'
-        +'<button class="btn btn-outline btn-sm" onclick="restoreBackup('+idx+')">Geri Yükle</button></div>';
-    }).join('');
-  });
-}
-function restoreBackup(idx){
-  idbGet('backups').then(list=>{
-    const b=(Array.isArray(list)?list:[])[idx]; if(!b) return;
-    showConfirm('⚠️','Yedeği Geri Yükle','Mevcut tüm paket ve operatörler bu yedekteki sürümle değiştirilecek. Devam edilsin mi?','Geri Yükle',()=>{
-      setPackages(b.packages||[]); setOperators(b.operators||[]);
-      currentId=null; isDirty=false; clearForm(); updateCurrentLabel('','');
-      renderOpList(); renderOperatorSelect(); renderDashboard(); showPage('paketlerim');
-      showToast('Yedek geri yüklendi','success');
-    });
-  });
-}
 
 // ═══════════════ SCROLL-SPY (paket bölüm menüsü) ═══════════════
 (function(){
@@ -7355,40 +7393,7 @@ function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').
 // ═══════════════ KEYBOARD ═══════════════
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveCurrentPackage();}});
 
-// ═══════════════ EXPORT ALL (packages + operators) ═══════════════
-function exportAllData(){
-  idbGet('txCache').then(tc=>{
-    const data = { packages: getPackages(), operators: getOperators(), txCache: tc||{}, exportedAt: new Date().toISOString() };
-    dlJSON(data, 'dmc_yedek_'+new Date().toISOString().slice(0,10)+'.json');
-    showToast('Tüm veriler dışa aktarıldı','success');
-  });
-}
-function importAllData(evt){
-  const file = evt.target.files[0]; if(!file) return;
-  const r = new FileReader();
-  r.onload = e => {
-    try {
-      const data = JSON.parse(e.target.result);
-      // Tam yedek formatı (packages + operators)
-      if(data.packages && data.operators){
-        setPackages(data.packages); setOperators(data.operators);
-        renderOpList(); renderDashboard();
-        if(data.txCache&&typeof data.txCache==='object'){
-          idbGet('txCache').then(cur=>{ const merged=Object.assign({},cur||{},data.txCache); _txCache=merged; idbSet('txCache',merged); });
-        }
-        showToast(`✅ ${data.packages.length} paket, ${data.operators.length} operatör yüklendi`,'success');
-      }
-      // Sadece paket dizisi
-      else if(Array.isArray(data)){
-        const all=getPackages();
-        data.forEach(pkg=>{if(!pkg.id)pkg.id=genId();if(!pkg.createdAt)pkg.createdAt=new Date().toISOString();if(!pkg.updatedAt)pkg.updatedAt=pkg.createdAt;all.push(pkg);});
-        setPackages(all); renderDashboard();
-        showToast(`✅ ${data.length} paket içe aktarıldı`,'success');
-      } else { showToast('❌ Tanımlanamayan format','error'); }
-    } catch { showToast('❌ Geçersiz JSON dosyası','error'); }
-  };
-  r.readAsText(file); evt.target.value='';
-}
+// (G-007: "EXPORT ALL" bölümü — exportAllData, importAllData — cikti/080-cikti-ice-dis-aktar.js sonuna taşındı)
 
 // ═══════════════ SEED DATA ═══════════════
 function seedData(){
@@ -7417,6 +7422,48 @@ function seedData(){
 // ═══════════════ END SEED ═══════════════
 
 
+
+// ═══ CURRENCY (biçimleme yardımcıları; currency sabiti urun/090'da kaldı) — G-007: urun/090-urun-form-satirlar dosyasından taşındı ═══
+function fmt(n){const c=currency();const s=c==='EUR'?'€':c==='USD'?'$':c==='GBP'?'£':'₺';return s+Number(n||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+// Opsiyonel turları görüntü metnine çevirir (dizi {ad,fiyat} veya eski metin formatı)
+function _optStr(v){
+  if(Array.isArray(v)) return v.filter(t=>t&&t.ad).map(t=>esc(t.ad)+((t.fiyat!==undefined&&String(t.fiyat).trim()!=='')?` (${esc(String(t.fiyat))}€)`:'')).join(' · ');
+  return esc(String(v||'')).replace(/\n/g,' · ');
+}
+
+// ═══ MOBİL ORTAK ALTTAN PANEL (bottom sheet; açılıştaki dmc_sbKapali denetimi operasyon/330'da kaldı) — G-007: operasyon/330-operasyon-transfer-yeni dosyasından taşındı ═══
+function mSheetKapat(){ window._ucSheet=null; window._trSheetF=null; const o=document.getElementById('mSheet'); if(o) o.remove(); }
+function _mSheetKur(baslik){
+  mSheetKapat();
+  const o=document.createElement('div'); o.id='mSheet';
+  o.innerHTML='<div class="msh-panel"><div class="msh-tutac"></div><div class="msh-baslik">'+esc(baslik||'')+'</div><div class="msh-govde" id="mshGovde"></div></div>';
+  o.addEventListener('click',e=>{ if(e.target===o) mSheetKapat(); });
+  document.body.appendChild(o);
+  return document.getElementById('mshGovde');
+}
+function mSheetKaynak(kaynakId,baslik){
+  // kaynaktaki .m-sheet-item butonların KLONLARI sheet'te listelenir
+  const src=document.getElementById(kaynakId); if(!src) return;
+  const g=_mSheetKur(baslik);
+  src.querySelectorAll('.m-sheet-item').forEach(b=>{
+    const k=b.cloneNode(true); k.classList.add('msh-item'); k.style.display='';
+    k.addEventListener('click',()=>setTimeout(mSheetKapat,50));
+    g.appendChild(k);
+  });
+}
+function mSheetTasi(kaynakIdler,baslik){
+  // gerçek panel(ler)i sheet'e taşır (seçim yapılınca render sheet'i kapatır, panel yeniden çizilir)
+  const idler=String(kaynakIdler||'').split(',').map(x=>x.trim()).filter(Boolean);
+  const g=_mSheetKur(baslik); let var_=false;
+  idler.forEach(id=>{ const src=document.getElementById(id); if(!src) return; var_=true;
+    g.appendChild(src); src.classList.add('msh-tasindi'); });
+  if(!var_) mSheetKapat();
+}
+function sbToggle(){
+  if(window.matchMedia&&matchMedia('(max-width:980px)').matches){ document.body.classList.toggle('mnavAcik'); _mTabAktif(window._sonSayfa||''); return; }
+  const kapali=document.body.classList.toggle('sb-kapali');
+  try{ localStorage.setItem('dmc_sbKapali',kapali?'1':'0'); }catch(e){}
+}
 // ═══════════════ HARİTA / GEO ═══════════════
 
 const GEO_CACHE_KEY = 'dmc_geocache_v1';
@@ -9569,6 +9616,7 @@ function exportReservationExcel(){
 }
 
 // ═══════════════ BULUT (Supabase) ═══════════════
+// (G-007: bulut başlığındaki SB_URL/SB_KEY/sb… değişkenleri sıra kuralı gereği burada kaldı — veri/'ye taşınmadı)
 const SB_URL='https://supabase.diogenestravel.com'; // v848: self-host Supabase (Hostinger VPS / Coolify)
 const SB_KEY='eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJzdXBhYmFzZSIsImlhdCI6MTc5NTYwMjcyMCwiZXhwIjo0OTUxMjc2MzIwLCJyb2xlIjoiYW5vbiJ9.9CGq2CA1VOlpgvsaAtHLjFbU865ZPueJOJ5s137joes';
 let sb=null, sbUser=null, sbRol=null, _cloudOn=false;
@@ -9633,16 +9681,6 @@ const _KV_DIZI={magmuh:1,ekip:1,gorevler:1,duyurular:1,rehbildirim:1};
 const _KV_NESNE={tanimlar:1,ekipek:1};
 const _kvSatirSig={};
 function _kvCache(kind){ switch(kind){ case 'tanimlar':return _tanimCache; case 'gorevler':return _gorevCache; case 'duyurular':return _duyuruCache; case 'ekip':return _ekipCache; case 'magmuh':return _mmCache; case 'ekipek':return _ekipEkCache; case 'rehbildirim':return _rbCache; } return undefined; }
-function _kvCacheSet(kind,v){
-  const cur=_kvCache(kind);
-  // mevcut dizi/nesne referansı korunur (ekranda tutulan referanslar bayatlamasın)
-  if(Array.isArray(cur)&&Array.isArray(v)&&cur!==v){ cur.length=0; cur.push(...v); v=cur; }
-  else if(cur&&v&&!Array.isArray(cur)&&!Array.isArray(v)&&typeof cur==='object'&&typeof v==='object'&&cur!==v){ Object.keys(cur).forEach(k=>{ if(!(k in v)) delete cur[k]; }); Object.assign(cur,v); v=cur; }
-  switch(kind){ case 'tanimlar':_tanimCache=v;break; case 'gorevler':_gorevCache=v;break; case 'duyurular':_duyuruCache=v;break; case 'ekip':_ekipCache=v;break; case 'magmuh':_mmCache=v;break; case 'ekipek':_ekipEkCache=v;break; case 'rehbildirim':_rbCache=v;break; }
-  try{ idbSet(kind,v); }catch(e){}
-  try{ if(_kvSatirSig[kind]){ const M=new Map(); (Array.isArray(v)?v:[]).forEach(x=>{ if(x&&x.id!=null) M.set(String(x.id),JSON.stringify(x)); }); _kvSatirSig[kind]=M; } }catch(e){}
-  return v;
-}
 function _kvBirlestir(kind,base,yerel,bulut){
   const J=x=>JSON.stringify(x);
   if(_KV_DIZI[kind]&&Array.isArray(yerel)&&Array.isArray(bulut)){
@@ -9671,23 +9709,6 @@ function _kvBirlestir(kind,base,yerel,bulut){
     return out;
   }
   return yerel;
-}
-// buluttan gelen kv bloğu: yerelde gönderilmemiş değişiklik varsa ezilmez, birleştirilir; fark kalırsa geri gönderilir
-function _kvGelen(kind,bulut){
-  const J=x=>JSON.stringify(x);
-  const bulutSig=J(bulut); const baseSig=_sigKv.get(kind); const yerel=_kvCache(kind);
-  let sonuc=bulut;
-  try{
-    if(yerel!=null&&baseSig!=null&&J(yerel)!==baseSig&&J(yerel)!==bulutSig){
-      const base=JSON.parse(baseSig);
-      sonuc=_kvBirlestir(kind,base,yerel,bulut);
-      if(J(sonuc)!==bulutSig){ _hataKaydet('BULUT/koruma',kind+': bulut + yerel değişiklik birleştirildi'); }
-    }
-  }catch(e){ console.warn('kv birleştir',kind,e); sonuc=bulut; }
-  _sigKv.set(kind,bulutSig);
-  const v=_kvCacheSet(kind,sonuc);
-  if(J(v)!==bulutSig){ try{ _cloudQueue(kind); }catch(e){} }
-  return v;
 }
 // mağaza muhasebesi kayıtlarına düzenleme damgası (birleştirmede yeni olan kazansın)
 function _kvDamga(kind,arr){
@@ -9918,69 +9939,6 @@ async function doLogout(){
   location.reload();
 }
 
-async function _cloudStart(session){
-  sbUser=session.user;
-  try{
-    window._bootT&&(window._bootT.oturum=performance.now());
-    // v764: bulut çekimi profil/rol sorgusunu BEKLEMEDEN başlar (RLS zaten kullanıcı token'ıyla sınırlar); rol sonra uygulanır
-    const _pullP=(async()=>{ try{ await _cloudPull(); return true; }catch(e){ return e||new Error('bulut çekimi'); } })();
-    window._bootT&&(window._bootT.pullBas=performance.now());
-    const _ekrP=(async()=>{ try{ return await sb.from('kv_store').select('data').eq('key','ekipek').maybeSingle(); }catch(e){ return null; } })(); // v762/v763: profil ile paralel (PostgrestBuilder'da .catch yok)
-    let {data:prof}=await sb.from('profiles').select('*').eq('id',sbUser.id).maybeSingle();
-    if(!prof){
-      await sb.from('profiles').insert({id:sbUser.id,email:sbUser.email,ad:(sbUser.email||'').split('@')[0],rol:'beklemede'});
-      const r=await sb.from('profiles').select('*').eq('id',sbUser.id).maybeSingle(); prof=r.data;
-    }
-    sbRol=prof?.rol||'beklemede';
-    try{ localStorage.setItem('dmc_rolCache',sbRol); }catch(e){}
-    try{
-      const ekr=await _ekrP;
-      if(ekr&&ekr.data&&ekr.data.data&&((ekr.data.data[sbUser.email]||{}).durum==='pasif')){
-        await sb.auth.signOut(); sbUser=null; sbRol=null; _showLogin(true); _setCloud('login','Hesap pasif');
-        showToast('Hesabınız pasif durumda — yöneticinizle görüşün','error',7000); return;
-      }
-    }catch(e){}
-    _cloudOn=true;
-    _renderUserChip();
-    _applyRoleNav();
-    if(sbRol==='beklemede'){
-      // departmana yerleştirilene kadar HİÇBİR ŞEY görünmez, veri de çekilmez
-      try{ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); }catch(e){}
-      const mc=document.querySelector('.main-content');
-      if(mc) mc.innerHTML='<div style="max-width:520px;margin:70px auto;text-align:center;background:#fff;border:1.5px solid var(--border);border-radius:18px;padding:44px 30px">'
-        +'<div style="font-size:3rem">⏳</div><h2 style="margin:10px 0 6px">Hesabın onay bekliyor</h2>'
-        +'<p style="color:var(--muted);font-size:.86rem;margin-bottom:18px">Yönetici seni bir departmana yerleştirdiğinde panel açılacak.</p>'
-        +'<button class="btn btn-primary" onclick="location.reload()">🔄 Yeniden dene</button> '
-        +'<button class="btn btn-outline" onclick="doLogout()">Çıkış</button></div>';
-      _showLogin(false); _setCloud('ok','Onay bekleniyor');
-      return;
-    }
-    try{
-      const _ap=document.querySelector('.page.active');
-      if(sbRol==='rehber'){ showPage('rehberim'); }
-      else if(_ap){ showPage(_ap.id.replace('page-','')); }
-      // açılışta henüz sayfa yok — dmc_lastPage'i EZME, restoreLastState halleder
-    }catch(e){}
-    _showLogin(false); // rol uygulandı, doğru sayfa açık — login şimdi kapanır (flash yok)
-    _setCloud('ok','Bulut: bağlanıyor…');
-    { const _pr=await Promise.race([_pullP,new Promise((_,rej)=>setTimeout(()=>rej(new Error('Bulut çekimi 60 sn içinde tamamlanamadı — bağlantıyı kontrol edip sayfayı yenileyin')),60000))]); if(_pr!==true) throw _pr; }
-    window._bootT&&(window._bootT.pullBit=performance.now());
-    window._cloudEsitlendi=true; // v835
-    _cloudSubscribe();
-    renderPano&&renderPano();
-    _setCloud('ok','Bulut: eşitlendi');
-    try{ _rehbOtoRol(); }catch(e){}
-    if(sbRol==='yonetici'){
-      sb.from('profiles').select('email,ad,rol').then(pr=>{ if(!pr.error&&Array.isArray(pr.data)){ _ekipCache=pr.data; idbSet('ekip',_ekipCache); _cloudQueue('ekip'); renderPano&&renderPano(); } }).catch(()=>{});
-    }
-    _dailyBackup();
-  }catch(e){
-    console.warn('cloud start',e);
-    try{ window._sonBulutHata=(e&&(e.message||String(e)))||'?'; }catch(e2){}
-    try{ if(typeof _hataYaz==='function') _hataYaz('CLOUD-START',(e&&e.message)||String(e)); }catch(e2){}
-    _setCloud('err','Bulut hatası — yerel mod: '+((e&&e.message)||''));
-  }
-}
 function _renderUserChip(){
   const chip=document.getElementById('userChip'); if(!chip) return;
   const rolAd={yonetici:'Yönetici',urun:'Ürün',rezervasyon:'Rezervasyon',ucak:'Uçak',operasyon:'Operasyon',goruntuleme:'Görüntüleme',rehber:'Rehber'}[sbRol]||sbRol;
@@ -14052,6 +14010,116 @@ function _onRemote(kind,p){
   }catch(e){ console.warn('remote apply',e); }
 }
 
+
+// ═══ BULUT YARDIMCILARI (kv önbellek) — G-007: cekirdek/170-cekirdek-rol-yetki dosyasından taşındı ═══
+function _kvCacheSet(kind,v){
+  const cur=_kvCache(kind);
+  // mevcut dizi/nesne referansı korunur (ekranda tutulan referanslar bayatlamasın)
+  if(Array.isArray(cur)&&Array.isArray(v)&&cur!==v){ cur.length=0; cur.push(...v); v=cur; }
+  else if(cur&&v&&!Array.isArray(cur)&&!Array.isArray(v)&&typeof cur==='object'&&typeof v==='object'&&cur!==v){ Object.keys(cur).forEach(k=>{ if(!(k in v)) delete cur[k]; }); Object.assign(cur,v); v=cur; }
+  switch(kind){ case 'tanimlar':_tanimCache=v;break; case 'gorevler':_gorevCache=v;break; case 'duyurular':_duyuruCache=v;break; case 'ekip':_ekipCache=v;break; case 'magmuh':_mmCache=v;break; case 'ekipek':_ekipEkCache=v;break; case 'rehbildirim':_rbCache=v;break; }
+  try{ idbSet(kind,v); }catch(e){}
+  try{ if(_kvSatirSig[kind]){ const M=new Map(); (Array.isArray(v)?v:[]).forEach(x=>{ if(x&&x.id!=null) M.set(String(x.id),JSON.stringify(x)); }); _kvSatirSig[kind]=M; } }catch(e){}
+  return v;
+}
+// buluttan gelen kv bloğu: yerelde gönderilmemiş değişiklik varsa ezilmez, birleştirilir; fark kalırsa geri gönderilir
+function _kvGelen(kind,bulut){
+  const J=x=>JSON.stringify(x);
+  const bulutSig=J(bulut); const baseSig=_sigKv.get(kind); const yerel=_kvCache(kind);
+  let sonuc=bulut;
+  try{
+    if(yerel!=null&&baseSig!=null&&J(yerel)!==baseSig&&J(yerel)!==bulutSig){
+      const base=JSON.parse(baseSig);
+      sonuc=_kvBirlestir(kind,base,yerel,bulut);
+      if(J(sonuc)!==bulutSig){ _hataKaydet('BULUT/koruma',kind+': bulut + yerel değişiklik birleştirildi'); }
+    }
+  }catch(e){ console.warn('kv birleştir',kind,e); sonuc=bulut; }
+  _sigKv.set(kind,bulutSig);
+  const v=_kvCacheSet(kind,sonuc);
+  if(J(v)!==bulutSig){ try{ _cloudQueue(kind); }catch(e){} }
+  return v;
+}
+
+// ═══ BULUT YARDIMCILARI (bulut başlatma) — G-007: motor/180-motor-sefer-surum-duzeltme dosyasından taşındı ═══
+async function _cloudStart(session){
+  sbUser=session.user;
+  try{
+    window._bootT&&(window._bootT.oturum=performance.now());
+    // v764: bulut çekimi profil/rol sorgusunu BEKLEMEDEN başlar (RLS zaten kullanıcı token'ıyla sınırlar); rol sonra uygulanır
+    const _pullP=(async()=>{ try{ await _cloudPull(); return true; }catch(e){ return e||new Error('bulut çekimi'); } })();
+    window._bootT&&(window._bootT.pullBas=performance.now());
+    const _ekrP=(async()=>{ try{ return await sb.from('kv_store').select('data').eq('key','ekipek').maybeSingle(); }catch(e){ return null; } })(); // v762/v763: profil ile paralel (PostgrestBuilder'da .catch yok)
+    let {data:prof}=await sb.from('profiles').select('*').eq('id',sbUser.id).maybeSingle();
+    if(!prof){
+      await sb.from('profiles').insert({id:sbUser.id,email:sbUser.email,ad:(sbUser.email||'').split('@')[0],rol:'beklemede'});
+      const r=await sb.from('profiles').select('*').eq('id',sbUser.id).maybeSingle(); prof=r.data;
+    }
+    sbRol=prof?.rol||'beklemede';
+    try{ localStorage.setItem('dmc_rolCache',sbRol); }catch(e){}
+    try{
+      const ekr=await _ekrP;
+      if(ekr&&ekr.data&&ekr.data.data&&((ekr.data.data[sbUser.email]||{}).durum==='pasif')){
+        await sb.auth.signOut(); sbUser=null; sbRol=null; _showLogin(true); _setCloud('login','Hesap pasif');
+        showToast('Hesabınız pasif durumda — yöneticinizle görüşün','error',7000); return;
+      }
+    }catch(e){}
+    _cloudOn=true;
+    _renderUserChip();
+    _applyRoleNav();
+    if(sbRol==='beklemede'){
+      // departmana yerleştirilene kadar HİÇBİR ŞEY görünmez, veri de çekilmez
+      try{ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); }catch(e){}
+      const mc=document.querySelector('.main-content');
+      if(mc) mc.innerHTML='<div style="max-width:520px;margin:70px auto;text-align:center;background:#fff;border:1.5px solid var(--border);border-radius:18px;padding:44px 30px">'
+        +'<div style="font-size:3rem">⏳</div><h2 style="margin:10px 0 6px">Hesabın onay bekliyor</h2>'
+        +'<p style="color:var(--muted);font-size:.86rem;margin-bottom:18px">Yönetici seni bir departmana yerleştirdiğinde panel açılacak.</p>'
+        +'<button class="btn btn-primary" onclick="location.reload()">🔄 Yeniden dene</button> '
+        +'<button class="btn btn-outline" onclick="doLogout()">Çıkış</button></div>';
+      _showLogin(false); _setCloud('ok','Onay bekleniyor');
+      return;
+    }
+    try{
+      const _ap=document.querySelector('.page.active');
+      if(sbRol==='rehber'){ showPage('rehberim'); }
+      else if(_ap){ showPage(_ap.id.replace('page-','')); }
+      // açılışta henüz sayfa yok — dmc_lastPage'i EZME, restoreLastState halleder
+    }catch(e){}
+    _showLogin(false); // rol uygulandı, doğru sayfa açık — login şimdi kapanır (flash yok)
+    _setCloud('ok','Bulut: bağlanıyor…');
+    { const _pr=await Promise.race([_pullP,new Promise((_,rej)=>setTimeout(()=>rej(new Error('Bulut çekimi 60 sn içinde tamamlanamadı — bağlantıyı kontrol edip sayfayı yenileyin')),60000))]); if(_pr!==true) throw _pr; }
+    window._bootT&&(window._bootT.pullBit=performance.now());
+    window._cloudEsitlendi=true; // v835
+    _cloudSubscribe();
+    renderPano&&renderPano();
+    _setCloud('ok','Bulut: eşitlendi');
+    try{ _rehbOtoRol(); }catch(e){}
+    if(sbRol==='yonetici'){
+      sb.from('profiles').select('email,ad,rol').then(pr=>{ if(!pr.error&&Array.isArray(pr.data)){ _ekipCache=pr.data; idbSet('ekip',_ekipCache); _cloudQueue('ekip'); renderPano&&renderPano(); } }).catch(()=>{});
+    }
+    _dailyBackup();
+  }catch(e){
+    console.warn('cloud start',e);
+    try{ window._sonBulutHata=(e&&(e.message||String(e)))||'?'; }catch(e2){}
+    try{ if(typeof _hataYaz==='function') _hataYaz('CLOUD-START',(e&&e.message)||String(e)); }catch(e2){}
+    _setCloud('err','Bulut hatası — yerel mod: '+((e&&e.message)||''));
+  }
+}
+
+// ═══ BULUT YARDIMCILARI (rol yazma, açılış) — G-007: yonetim/270-yonetim-ekip dosyasından taşındı ═══
+async function setUserRol(id,rol){
+  const {error}=await sb.from('profiles').update({rol}).eq('id',id);
+  if(error) showToast('Rol güncellenemedi: '+error.message,'error');
+  else showToast('Rol güncellendi','success');
+}
+async function _cloudBoot(){
+  if(!_sbInit()){ _setCloud('err','Çevrimdışı — bulut kitaplığı yok'); return; }
+  try{ sb.auth.onAuthStateChange((ev)=>{ if(ev==='PASSWORD_RECOVERY'){ try{openPwModal(true);}catch(e){} } }); }catch(e){}
+  try{
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session){ _showLogin(true); _setCloud('login','Giriş yapılmadı'); return; }
+    await _cloudStart(session);
+  }catch(e){ _setCloud('err','Bulut bağlantı hatası'); }
+}
 // ═══ REHBER PANELİ ═══
 const _rehbNrm=x=>String(x||'').replace(/İ/g,'i').replace(/I/g,'i').toLocaleLowerCase('tr').trim();
 function _rehbEsle(em){
@@ -14337,21 +14405,7 @@ async function openUsersModal(){
     +'</select>'+(u.id===sbUser.id?'':'<button type="button" class="btn btn-outline btn-sm rolpv-btn" data-rol="'+(u.rol||'goruntuleme')+'" data-kim="'+esc(String(u.email||''))+'" style="padding:3px 9px;white-space:nowrap">Gözünden bak</button>')+'</div></div>';
   }).join('')||'<div class="section-tip">Kullanıcı yok.</div>';
 }
-async function setUserRol(id,rol){
-  const {error}=await sb.from('profiles').update({rol}).eq('id',id);
-  if(error) showToast('Rol güncellenemedi: '+error.message,'error');
-  else showToast('Rol güncellendi','success');
-}
 
-async function _cloudBoot(){
-  if(!_sbInit()){ _setCloud('err','Çevrimdışı — bulut kitaplığı yok'); return; }
-  try{ sb.auth.onAuthStateChange((ev)=>{ if(ev==='PASSWORD_RECOVERY'){ try{openPwModal(true);}catch(e){} } }); }catch(e){}
-  try{
-    const {data:{session}}=await sb.auth.getSession();
-    if(!session){ _showLogin(true); _setCloud('login','Giriş yapılmadı'); return; }
-    await _cloudStart(session);
-  }catch(e){ _setCloud('err','Bulut bağlantı hatası'); }
-}
 
 // ═══════════════ INIT ═══════════════
 // Son açık sayfayı ve paketi geri yükle
@@ -16148,38 +16202,7 @@ function _mobMenuToggle(ev){
   setTimeout(()=>{ document.addEventListener('click',function kapat(e){ const mm=document.getElementById('mobMenu'); if(mm&&!mm.contains(e.target)){ mm.remove(); } document.removeEventListener('click',kapat); },{once:false}); },10);
 }
 // ═══ MOBİL ORTAK ALTTAN PANEL (bottom sheet) ═══
-function mSheetKapat(){ window._ucSheet=null; window._trSheetF=null; const o=document.getElementById('mSheet'); if(o) o.remove(); }
-function _mSheetKur(baslik){
-  mSheetKapat();
-  const o=document.createElement('div'); o.id='mSheet';
-  o.innerHTML='<div class="msh-panel"><div class="msh-tutac"></div><div class="msh-baslik">'+esc(baslik||'')+'</div><div class="msh-govde" id="mshGovde"></div></div>';
-  o.addEventListener('click',e=>{ if(e.target===o) mSheetKapat(); });
-  document.body.appendChild(o);
-  return document.getElementById('mshGovde');
-}
-function mSheetKaynak(kaynakId,baslik){
-  // kaynaktaki .m-sheet-item butonların KLONLARI sheet'te listelenir
-  const src=document.getElementById(kaynakId); if(!src) return;
-  const g=_mSheetKur(baslik);
-  src.querySelectorAll('.m-sheet-item').forEach(b=>{
-    const k=b.cloneNode(true); k.classList.add('msh-item'); k.style.display='';
-    k.addEventListener('click',()=>setTimeout(mSheetKapat,50));
-    g.appendChild(k);
-  });
-}
-function mSheetTasi(kaynakIdler,baslik){
-  // gerçek panel(ler)i sheet'e taşır (seçim yapılınca render sheet'i kapatır, panel yeniden çizilir)
-  const idler=String(kaynakIdler||'').split(',').map(x=>x.trim()).filter(Boolean);
-  const g=_mSheetKur(baslik); let var_=false;
-  idler.forEach(id=>{ const src=document.getElementById(id); if(!src) return; var_=true;
-    g.appendChild(src); src.classList.add('msh-tasindi'); });
-  if(!var_) mSheetKapat();
-}
-function sbToggle(){
-  if(window.matchMedia&&matchMedia('(max-width:980px)').matches){ document.body.classList.toggle('mnavAcik'); _mTabAktif(window._sonSayfa||''); return; }
-  const kapali=document.body.classList.toggle('sb-kapali');
-  try{ localStorage.setItem('dmc_sbKapali',kapali?'1':'0'); }catch(e){}
-}
+// (G-007: mSheet* ve sbToggle fonksiyonları → cekirdek/130-cekirdek-ortak-yardimcilar.js sonu; açılış denetimi burada kaldı)
 try{ if(localStorage.getItem('dmc_sbKapali')==='1') document.body.classList.add('sb-kapali'); }catch(e){}
 // ═══ Transfer — YENİ GÖRÜNÜM (v716). Klasik ekranla AYNI durumu kullanır: _opsTrDate/_opsTrDate2, _trTipF, _trUst, _trSaatB/S, _trSel.
 // Böylece Firmaya İş Gönder / Klasik İş Listesi / Taşımacı Excel-PDF / WhatsApp / görev PDF / Rehbere iş listesi ve atama çubuğu aynen çalışır.
@@ -21212,6 +21235,7 @@ function _mutAracExcel(){
   XLSX.writeFile(wb,adx);
   showToast('Excel indirildi: '+adx+' — '+firmalar.length+' firma sayfası','success',6000);
 }
+// ═══ TRANSFER — KLASİK EKRAN, GÖREV GRUPLARI, TAHSİS (G-007: önceki "v813: TUR HESAPLAŞMALARI" bölümünden ayrı başlık) ═══
 // ESKİ (PNR bazlı) atama kayıtlarını yeni uçuş-bazlı kimliklere taşı — idempotent, tek seferlik
 // Aynı görev id'sine (A93 gibi) farklı günlerin işleri bağlanmışsa (eski paylaşımlı sayaç çakışması) güne göre ayır.
 function _trGrupCakismaOnar(){
@@ -21890,6 +21914,7 @@ function _renderOpsTahsisIc(box){
   h+='</div>';
   box.innerHTML=h;
 }
+// ═══ TRANSFER — TAHSİS BÖLÜMÜ, ATAMA, INFO PDF (G-007: önceki "v813: TUR HESAPLAŞMALARI" bölümünden ayrı başlık) ═══
 function _trTahsisBolumHTML(){
   let h='';
   (function(){
