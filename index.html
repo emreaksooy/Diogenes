@@ -387,6 +387,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
 .op-main-card:hover{box-shadow:var(--shadow-lg);border-color:var(--primary);transform:translateY(-3px)}
 .op-main-avatar{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--navy),var(--navy-2));display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.3rem;font-weight:700;overflow:hidden;flex-shrink:0}
 .op-main-avatar img{width:100%;height:100%;object-fit:contain;background:#fff;padding:7%;border-radius:50%}
+.op-yil-folder{position:relative;background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:20px 20px 18px;cursor:pointer;transition:.15s;overflow:hidden}
+.op-yil-folder:hover{border-color:var(--primary);box-shadow:0 4px 16px rgba(232,89,12,.12);transform:translateY(-2px)}
+.op-yil-folder .op-yil-ok{position:absolute;right:16px;top:18px;color:var(--border);font-size:1.4rem;font-weight:700}
+.op-yil-folder:hover .op-yil-ok{color:var(--primary)}
+.op-yil-tumu{background:linear-gradient(135deg,var(--navy),#2c4a6e);border:none}
+.op-yil-tumu:hover{box-shadow:0 4px 16px rgba(31,45,78,.25)}
 .op-main-name{font-size:.95rem;font-weight:700;color:var(--text)}
 .op-main-count{font-size:.78rem;color:var(--muted);background:var(--light);border-radius:20px;padding:3px 10px}
 .op-main-new{background:#fff;border:2px dashed var(--border);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.75rem 1.2rem;cursor:pointer;transition:all .18s;min-height:170px;gap:8px}
@@ -2647,7 +2653,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v866 · 02.12.2026';
+const APP_VER='v867 · 03.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -3852,62 +3858,89 @@ function renderOpDetailPkgGrid(){
 
   // ── Yıl tespiti ──
   const yearSet = new Set();
-  opPkgs.forEach(p=>{
-    _allPkgDates(p).forEach(d=>yearSet.add(d.getFullYear()));
-  });
+  opPkgs.forEach(p=>{ _allPkgDates(p).forEach(d=>yearSet.add(d.getFullYear())); });
   const years = [...yearSet].sort();
 
-  // Eğer seçili yıl artık bu operatörde yoksa sıfırla
-  if(_opDetayYear && !years.includes(_opDetayYear)) _opDetayYear = null;
+  // Seçili yıl artık bu operatörde yoksa klasör görünümüne dön
+  if(typeof _opDetayYear==='number' && !years.includes(_opDetayYear)) _opDetayYear = null;
 
-  // ── Yıl pill'leri ──
+  // ── Yıl bar (hızlı geçiş) ──
   if(yearBar){
     if(years.length > 1){
       const pillStyle = (active) => `cursor:pointer;padding:4px 14px;border-radius:20px;font-size:.8rem;font-weight:700;border:2px solid;transition:all .15s;` +
         (active ? 'background:var(--primary);color:white;border-color:var(--primary);' : 'background:transparent;color:var(--primary);border-color:var(--border);');
       let bar = `<span style="font-size:.78rem;color:var(--muted);font-weight:600;margin-right:2px">Yıl:</span>`;
-      bar += `<span onclick="_opDetayYear=null;renderOpDetailPkgGrid()" style="${pillStyle(!_opDetayYear)}">Tümü</span>`;
-      years.forEach(y=>{
-        bar += `<span onclick="_opDetayYear=${y};renderOpDetailPkgGrid()" style="${pillStyle(_opDetayYear===y)}">${y}</span>`;
-      });
+      bar += `<span onclick="_opDetayYear=null;renderOpDetailPkgGrid()" style="${pillStyle(_opDetayYear===null)}">📁 Klasörler</span>`;
+      years.forEach(y=>{ bar += `<span onclick="_opDetayYear=${y};renderOpDetailPkgGrid()" style="${pillStyle(_opDetayYear===y)}">${y}</span>`; });
+      bar += `<span onclick="_opDetayYear='all';renderOpDetailPkgGrid()" style="${pillStyle(_opDetayYear==='all')}">Tümü</span>`;
       yearBar.innerHTML = bar;
       yearBar.style.display = 'flex';
     } else {
       yearBar.innerHTML = '';
       yearBar.style.display = 'none';
-      _opDetayYear = null;
+      if(_opDetayYear===null) _opDetayYear='all';  // tek yıl → klasöre gerek yok
     }
   }
 
-  // ── Yıl filtresi uygula ──
-  const pkgs = _opDetayYear
+  // ── KLASÖR GÖRÜNÜMÜ (varsayılan, birden çok yıl varsa) ──
+  if(_opDetayYear===null && years.length>1){
+    const sayim={}; years.forEach(y=>sayim[y]={aktif:0,pasif:0});
+    opPkgs.forEach(p=>{ const ys=[...new Set(_allPkgDates(p).map(d=>d.getFullYear()))]; const akt=isPkgActive(p); ys.forEach(y=>{ if(sayim[y]){ akt?sayim[y].aktif++:sayim[y].pasif++; } }); });
+    const toplamA=opPkgs.filter(p=>isPkgActive(p)).length, toplamP=opPkgs.length-toplamA;
+    let fh=`<div style="grid-column:1/-1;font-size:.78rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">📁 Yıl klasörleri — bir yıla tıkla, o yılın turları açılsın</div>`;
+    years.slice().reverse().forEach(y=>{ const s=sayim[y];
+      fh+=`<div class="op-yil-folder" onclick="_opDetayYear=${y};renderOpDetailPkgGrid()">
+        <span class="op-yil-ok">›</span>
+        <div style="font-size:2.1rem;line-height:1;margin-bottom:10px">📁</div>
+        <div style="font-size:1.9rem;font-weight:800;color:var(--navy);line-height:1">${y}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:11px">
+          ${s.aktif?`<span style="background:#d1fae5;color:#065f46;border-radius:20px;padding:2px 10px;font-size:.73rem;font-weight:700">${s.aktif} aktif</span>`:''}
+          ${s.pasif?`<span style="background:var(--light);color:var(--muted);border-radius:20px;padding:2px 10px;font-size:.73rem;font-weight:700">${s.pasif} pasif</span>`:''}
+          ${!s.aktif&&!s.pasif?`<span style="color:var(--muted);font-size:.72rem">—</span>`:''}
+        </div>
+      </div>`;
+    });
+    fh+=`<div class="op-yil-folder op-yil-tumu" onclick="_opDetayYear='all';renderOpDetailPkgGrid()">
+      <span class="op-yil-ok" style="color:rgba(255,255,255,.45)">›</span>
+      <div style="font-size:2.1rem;line-height:1;margin-bottom:10px">🗂</div>
+      <div style="font-size:1.45rem;font-weight:800;color:#fff;line-height:1;padding-top:8px">Tümü</div>
+      <div style="margin-top:11px"><span style="background:rgba(255,255,255,.2);color:#fff;border-radius:20px;padding:2px 10px;font-size:.73rem;font-weight:700">${toplamA} aktif${toplamP?' · '+toplamP+' pasif':''}</span></div>
+    </div>`;
+    grid.innerHTML=fh;
+    return;
+  }
+
+  // ── ÜRÜN LİSTESİ (bir yıl seçili ya da "Tümü") ──
+  const yilSecili = (typeof _opDetayYear==='number');
+  const pkgs = yilSecili
     ? opPkgs.filter(p=>_allPkgDates(p).some(d=>d.getFullYear()===_opDetayYear))
     : opPkgs;
 
   if(!pkgs.length){
-    const msg = _opDetayYear
+    const msg = yilSecili
       ? `<div style="grid-column:1/-1;text-align:center;padding:2.5rem;color:var(--muted)"><div style="font-size:2rem;margin-bottom:8px"><svg class="ic" style="width:32px;height:32px;color:var(--primary)"><use href="#i-calendar"/></svg> </div><p style="font-weight:600">${_opDetayYear} yılında paket yok</p></div>`
       : `<div style="grid-column:1/-1;text-align:center;padding:2.5rem;color:var(--muted)"><div style="font-size:2rem;margin-bottom:8px"><svg class="ic" style="width:32px;height:32px;color:var(--primary)"><use href="#i-box"/></svg> </div><p style="font-weight:600">Bu operatöre ait paket yok</p><p style="font-size:.83rem;margin-top:4px">Sağ üstteki + Yeni Paket butonuna tıklayın.</p></div>`;
     grid.innerHTML = msg;
     return;
   }
 
-  const aktif   = pkgs.filter(p=>{
-    if(_opDetayYear){
-      // Seçili yılda gelecek tarihi var mı? (bugün öncesi de göster, o yıla aitti)
-      return _allPkgDates(p).some(d=>d.getFullYear()===_opDetayYear);
-    }
+  const aktif = pkgs.filter(p=>{
+    if(yilSecili) return _allPkgDates(p).some(d=>d.getFullYear()===_opDetayYear);
     return isPkgActive(p);
   }).sort((a,b)=>(a.paketKodu||'').localeCompare(b.paketKodu||'','tr',{numeric:true,sensitivity:'base'}));
 
-  const inaktif = _opDetayYear ? [] : pkgs.filter(p=>!isPkgActive(p)).sort((a,b)=>(a.paketKodu||'').localeCompare(b.paketKodu||'','tr',{numeric:true,sensitivity:'base'}));
+  const inaktif = yilSecili ? [] : pkgs.filter(p=>!isPkgActive(p)).sort((a,b)=>(a.paketKodu||'').localeCompare(b.paketKodu||'','tr',{numeric:true,sensitivity:'base'}));
 
   let html = '';
+  // Yıl seçiliyken üstte "geri" şeridi
+  if(yilSecili){
+    html += `<div style="grid-column:1/-1;margin-bottom:6px"><span onclick="_opDetayYear=null;renderOpDetailPkgGrid()" style="cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-size:.78rem;font-weight:700;color:var(--primary);background:var(--light);border-radius:8px;padding:4px 11px">← Yıl klasörleri</span></div>`;
+  }
 
   if(aktif.length){
-    const label = _opDetayYear ? `<svg class="ic"><use href="#i-calendar"/></svg> ${_opDetayYear} Turları` : 'Aktif Turlar';
-    const color = _opDetayYear ? 'var(--primary)' : 'var(--success)';
-    const bg    = _opDetayYear ? 'var(--light)' : '#d1fae5';
+    const label = yilSecili ? `<svg class="ic"><use href="#i-calendar"/></svg> ${_opDetayYear} Turları` : 'Aktif Turlar';
+    const color = yilSecili ? 'var(--primary)' : 'var(--success)';
+    const bg    = yilSecili ? 'var(--light)' : '#d1fae5';
     html += `<div style="grid-column:1/-1;display:flex;align-items:center;gap:10px;margin-bottom:2px">
       <span style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:${color}">${label}</span>
       <span style="background:${bg};color:${color};border-radius:20px;padding:1px 9px;font-size:.75rem;font-weight:700">${aktif.length}</span>
