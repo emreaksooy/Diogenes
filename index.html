@@ -2132,7 +2132,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
       </div>
       <div class="rzmets" id="rzMets"></div>
       <div style="display:flex;gap:8px;margin-bottom:.8rem;flex-wrap:wrap;align-items:center">
-        <input id="rzAra" placeholder="Ara: voucher, soyad, otel…" style="flex:1;min-width:180px;max-width:300px;padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:.8rem;font-family:inherit" oninput="renderRezvListe()">
+        <input id="rzAra" placeholder="Ara: voucher, soyad, otel…" style="flex:1;min-width:180px;max-width:300px;padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:.8rem;font-family:inherit" oninput="_rzListeBekle()" onkeydown="if(event.key==='Enter')_rzListeHemen()">
         <select id="rzFTip" onchange="renderRezvListe()" style="padding:6px 9px;border:1.5px solid var(--border);border-radius:8px;font-size:.8rem;font-family:inherit"><option value="">Tüm tipler</option><option value="urun">🟢 Ürün</option><option value="otel">🟠 Otel (tümü)</option><option value="otel:operator">&nbsp;&nbsp;Otel · Acente</option><option value="otel:operasyon">&nbsp;&nbsp;Otel · Operasyon</option><option value="otel:sirket">&nbsp;&nbsp;Otel · Şirket</option><option value="transfer">Sadece Transfer</option><option value="urunsuz">⚠ Ürün eşleşmeyen</option></select>
         <select id="rzFOp" onchange="renderRezvListe()" style="padding:6px 9px;border:1.5px solid var(--border);border-radius:8px;font-size:.8rem;font-family:inherit"><option value="">Tüm operatörler</option></select>
         <select id="rzFDurum" onchange="renderRezvListe()" style="padding:6px 9px;border:1.5px solid var(--border);border-radius:8px;font-size:.8rem;font-family:inherit"><option value="">Tüm durumlar</option><option value="aktif">Aktif (iptal hariç)</option><option value="iptal">İptal</option><option value="bekliyor">Açılım bekliyor</option><option value="acildi">Açıldı</option></select>
@@ -2653,7 +2653,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v870 · 03.12.2026';
+const APP_VER='v871 · 04.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -11613,7 +11613,18 @@ function _rzYanlisUrunBant(){
     <button class="btn btn-outline btn-sm" style="margin-left:auto;color:#b45309;border-color:#f59e0b" onclick="rzYanlisUrunDuzelt()">🔁 Doğru ürüne taşı</button>
   </div>`;
 }
-function renderRezvListe(){
+// v871: yazarken donma düzeltmesi — arama/sütun süzgecinde tuş başına çizim yok: yazma bitince (250 ms) TEK çizim,
+// Enter'da hemen. Bu çizimler yalnız liste GÖVDESİNİ (satırlar) yeniler; başlık/süzgeç kutuları yerinde kalır.
+// Ekrana en fazla 200 satır çizilir ("Tümünü göster"); sayaçlar ve toplu seçim (_rzSonListe) TÜM süzgeç sonucunu kullanır.
+const RZ_SATIR_SINIRI=200;
+let _rzListeT=null;
+function _rzListeBekle(){ clearTimeout(_rzListeT); _rzListeT=setTimeout(()=>{ _rzListeT=null; renderRezvListe({govde:true}); },250); }
+function _rzListeHemen(){ clearTimeout(_rzListeT); _rzListeT=null; renderRezvListe({govde:true}); }
+function _rzListeImza(){ const g=id=>{ const e=document.getElementById(id); return e?e.value:''; }; return JSON.stringify([g('rzAra'),g('rzFTip'),g('rzFOp'),g('rzFDurum'),window._rzKolF||{},window._rzSira||null]); }
+function rzTumunuGoster(){ window._rzTumuImza=_rzListeImza(); renderRezvListe({govde:true}); }
+function renderRezvListe(opt){
+  const govdeYalniz=!!(opt&&opt.govde)&&!!document.getElementById('rzLstGovde');
+  if(!govdeYalniz&&_rzListeT){ clearTimeout(_rzListeT); _rzListeT=null; }
   const rez=getRezv();
   if(!window._rzFRestore){ window._rzFRestore=true;
     try{ const f=JSON.parse(localStorage.getItem('dmc_rzFiltre')||'{}');
@@ -11673,27 +11684,33 @@ function renderRezvListe(){
   const tumSecili=list.length&&list.every(r=>window._rzSec.has(r.id));
   const kfi='style="width:100%;box-sizing:border-box;padding:4px 6px;border:1.2px solid var(--border);border-radius:6px;font-size:.72rem;font-family:inherit;background:#fff"';
   const kfAktif=Object.values(kf).some(v=>v);
-  let h='<thead><tr><th style="width:30px"><input type="checkbox" '+(tumSecili?'checked ':'')+'onclick="event.stopPropagation()" onchange="rzSecTum(this.checked)" title="Filtredeki tümünü seç"></th>'+sth('tip','Tip')+sth('op','Operatör')+sth('voucher','Voucher')+sth('urun','Ürün')+sth('kalkis','Giriş')+sth('musteri','Müşteriler')+sth('pax','Pax')+sth('satis','Satış T.')+sth('durum','Durum')+sth('otelkonf','Otel konf.')+sth('oprkonf','Opr. konf.')+sth('deadline','Deadline')+'</tr>'
+  const kfTemizle=kfAktif?'<button onclick="window._rzKolF={};renderRezvListe()" title="Kolon filtrelerini temizle" style="border:none;background:#fee2e2;color:#dc2626;border-radius:5px;cursor:pointer;font-size:.7rem;padding:3px 5px">✕</button>':'';
+  const kfEnter=' onkeydown="if(event.key===\'Enter\')_rzListeHemen()"';
+  let h='<thead><tr><th style="width:30px"><input type="checkbox" id="rzSecTumCb" '+(tumSecili?'checked ':'')+'onclick="event.stopPropagation()" onchange="rzSecTum(this.checked)" title="Filtredeki tümünü seç"></th>'+sth('tip','Tip')+sth('op','Operatör')+sth('voucher','Voucher')+sth('urun','Ürün')+sth('kalkis','Giriş')+sth('musteri','Müşteriler')+sth('pax','Pax')+sth('satis','Satış T.')+sth('durum','Durum')+sth('otelkonf','Otel konf.')+sth('oprkonf','Opr. konf.')+sth('deadline','Deadline')+'</tr>'
    +'<tr class="rzkolf">'
-   +'<th>'+(kfAktif?'<button onclick="window._rzKolF={};renderRezvListe()" title="Kolon filtrelerini temizle" style="border:none;background:#fee2e2;color:#dc2626;border-radius:5px;cursor:pointer;font-size:.7rem;padding:3px 5px">✕</button>':'')+'</th>'
+   +'<th id="rzKolFTemizle">'+kfTemizle+'</th>'
    +'<th><select id="rzKF_tip" '+kfi+' onchange="rzKolF(\'tip\',this.value)"><option value="">—</option><option value="urun"'+(kf.tip==='urun'?' selected':'')+'>Ürün</option><option value="otel"'+(kf.tip==='otel'?' selected':'')+'>Otel</option><option value="transfer"'+(kf.tip==='transfer'?' selected':'')+'>Transfer</option></select></th>'
-   +'<th><input id="rzKF_op" '+kfi+' value="'+esc(kf.op||'')+'" placeholder="ara…" oninput="rzKolF(\'op\',this.value)"></th>'
-   +'<th><input id="rzKF_voucher" '+kfi+' value="'+esc(kf.voucher||'')+'" placeholder="ara…" oninput="rzKolF(\'voucher\',this.value)"></th>'
-   +'<th><input id="rzKF_urun" '+kfi+' value="'+esc(kf.urun||'')+'" placeholder="kod…" oninput="rzKolF(\'urun\',this.value)"></th>'
-   +'<th><input id="rzKF_kalkis" '+kfi+' value="'+esc(kf.kalkis||'')+'" placeholder="GG.AA…" oninput="rzKolF(\'kalkis\',this.value)"></th>'
-   +'<th><input id="rzKF_musteri" '+kfi+' value="'+esc(kf.musteri||'')+'" placeholder="soyad…" oninput="rzKolF(\'musteri\',this.value)"></th>'
-   +'<th><input id="rzKF_pax" '+kfi+' value="'+esc(kf.pax||'')+'" placeholder="≥" inputmode="numeric" style="width:44px;padding:4px 4px;border:1.2px solid var(--border);border-radius:6px;font-size:.72rem;font-family:inherit" oninput="rzKolF(\'pax\',this.value)"></th>'
-   +'<th><input id="rzKF_satis" '+kfi+' value="'+esc(kf.satis||'')+'" placeholder="GG.AA…" oninput="rzKolF(\'satis\',this.value)"></th>'
+   +'<th><input id="rzKF_op" '+kfi+' value="'+esc(kf.op||'')+'" placeholder="ara…" oninput="rzKolF(\'op\',this.value)"'+kfEnter+'></th>'
+   +'<th><input id="rzKF_voucher" '+kfi+' value="'+esc(kf.voucher||'')+'" placeholder="ara…" oninput="rzKolF(\'voucher\',this.value)"'+kfEnter+'></th>'
+   +'<th><input id="rzKF_urun" '+kfi+' value="'+esc(kf.urun||'')+'" placeholder="kod…" oninput="rzKolF(\'urun\',this.value)"'+kfEnter+'></th>'
+   +'<th><input id="rzKF_kalkis" '+kfi+' value="'+esc(kf.kalkis||'')+'" placeholder="GG.AA…" oninput="rzKolF(\'kalkis\',this.value)"'+kfEnter+'></th>'
+   +'<th><input id="rzKF_musteri" '+kfi+' value="'+esc(kf.musteri||'')+'" placeholder="soyad…" oninput="rzKolF(\'musteri\',this.value)"'+kfEnter+'></th>'
+   +'<th><input id="rzKF_pax" '+kfi+' value="'+esc(kf.pax||'')+'" placeholder="≥" inputmode="numeric" style="width:44px;padding:4px 4px;border:1.2px solid var(--border);border-radius:6px;font-size:.72rem;font-family:inherit" oninput="rzKolF(\'pax\',this.value)"'+kfEnter+'></th>'
+   +'<th><input id="rzKF_satis" '+kfi+' value="'+esc(kf.satis||'')+'" placeholder="GG.AA…" oninput="rzKolF(\'satis\',this.value)"'+kfEnter+'></th>'
    +'<th><select id="rzKF_durum" '+kfi+' onchange="rzKolF(\'durum\',this.value)"><option value="">—</option><option value="aktif"'+(kf.durum==='aktif'?' selected':'')+'>Aktif</option><option value="iptal"'+(kf.durum==='iptal'?' selected':'')+'>İptal</option><option value="bekliyor"'+(kf.durum==='bekliyor'?' selected':'')+'>Açılım bekliyor</option><option value="acildi"'+(kf.durum==='acildi'?' selected':'')+'>Açıldı</option></select></th>'
-   +'<th></th><th></th><th></th></tr></thead><tbody>';
-  list.forEach(r=>{
+   +'<th></th><th></th><th></th></tr></thead><tbody id="rzLstGovde">';
+  // v871: satır sınırı — "Tümünü göster" yalnız tıklandığı andaki süzgeç/sıralama için geçerli
+  const tumu=window._rzTumuImza&&window._rzTumuImza===_rzListeImza();
+  const goster=(tumu||list.length<=RZ_SATIR_SINIRI)?list:list.slice(0,RZ_SATIR_SINIRI);
+  let g='';
+  goster.forEach(r=>{
     const d=rzDurum(r);
     const hk=(r.kartlar||[]).filter(k=>k.tip!=='ulasim');
     const konfN=hk.filter(k=>k.konfirme==='Evet').length, gonN=hk.filter(k=>k.konfirme==='Gönderildi').length;
     const konf=!hk.length?'<span style="color:var(--muted)">—</span>':(konfN===hk.length?`<span class="rzdch rzd-konf">${hk.length===1&&hk[0].konfirmeNo?'#'+esc(hk[0].konfirmeNo):'KONFİRME '+konfN+'/'+hk.length}</span>`:(konfN||gonN)?`<span class="rzdch rzd-ilet">${konfN}/${hk.length}${gonN?' · '+gonN+' gönd.':''}</span>`:`<span class="rzdch rzd-yeni">GÖNDERİLMEDİ 0/${hk.length}</span>`);
     const oprK=!_rzOprKonfGerekli(r)?'<span style="color:var(--muted)">—</span>':(r.oprKonf?`<span class="rzdch rzd-konf" title="Operatör konfirmesi">✓ ${_rzTrT(r.oprKonfTarih)||''}</span>`:'<span class="rzdch rzd-yeni" title="Operatöre konfirme verilmedi">OPR —</span>');
     const alarm=_rzRezvAlarm(r);
-    h+=`<tr onclick="rzAc('${r.id}')"${r.durum==='iptal'?' style="background:#fef2f2"':(alarm?' class="rz-alarm" title="Otel konfirmesi yok — girişe ≤7 gün"':'')}>
+    g+=`<tr onclick="rzAc('${r.id}')"${r.durum==='iptal'?' style="background:#fef2f2"':(alarm?' class="rz-alarm" title="Otel konfirmesi yok — girişe ≤7 gün"':'')}>
       <td onclick="event.stopPropagation()"><input type="checkbox" ${window._rzSec.has(r.id)?'checked ':''}onchange="rzSecTog('${r.id}',this.checked)"></td>
       <td><span class="rztipb rztb-${r.tip}">${tipAd[r.tip]||r.tip}</span>${r.tip==='otel'?_rzKaynakChip(r):(r.personel?' <span style="background:#7e22ce;color:#fff;border-radius:5px;font-size:.6rem;font-weight:800;padding:1px 6px">PERSONEL</span>':'')}${r.durum!=='iptal'&&r.rezTip==='degisiklik'?' <span class="rzdch rzd-deg">DEĞİŞİKLİK</span>':''}${r.durum==='iptal'?' <span style="background:#dc2626;color:#fff;border-radius:5px;font-size:.62rem;font-weight:800;padding:1px 6px">İPTAL</span>':''}</td>
       <td>${_rzKaynak(r)==='operasyon'?`<span class="rzopsbag" onclick="event.stopPropagation();rzOpsDosyaAc('${r.opsPkgId||''}','${esc(r.opsKalkis||'')}')">⇢ ${esc(_rzOpsBag(r)||'tur seçilmedi')}</span>`:_rzKaynak(r)==='sirket'?'<span style="color:var(--muted)">Şirket</span>':esc(r.operator||'—')}</td><td><b>${esc(r.voucher||(r.tip==='otel'&&(r.musteriler||[])[0]?((r.musteriler[0].soyad||'')+' '+(r.musteriler[0].ad||'')).trim():'')||'—')}</b></td>
@@ -11706,9 +11723,20 @@ function renderRezvListe(){
       <td>${r.tip==='urun'?(d==='acildi'?'<span class="rzchip rzc-ok">açıldı</span>':'<span class="rzchip rzc-bek">açılım bekliyor</span>'):'<span class="rzchip" style="background:#e5e7eb;color:#4b5563">—</span>'}</td>
       <td>${konf}${alarm?' <span class="rzdch rzd-ipt" title="girişe ≤7 gün, konfirme yok">⚠</span>':''}</td><td>${oprK}</td><td>${_rzRezvYakinDeadline(r)}</td></tr>`;
   });
-  h+='</tbody>';
-  if(!list.length) h+='<tbody><tr><td colspan="13" style="text-align:center;color:var(--muted);padding:18px">Kayıt yok</td></tr></tbody>';
-  document.getElementById('rzLst').innerHTML=h;
+  if(!list.length) g+='<tr><td colspan="13" style="text-align:center;color:var(--muted);padding:18px">Kayıt yok</td></tr>';
+  else if(goster.length<list.length) g+='<tr class="rzSinir"><td colspan="13" style="text-align:center;color:var(--muted);padding:12px;background:#f8fafc">'+list.length+' kayıttan '+goster.length+'\'ü gösteriliyor — <button class="btn btn-outline btn-sm" onclick="rzTumunuGoster()">Tümünü göster</button></td></tr>';
+  if(govdeYalniz){
+    // yalnız satırlar: süzgeç kutuları (odak, imleç, yazılan metin) hiç dokunulmadan kalır
+    document.getElementById('rzLstGovde').innerHTML=g;
+    const cb=document.getElementById('rzSecTumCb'); if(cb) cb.checked=!!tumSecili;
+    const kt=document.getElementById('rzKolFTemizle'); if(kt&&kt.innerHTML!==kfTemizle) kt.innerHTML=kfTemizle;
+  } else {
+    // tam çizim: süzgeç satırındaki odaklı kutu varsa odağı ve imleci geri koy
+    const ae=document.activeElement, aid=ae&&ae.id&&/^rzKF_/.test(ae.id)?ae.id:null;
+    const pos=(aid&&ae.selectionStart!=null)?ae.selectionStart:null;
+    document.getElementById('rzLst').innerHTML=h+g+'</tbody>';
+    if(aid){ const el=document.getElementById(aid); if(el){ el.focus(); try{ if(pos!=null&&el.setSelectionRange) el.setSelectionRange(pos,pos); }catch(e){} } }
+  }
   try{ const ub=document.getElementById('rzUyariBand'); if(ub) ub.innerHTML=_rzDeadlinePanelHTML()+_rzPersonelBant()+_rzYanlisUrunBant()+_rzIptalUyariHTML(); }catch(e){}
   rzTopluBarGuncel();
   const bugun=new Date().toISOString().slice(0,10);
@@ -13051,9 +13079,9 @@ function rzSira(k){ const S=window._rzSira||{k:'satis',d:-1}; window._rzSira=(S.
 function rzKolF(alan,deger){
   window._rzKolF=window._rzKolF||{};
   window._rzKolF[alan]=deger;
-  const ae=document.activeElement; const aid=ae&&ae.id; const pos=(ae&&ae.selectionStart!=null)?ae.selectionStart:null;
-  renderRezvListe();
-  if(aid){ const el=document.getElementById(aid); if(el){ el.focus(); try{ if(pos!=null&&el.setSelectionRange) el.setSelectionRange(pos,pos); }catch(e){} } }
+  // v871: süzgeç kutuları artık yeniden çizilmiyor (yalnız satırlar) → odak yaması gereksiz.
+  // Seçim kutuları (tip/durum) hemen, yazı kutuları yazma bitince (250 ms) çizer.
+  if(alan==='tip'||alan==='durum') _rzListeHemen(); else _rzListeBekle();
 }
 function rzSecTog(id,on){ window._rzSec=window._rzSec||new Set(); on?window._rzSec.add(id):window._rzSec.delete(id); rzTopluBarGuncel(); }
 function rzSecTum(on){ window._rzSec=window._rzSec||new Set(); (window._rzSonListe||[]).forEach(id=>on?window._rzSec.add(id):window._rzSec.delete(id)); renderRezvListe(); }
