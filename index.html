@@ -2653,7 +2653,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v874 · 10.12.2026';
+const APP_VER='v875 · 10.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -14794,6 +14794,135 @@ function _showLogin(show){
   try{ document.documentElement.classList.toggle('lg-gate',!!show); }catch(e){}
   if(show){ try{ window.scrollTo(0,0); }catch(e){} const e=document.getElementById('loginEmail'); if(e) setTimeout(()=>e.focus(),100); }
 }
+
+// ═══ SÜRÜM KONTROLÜ (G-011, v875) — eski sürümde kalan sekme / önbellekteki sayfa kendini yeniler ═══
+// Yayında index.html'in yanında surum.json durur: {"surum":NNN,"etiket":"vNNN · GG.AA.YYYY"} (npm run derle üretir).
+// Sayfa onu ÖNBELLEKSİZ okur: açılıştan ~5 sn sonra, 5 dakikada bir ve sekme yeniden görünür olunca (en sık dakikada bir).
+// Uzak sayı > yerel sayı → üstte kapatılamayan şerit + yalnız GÜVENLİYSE kendiliğinden yenileme (_surumGuvenliMi).
+// Eski sürümden yazmayı ENGELLEMEZ (yerelde veri kaybı riski); amaç hızlıca yenilemek. Ağ hatası / 404 → sessiz.
+// Tüm görünümlerde (masaüstü, mobil, rehber portalı, giriş ekranı) aynı kod çalışır. Servis çalışanı yok.
+const _SURUM_NO=(()=>{ const m=/v(\d+)/.exec(APP_VER); return m?+m[1]:0; })();
+const _surum={uzak:null,sonKontrol:null,sonGiris:0,sonIstek:0,dongu:null,mesgul:false,navH:60,bw:0,seritH:0,acilis:Date.now()};
+async function _surumKontrol(){
+  if(_surum.mesgul) return null;
+  if(typeof fetch!=='function'||!/^https?:$/.test(location.protocol)) return null; // dosyadan açılmış kopya / eski tarayıcı: kontrol yok
+  _surum.mesgul=true; _surum.sonIstek=Date.now();
+  try{
+    const r=await fetch('surum.json?t='+Date.now(),{cache:'no-store'});
+    _surum.sonKontrol=new Date().toISOString();
+    if(!r||!r.ok) return null; // dosya yok (404) → sessiz
+    const j=await r.json(); const n=+(j&&j.surum);
+    if(!Number.isFinite(n)||n<=0) return null;
+    _surum.uzak=n;
+    if(n>_SURUM_NO) _surumYeniVar(n);
+    return n;
+  }catch(e){ _surum.sonKontrol=new Date().toISOString(); return null; } // ağ hatası → sessiz (günlük/uyarı yok)
+  finally{ _surum.mesgul=false; }
+}
+function _surumYeniVar(n){
+  _surumSeritGoster(n);
+  if(!_surum.dongu) _surum.dongu=setInterval(_surumOtoYenile,10000); // koşullar sağlanana kadar 10 sn'de bir yeniden bakar
+  _surumOtoYenile();
+}
+// açık pencere / onay var mı? (kabuktaki pencereler .open ile açılır; koddan üretilenler …Modal / …Ov kimliğiyle sayfaya eklenir)
+function _surumModalAcik(){
+  if(document.querySelector('.modal-overlay.open,.confirm-overlay.open,.rzmodal.open,.overlay.open')) return true;
+  return [...document.querySelectorAll('[id$="Modal"],[id$="Ov"]')].some(el=>!el.classList.contains('rzmodal')&&!el.classList.contains('modal-overlay')&&el.style.display!=='none');
+}
+// kendiliğinden yenileme yalnız kullanıcının hiçbir şeyi kaybolmayacaksa
+function _surumGuvenliMi(){
+  try{
+    if(window._pushBusy||(window._cloudBekleyen&&window._cloudBekleyen.size)) return false; // bekleyen bulut gönderimi
+    if(isDirty) return false;                                                               // ürün formu kaydedilmemiş
+    if(_surumModalAcik()) return false;                                                     // pencere / onay açık
+    const ae=document.activeElement;
+    if(ae&&ae!==document.body&&(/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)||ae.isContentEditable)&&!_surumBosGiris(ae)) return false; // odak giriş alanında
+    if(_surum.sonGiris&&Date.now()-_surum.sonGiris<60000) return false;                     // son 60 sn'de klavye/fare girişi
+    return true;
+  }catch(e){ return false; }
+}
+// tek istisna: giriş ekranı kendiliğinden e-posta kutusuna odaklanır; kutuların hepsi BOŞSA kaybolacak bir şey yoktur
+// (yoksa önbellekten açılıp giriş ekranında bekleyen eski sayfa kendini hiç yenileyemezdi)
+function _surumBosGiris(ae){
+  const lo=document.getElementById('loginOverlay');
+  return !!(lo&&lo.contains(ae)&&[...lo.querySelectorAll('input,textarea')].every(i=>!i.value));
+}
+// aynı hedef sürüm için kaç kez yenilendi? (sessionStorage + adres çubuğundaki ?v=NNN&d=K — biri çalışmasa da döngü olmaz)
+function _surumDenemeOku(n){
+  let s=0,u=0;
+  try{ const p=String(sessionStorage.getItem('dmcSurumDeneme')||'').split(':'); if(+p[0]===n) s=+p[1]||0; }catch(e){}
+  try{ const q=new URLSearchParams(location.search); if(+q.get('v')===n) u=+q.get('d')||1; }catch(e){}
+  return Math.max(s,u);
+}
+function _surumOtoYenile(){
+  const n=_surum.uzak; if(!(n>_SURUM_NO)) return false;
+  const d=_surumDenemeOku(n);
+  if(d>=3){ _surumSeritGoster(n,true); return false; } // CDN gecikmesi: sonsuz döngü yok, yalnız şerit kalır
+  if(d>0&&Date.now()-_surum.acilis<d*60000) return false; // yenilendi ama hâlâ eski: 2. deneme 1 dk, 3. deneme 2 dk sonra (peş peşe yanıp sönmez, gecikmeye zaman tanır)
+  if(!_surumGuvenliMi()) return false;
+  try{ sessionStorage.setItem('dmcSurumDeneme',n+':'+(d+1)); }catch(e){}
+  _surumGit(location.pathname+'?v='+n+(d?'&d='+(d+1):'')); // benzersiz sorgu önbelleği deler; yeniden denemede adres yine benzersiz
+  return true;
+}
+// "Şimdi yenile": önce bekleyen gönderimleri bitirmeyi dener (en çok 10 sn), sonra yeniler
+async function _surumSimdiYenile(){
+  const n=_surum.uzak||_SURUM_NO, btn=document.getElementById('surumYenileBtn');
+  if(btn){ btn.disabled=true; btn.textContent='Yenileniyor…'; }
+  const bas=Date.now();
+  while((window._pushBusy||(window._cloudBekleyen&&window._cloudBekleyen.size))&&Date.now()-bas<10000){
+    if(btn) btn.textContent='Kayıtlar gönderiliyor…';
+    await new Promise(r=>setTimeout(r,250));
+  }
+  _surumGit(location.pathname+'?v='+n+'&t='+Date.now().toString(36));
+  setTimeout(()=>{ if(btn){ btn.disabled=false; btn.textContent='Şimdi yenile'; } },4000); // tarayıcı "sayfadan ayrıl?" sorusunda vazgeçilirse düğme geri gelir
+}
+function _surumGit(url){ location.replace(url); }
+// üstte kalıcı, kapatılamayan şerit; üst çubuk ve ona bağlı her şey (yan menü, sekmeler, mobil menü: hepsi --nav-h'ye bağlı)
+// şeridin GERÇEK yüksekliği kadar aşağı kayar → şerit hiçbir düğmenin üstünü örtmez (dar ekranda yazı iki satıra iner)
+function _surumSeritGoster(n,durdu){
+  let b=document.getElementById('surumSerit');
+  if(!b){
+    _surum.navH=60; _surum.bw=0; // şeritten ÖNCEKİ üst çubuk ölçüleri (deneme ortamında kırmızı şerit üst kenarı kaplar)
+    try{ const v=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')); if(v>0) _surum.navH=v; }catch(e){}
+    try{ const nb=document.querySelector('.navbar'); const w=nb?parseFloat(getComputedStyle(nb).borderTopWidth):0; if(w>0) _surum.bw=w; }catch(e){}
+    const st=document.createElement('style'); st.id='surumStil';
+    st.textContent='#surumSerit{position:fixed;top:'+_surum.bw+'px;left:0;right:0;min-height:34px;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 4px) 10px 4px;z-index:2147483646;'
+      +'background:#1d4ed8;color:#fff;font:700 13px/1.3 system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;gap:4px 10px;flex-wrap:wrap;text-align:center}'
+      +'#surumSerit button{font:inherit;font-weight:800;background:#fff;color:#1d4ed8;border:0;border-radius:6px;padding:3px 12px;cursor:pointer}'
+      +'#surumSerit button:disabled{opacity:.7;cursor:default}'
+      +'@media(max-width:480px){#surumSerit{font-size:12px}}'
+      // giriş ekranı (html.lg-gate) giriş kutusu dışındaki her şeyi gizler → şerit daha güçlü seçiciyle hep görünür
+      +'html body>div#surumSerit,html.lg-gate body>div#surumSerit{display:flex!important}'
+      +'@media print{html body>div#surumSerit,html.lg-gate body>div#surumSerit{display:none!important}}';
+    document.head.appendChild(st);
+    const yer=document.createElement('style'); yer.id='surumYer'; document.head.appendChild(yer);
+    b=document.createElement('div'); b.id='surumSerit'; b.setAttribute('role','status');
+    b.innerHTML='<span id="surumSeritYazi"></span><button type="button" id="surumYenileBtn">Şimdi yenile</button>';
+    document.body.appendChild(b);
+    b.querySelector('button').addEventListener('click',()=>{ _surumSimdiYenile(); });
+    window.addEventListener('resize',_surumSeritYerlesim);
+  }
+  const y=document.getElementById('surumSeritYazi');
+  if(y) y.textContent='Yeni sürüm yayında (v'+n+'). '+(durdu?'Yenilemek için düğmeye basın.':'Sayfa yenilenecek.');
+  _surumSeritYerlesim();
+}
+// şeridin yüksekliğini ölçüp üst çubuğu o kadar aşağı iter (çentikli telefonda üst güvenli boşluk iki kez sayılmaz)
+function _surumSeritYerlesim(){
+  const b=document.getElementById('surumSerit'), yer=document.getElementById('surumYer'); if(!b||!yer) return;
+  let h=34;
+  try{ const tam=b.offsetHeight, centik=Math.max(0,(parseFloat(getComputedStyle(b).paddingTop)||4)-4); if(tam>0) h=Math.max(20,Math.round(tam-centik)); }catch(e){}
+  if(_surum.seritH===h) return; _surum.seritH=h;
+  yer.textContent=':root{--nav-h:'+(_surum.navH+h)+'px}.navbar{border-top:'+(_surum.bw+h)+'px solid transparent}#roBar{top:calc('+(_surum.bw+h+6)+'px + env(safe-area-inset-top,0px))}';
+}
+function _surumBaslat(){
+  try{ const p=String(sessionStorage.getItem('dmcSurumDeneme')||'').split(':'); if(p[0]&&+p[0]<=_SURUM_NO) sessionStorage.removeItem('dmcSurumDeneme'); }catch(e){} // hedefe ulaşıldı → sayaç temizlenir
+  const giris=()=>{ _surum.sonGiris=Date.now(); };
+  ['keydown','mousedown','touchstart','input','wheel'].forEach(t=>document.addEventListener(t,giris,{capture:true,passive:true}));
+  setTimeout(_surumKontrol,5000);
+  setInterval(_surumKontrol,5*60*1000);
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&Date.now()-_surum.sonIstek>60000) _surumKontrol(); });
+}
+try{ _surumBaslat(); }catch(e){}
 /* ═══════════ OPERASYON ═══════════ */
 let _opsPkgId='', _opsKalkis='', _opsDate='';
 function _opsRec(create){ const all=getOperasyon(); let r=all.find(x=>x.pkgId===_opsPkgId&&x.kalkis===_opsKalkis); if(!r&&create){ r={pkgId:_opsPkgId,kalkis:_opsKalkis,magazalar:[],oteller:[]}; all.push(r); setOperasyon(all);} return r; }
@@ -15616,7 +15745,8 @@ window.dioOps.gun=function(tarih){
 window.dioOps.esitleme=function(){
   let kirli={}; try{ kirli=JSON.parse(JSON.stringify(_syncKirli)); }catch(e){}
   let onayBekleyenSilme=0; try{ Object.keys(_silOnay).forEach(k=>{ onayBekleyenSilme+=(_silOnay[k].bekleyen||[]).length; }); }catch(e){} // G-010b
-  return {esitlendi:!!window._cloudEsitlendi,bekleyen:[...(window._cloudBekleyen||[])],hata:[...(window._cloudHata||[])],sonGonderim:window._sonGonderim||null,kirli,onayBekleyenSilme};
+  return {esitlendi:!!window._cloudEsitlendi,bekleyen:[...(window._cloudBekleyen||[])],hata:[...(window._cloudHata||[])],sonGonderim:window._sonGonderim||null,kirli,onayBekleyenSilme,
+    surum:{yerel:_SURUM_NO,uzak:_surum.uzak,sonKontrol:_surum.sonKontrol}}; // G-011
 };
 function _opsVeriDok(pkgId,kalkis){
   let box=document.getElementById('opsVdModal');
