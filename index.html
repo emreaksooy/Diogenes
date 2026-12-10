@@ -2653,7 +2653,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v875 · 10.12.2026';
+const APP_VER='v876 · 10.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -15425,16 +15425,69 @@ function _trBolgeOnce(ad){ const n=_norm(ad||''); const b=(getTanimlar().bolgele
 // v801: OTOMATİK DEPAR YOK (Emre: "ben tanımlamadığım halde saat atıyor, çok riskli" — v788 varsayılanı kaldırıldı).
 // Depar yalnız elle girilirse (ya da bölgede açıkça "uçuştan önce" dakikası tanımlıysa) hesaplanır; yoksa BOŞ kalır.
 function _trDeparHesap(r){ if(r.deparMan&&r.depar) return {saat:r.depar,onceki:false}; if(r.tip==='D'||r.tip==='ARAD'){ const u=_dk(r.saat), o=_trBolgeOnce(r.bolge); if(u===null||o===null) return {saat:r.depar||'',onceki:false}; const d=u-o; return {saat:_mmss(d),onceki:d<0}; } return {saat:r.saat||'',onceki:false}; }
-function _trGroup(rows,p,ekKey){ // v740: ekKey(y)→otel; aynı uçuşta farklı otelden alınanlar ayrı satır (en kalabalık otel eski anahtarı korur → mevcut atamalar bozulmaz)
+// G-012b (v876): bolKey(y)→bölüm — YALNIZ gerçekten bölünmüş seferde verilir. Aynı uçuş(+otel) grubundaki her bölüm AYRI alt grup olur:
+// en kalabalık bölüm eski (eksiz) anahtarı korur, diğerleri '|b02' gibi ek alır (eşitlikte küçük bölüm no eksiz kalır) — v740/v825 deseni.
+// Alt grup: bolum, kok (eksiz anahtar; yalnız ek alan alt grupta), ust (bölünmeden önceki grup — UZATMA satırı için), ilk, bolVar (o uçuşta kartı olan bölümler).
+// bolKey verilmezse (bölünmemiş sefer) çıktı v875 ile birebirdir.
+function _trGroup(rows,p,ekKey,bolKey){ // v740: ekKey(y)→otel; aynı uçuşta farklı otelden alınanlar ayrı satır (en kalabalık otel eski anahtarı korur → mevcut atamalar bozulmaz)
   const has=y=>[y[p+'_hy'],y[p+'_pnr'],y[p+'_u1'],y[p+'_k1'],y[p+'_v1']].some(x=>(x||'').toString().trim()); const map={};
   // v825: aynı uçuş no/saat ama FARKLI TARİH (ör. 1 hafta sonra dönen uzatmacılar) aynı gruba girmez — çoğunluk tarihi eski anahtarı korur, diğerleri '|t:tarih' eki alır
   const tSay={}; rows.forEach(y=>{ if(!has(y))return; const b=_trGrupKey(y,p); const t=_pdate(y[p+'_tarih']||'')||''; tSay[b]=tSay[b]||{}; tSay[b][t]=(tSay[b][t]||0)+1; });
   const tAna={}; Object.keys(tSay).forEach(b=>{ tAna[b]=Object.entries(tSay[b]).sort((a,c)=>c[1]-a[1]||String(a[0]).localeCompare(String(c[0])))[0][0]; });
   rows.forEach(y=>{ if(!has(y))return; const b0=_trGrupKey(y,p); const t=_pdate(y[p+'_tarih']||'')||''; const base=(t&&t!==tAna[b0])?(b0+'|t:'+t):b0; const ek=ekKey?_norm(ekKey(y)||''):''; const key=base+(ek?'\u0001'+ek:'');
-    if(!map[key]) map[key]={key,base,ek,pnrs:new Set(),vset:new Set(),y,n:0}; const pn=(y[p+'_pnr']||'').trim(); if(pn) map[key].pnrs.add(pn); const vc=String(y.resno||'').trim(); if(vc) map[key].vset.add(vc); map[key].n++; });
+    if(!map[key]) map[key]={key,base,ek,pnrs:new Set(),vset:new Set(),y,n:0,vSay:{}}; const pn=(y[p+'_pnr']||'').trim(); if(pn) map[key].pnrs.add(pn); const vc=String(y.resno||'').trim(); if(vc){ map[key].vset.add(vc); map[key].vSay[vc]=(map[key].vSay[vc]||0)+1; } map[key].n++;
+    if(bolKey) (map[key].uyeR=map[key].uyeR||[]).push(y); });
   const G=Object.values(map);
   if(ekKey){ const byBase={}; G.forEach(g=>(byBase[g.base]=byBase[g.base]||[]).push(g)); Object.values(byBase).forEach(L=>{ L.sort((a,b)=>b.n-a.n); L.forEach((g,i)=>{ g.key=i===0?g.base:g.base+'|'+g.ek.replace(/[^a-z0-9]+/g,'_').slice(0,24); }); }); }
-  return G.map(g=>{ const L=[...g.pnrs]; g.pnr=L.length===0?'—':(L.length===1?L[0]:L.length+' PNR'); g.vlist=[...g.vset]; return g; }); }
+  const bitir=g=>{ const L=[...g.pnrs]; g.pnr=L.length===0?'—':(L.length===1?L[0]:L.length+' PNR'); g.vlist=[...g.vset]; return g; };
+  if(!bolKey) return G.map(bitir);
+  const out=[]; const bolVar={}; // bolVar[base]: o uçuşta kartı olan bölümler
+  G.forEach(g=>{ bitir(g);
+    const say={}; (g.uyeR||[]).forEach(y=>{ const b=String(bolKey(y)||'01'); (say[b]=say[b]||[]).push(y); }); delete g.uyeR;
+    const bols=Object.keys(say).sort();
+    const ana=bols.slice().sort((a,b)=>say[b].length-say[a].length||a.localeCompare(b))[0];
+    const bv=bolVar[g.base]=bolVar[g.base]||new Set();
+    bols.forEach((b,i)=>{ bv.add(b); const L=say[b];
+      const s={key:b===ana?g.key:(g.key+'|b'+b),base:g.base,ek:g.ek,pnrs:new Set(),vset:new Set(),y:L[0],n:L.length,bolum:b,kok:b===ana?null:g.key,ust:g,ilk:i===0,bolVar:bv,vSay:{}};
+      L.forEach(y=>{ const pn=(y[p+'_pnr']||'').trim(); if(pn) s.pnrs.add(pn); const vc=String(y.resno||'').trim(); if(vc){ s.vset.add(vc); s.vSay[vc]=(s.vSay[vc]||0)+1; } });
+      out.push(bitir(s)); }); });
+  return out; }
+// Kişinin bölümü (transfer satırları için; kural _tdKisiBolumu ile aynı: müşterinin grupBolum'u, yoksa rezervasyonunki, yoksa '01').
+// Rezervasyon önce BU seferde aranır (voucher ya da asıl voucher) — aynı voucher başka seferde de varsa karışmasın; bulunamazsa _tdKisiBolumu.
+function _trKisiBol(pkgId,kalkis,y){
+  try{
+    const v=String((y&&(y.resno!=null?y.resno:y.voucher))||'').trim();
+    const L=(getRezv()||[]).filter(z=>z&&z.tip==='urun'&&z.pkgId===pkgId&&z.kalkis===kalkis&&z.durum!=='iptal');
+    const rz=L.find(z=>String(z.voucher||'').trim()===v||String(z.asilVoucher||'').trim()===v)||L.find(z=>_vEsit(v,String(z.voucher||'').trim())||(z.asilVoucher&&_vEsit(v,String(z.asilVoucher).trim())));
+    if(!rz) return _tdKisiBolumu({resno:v,soyad:y.soyad,ad:y.ad});
+    const hedef=_tdAdTok(y.soyad,y.ad);
+    const m=(rz.musteriler||[]).find(x=>x&&!x.iptal&&_tdAdTok(x.soyad,x.ad)===hedef)||null;
+    return String((m&&m.grupBolum)||rz.grupBolum||'01');
+  }catch(e){ return '01'; }
+}
+// Atama kayıtlarını YAZAN tek yol (_trSatKaydet, _trAtama, _trAbBagla). Bölünmüş seferde (satırda bolum var) anahtara '|b:NN' eklenir
+// ve eksiz (bölünmeden önceki) kayıtlara DOKUNULMAZ — öbür bölümün kartı onları okuyor olabilir. Bölünmemiş seferde v875 ile birebir.
+function _trVsatYaz(T,r,patch){
+  T.sat=T.sat||{}; T.vsat=T.vsat||{};
+  if(r&&(r.vlist||[]).length){
+    const uk='|u:'+String(r.ucus||''); const bk=r.bolum?('|b:'+r.bolum):'';
+    r.vlist.forEach(v=>{ const b=r.pkgId+'|'+r.kalkis+'|'+r.vseg+'|'+v;
+      if(bk){ // temel = kartın ŞU AN okuduğu kayıt (ekranda görünen hali) → yazınca kart aynı kalır + değişiklik; voucher'ın kendi ekli kaydı varsa o korunur
+        const temel=r._kayit!==undefined?(r._kayit||{}):Object.assign({},T.vsat[b]||{},T.vsat[b+uk]||{});
+        T.vsat[b+uk+bk]=Object.assign({},temel,T.vsat[b+uk+bk]||{},patch); }
+      else if(r._kayit!==undefined){ // bölünmesi KALDIRILMIŞ sefer: satırın okuduğu kayıttan devam et; eskimiş ekli kayıtlar temizlenir (yeniden bölünürse eski hali dirilmesin)
+        T.vsat[b+uk]=Object.assign({},r._kayit||{},patch); delete T.vsat[b];
+        const on=b+uk+'|b:'; for(const k in T.vsat){ if(k.startsWith(on)) delete T.vsat[k]; } }
+      else { T.vsat[b+uk]=Object.assign({},T.vsat[b]||{},T.vsat[b+uk]||{},patch); delete T.vsat[b]; } });
+    if(!bk) delete T.sat[r.id];
+  } else if(r&&r.id) T.sat[r.id]=Object.assign({},T.sat[r.id]||{},patch);
+}
+// Satırın bir voucher için OKUDUĞU kayıt anahtarı (bakım işleri için): ekli → uçuşlu → eski; yoksa ''.
+function _trVsatAnahtar(vsat,r,v){
+  const b=r.pkgId+'|'+r.kalkis+'|'+r.vseg+'|'+v, uk='|u:'+String(r.ucus||''); vsat=vsat||{};
+  if(r.bolum&&vsat[b+uk+'|b:'+r.bolum]) return b+uk+'|b:'+r.bolum;
+  return vsat[b+uk]?(b+uk):(vsat[b]?b:'');
+}
 function _trGenRows(){
   if(window._trRowsMemo) return window._trRowsMemo;
   return window._trRowsMemo=_trGenRowsHesap();
@@ -15472,12 +15525,45 @@ function _trGenRowsHesap(){
       _zIleri[A.pkgId+'|'+A.kalkis+'|'+v]=z1; _zGeri[B.pkgId+'|'+B.kalkis+'|'+v]=z2;
       try{ getReservations().forEach(g=>{ if(!(g.rows||[]).some(y=>_vEsit(String(y.resno||'').trim(),v))) return; if(g.kalkis===A.kalkis) _zIleri[g.pkgId+'|'+g.kalkis+'|'+v]=z1; if(g.kalkis===bA) _zGeri[g.pkgId+'|'+g.kalkis+'|'+v]=z2; }); }catch(e){} });
   }catch(e){}
-  const merge=(o,vlist)=>{ const p=(o.id||'').split('|'); o.pkgId=p[0]||''; o.kalkis=p[1]||''; o.opsGrupId=(p[0]||'')+'|'+(p[1]||'');
+  // G-012b: ekli ('|b:NN') atama kayıtlarının dizini — yalnız varsa kurulur: vsIdx[eksiz anahtar][bölüm] = kayıt
+  let vsIdx=null; for(const k in vsat){ const i=k.lastIndexOf('|b:'); if(i<0) continue; vsIdx=vsIdx||{}; const kk=k.slice(0,i); (vsIdx[kk]=vsIdx[kk]||{})[k.slice(i+3)]=vsat[k]; }
+  const merge=(o,vlist,grp)=>{ const p=(o.id||'').split('|'); o.pkgId=p[0]||''; o.kalkis=p[1]||''; o.opsGrupId=(p[0]||'')+'|'+(p[1]||'');
     o.vlist=vlist||[]; o.vseg=p[2]==='TUR'?('TUR:'+(p[3]||'')):p[2];
     const uk='|u:'+String(o.ucus||''); // aynı voucher farklı uçuşlarda olabilir — kayıt uçuş bazında ayrışır
+    const B0=o.pkgId+'|'+o.kalkis+'|'+o.vseg+'|';
     let m=null;
-    for(const v of o.vlist){ const b=o.pkgId+'|'+o.kalkis+'|'+o.vseg+'|'+v; const e=vsat[b+uk]||vsat[b]; if(e){ m=e; break; } }
-    if(!m) m=sat[o.id]||{};
+    if(grp&&grp.bolum){
+      // BÖLÜNMÜŞ sefer: satır bir bölümün kartı. Okuma sırası:
+      //  1) bu bölümün ekli kaydı ('|b:02')  2) eksiz kayıt (bölünmeden önce yapılmış atama → iki kart da aynı görevi okur, ekranda tek birleşik kart)
+      //  3) bu uçuşta artık kartı KALMAMIŞ bir bölümün ekli kaydı (bölüm no değişti / o bölüm bu uçuştan kalktı → atama yetim kalmasın)
+      //  4) kartın TÜM voucher'ları öbür bölümün ekli kaydını taşıyorsa (kart tümüyle başka bölümden alınanlardan oluşuyor) o kayıt — en kalabalık bölümünki
+      //  Kartın yalnız BİR KISMI başka bölümden geldiyse (ve kartın kendi kaydı yoksa) kart atanmamış görünür: bir kart tek atama taşır,
+      //  birkaç kişinin eski ataması atanmamış çoğunluğu "atanmış" göstermesin.
+      o.bolum=grp.bolum; if(grp.kok) o.kokId=p[0]+'|'+p[1]+'|'+p[2]+'|'+grp.kok;
+      const bk='|b:'+o.bolum;
+      for(const v of o.vlist){ const e=vsat[B0+v+uk+bk]; if(e){ m=e; break; } }
+      if(!m) for(const v of o.vlist){ const e=vsat[B0+v+uk]||vsat[B0+v]; if(e){ m=e; break; } }
+      if(!m&&vsIdx){ const var_=grp.bolVar||new Set();
+        dis: for(const v of o.vlist){ const E=vsIdx[B0+v+uk]; if(!E) continue; for(const b2 of Object.keys(E).sort()){ if(!var_.has(b2)){ m=E[b2]; break dis; } } }
+        if(!m&&o.vlist.length&&o.vlist.every(v=>vsIdx[B0+v+uk])){ const say={}, ilkK={};
+          for(const v of o.vlist){ const E=vsIdx[B0+v+uk]; const n=(grp.vSay&&grp.vSay[v])||1; for(const b2 in E){ say[b2]=(say[b2]||0)+n; if(!ilkK[b2]) ilkK[b2]=E[b2]; } }
+          const bs=Object.keys(say).sort((a,b)=>say[b]-say[a]||a.localeCompare(b)); if(bs.length) m=ilkK[bs[0]]; } }
+      if(!m) m=sat[o.id]||(o.kokId?sat[o.kokId]:null)||null;
+      Object.defineProperty(o,'_kayit',{value:m||null,enumerable:false,writable:true,configurable:true}); // yazarken temel (sayılmaz alan: çıktılara/JSON'a girmez)
+      m=m||{};
+    } else {
+      // bölünme KALKTIYSA (satır yeniden tek) ve voucher'larında ekli kayıt kalmışsa: bölünmüşken her voucher'ın GEÇERLİ kaydı
+      // (ekli varsa o — daha yeni; yoksa eksiz) kişi sayısıyla oylanır → en kalabalığın kaydı okunur (eşitlikte eksiz, sonra küçük bölüm no).
+      // Ekli kayıt yoksa (bölünmemiş seferlerin tamamı) v875 ile birebir: kaydı olan ilk voucher.
+      let oy=false; if(vsIdx) for(const v of o.vlist){ if(vsIdx[B0+v+uk]){ oy=true; break; } }
+      if(oy){ const say={}, ilkK={}; const ekle=(k,e,n)=>{ say[k]=(say[k]||0)+n; if(!ilkK[k]) ilkK[k]=e; };
+        for(const v of o.vlist){ const n=(grp&&grp.vSay&&grp.vSay[v])||1; const E=vsIdx[B0+v+uk];
+          if(E){ for(const b2 in E) ekle(b2,E[b2],n); } else { const e=vsat[B0+v+uk]||vsat[B0+v]; if(e) ekle('',e,n); } }
+        const bs=Object.keys(say).sort((a,b)=>say[b]-say[a]||a.localeCompare(b)); if(bs.length) m=ilkK[bs[0]];
+        Object.defineProperty(o,'_kayit',{value:m||null,enumerable:false,writable:true,configurable:true});
+      } else for(const v of o.vlist){ const b=B0+v; const e=vsat[b+uk]||vsat[b]; if(e){ m=e; break; } }
+      if(!m) m=sat[o.id]||{};
+    }
     o.grup=m.grup||null; o.onay=!!m.onay; o.depar=m.depar||''; o.deparMan=!!m.deparMan; o.not=m.not!=null?m.not:'';
     o.tipOvr=m.tipOvr||''; o.trf=(o.tip==='TUR'&&o.tipOvr==='TRF');
     o.nereden0=o.nereden; o.nereye0=o.nereye;
@@ -15495,7 +15581,9 @@ function _trGenRowsHesap(){
       &&!_iptalV.has(g.pkgId+'|'+g.kalkis+'|'+String(x.resno||'').trim()));
     if(!real.length) return;
     const realG=real.filter(y=>{ const z=_zGeri[g.pkgId+'|'+g.kalkis+'|'+String(y.resno||'').trim()]; return !(z&&!String(y.g_u1||'').trim()&&(_pdate(y.g_tarih||'')||g.kalkis)===z.gun); }); // v829: zincir günü geliş yok
-    _trGroup(realG,'g',y=>_trOtelSec(_trRezvKartlar(g.pkgId,g.kalkis,y.resno,y),'ilk')||hotel).forEach(grp=>{ const y=grp.y;
+    // G-012b: sefer GERÇEKTEN bölünmüşse (_tdBolumSayisi > 1) uçuş satırları (geliş / ara / dönüş) bölüm başına ayrı üretilir
+    let bolKey=null; try{ if(_tdBolumSayisi({uyeler:[{pkgId:g.pkgId,kalkis:g.kalkis}]})>1){ const bm=new Map(); bolKey=y=>{ let b=bm.get(y); if(b===undefined){ b=_trKisiBol(g.pkgId,g.kalkis,y); bm.set(y,b); } return b; }; } }catch(e){ bolKey=null; }
+    _trGroup(realG,'g',y=>_trOtelSec(_trRezvKartlar(g.pkgId,g.kalkis,y.resno,y),'ilk')||hotel,bolKey).forEach(grp=>{ const y=grp.y;
       // GELİŞ uçuş kanıtı yoksa (uçuş no/rota/saat/tarih/PNR/havayolu hiçbiri girilmemiş) transfer üretme — hayalet geliş engeli
       if(!((y.g_u1||'').trim()||(y.g_v1||'').trim()||(y.g_vs1||'').trim()||(y.g_vs2||'').trim()||(y.g_tarih||'').toString().trim()||(y.g_pnr||'').trim()||(y.g_hy||'').trim())) return;
       const landAp=(y.g_v2||y.g_v1||'').toUpperCase(); const landTime=y.g_vs2||y.g_vs1||''; const cross=_dk(y.g_vs2||y.g_vs1)!==null&&_dk(y.g_ks1)!==null&&_dk(y.g_vs2||y.g_vs1)<_dk(y.g_ks1); const tarihIso=_pdate(y.g_tarih)||g.kalkis; const tarih=cross?_trGunEkle(tarihIso,1):tarihIso;
@@ -15505,15 +15593,15 @@ function _trGenRowsHesap(){
       const rotaG=[_gSonK,landAp].filter(Boolean).join('→');
       const aktG=_gAkt?('ilk bacak '+String(y.g_k1||'?').toUpperCase()+'→'+String(y.g_v1||'?').toUpperCase()+(y.g_u1?' · '+y.g_u1:'')):'';
       const ucusG=(_gAkt&&(y.g_u2||'').trim())||y.g_u1||''; // v742: aktarmalıda Antalya'ya inen bacağın uçuş no'su
-      out.push(merge({id:g.pkgId+'|'+g.kalkis+'|G|'+grp.key,tip:'G',tarih,op,urun,grupKod:grp.pnr,nereden:landAp+(ucusG?' · '+ucusG:''),nereye:otelG,bolge,ucus:ucusG,rota:rotaG,akt:aktG,saat:landTime,pax:grp.n,yet:grp.n,coc:0,beb:0},grp.vlist)); });
-    _trGroup(real.filter(_araVar),'a').forEach(grp=>{ const y=grp.y;
+      out.push(merge({id:g.pkgId+'|'+g.kalkis+'|G|'+grp.key,tip:'G',tarih,op,urun,grupKod:grp.pnr,nereden:landAp+(ucusG?' · '+ucusG:''),nereye:otelG,bolge,ucus:ucusG,rota:rotaG,akt:aktG,saat:landTime,pax:grp.n,yet:grp.n,coc:0,beb:0},grp.vlist,grp)); });
+    _trGroup(real.filter(_araVar),'a',null,bolKey).forEach(grp=>{ const y=grp.y;
       const aT=_pdate(y.a_tarih)||g.kalkis;
       const ksA=_trRezvKartlar(g.pkgId,g.kalkis,y.resno,y);
       const otelOnce=_trOtelSec(ksA,'tarih',_isoAdd(aT,-1))||_trOtelSec(ksA,'ilk')||hotel;
       const otelSonra=_trOtelSec(ksA,'baslayan',aT)||_trOtelSec(ksA,'tarih',aT)||hotel;
       const rotaA=[(y.a_k1||'').toUpperCase(),(y.a_v1||'').toUpperCase()].filter(Boolean).join('→');
-      out.push(merge({id:g.pkgId+'|'+g.kalkis+'|ARAD|'+grp.key,tip:'ARAD',tarih:aT,op,urun,grupKod:grp.pnr,nereden:otelOnce,nereye:(y.a_k1||'')+(y.a_u1?' · '+y.a_u1+' '+(y.a_ks1||''):''),bolge,ucus:y.a_u1||'',rota:rotaA,saat:y.a_ks1||'',pax:grp.n,yet:grp.n,coc:0,beb:0},grp.vlist));
-      out.push(merge({id:g.pkgId+'|'+g.kalkis+'|ARAG|'+grp.key,tip:'ARAG',tarih:aT,op,urun,grupKod:grp.pnr,nereden:(y.a_v1||'')+(y.a_u1?' · '+y.a_u1+' iniş '+(y.a_vs1||''):''),nereye:otelSonra,bolge,ucus:y.a_u1||'',rota:rotaA,saat:y.a_vs1||'',pax:grp.n,yet:grp.n,coc:0,beb:0},grp.vlist)); });
+      out.push(merge({id:g.pkgId+'|'+g.kalkis+'|ARAD|'+grp.key,tip:'ARAD',tarih:aT,op,urun,grupKod:grp.pnr,nereden:otelOnce,nereye:(y.a_k1||'')+(y.a_u1?' · '+y.a_u1+' '+(y.a_ks1||''):''),bolge,ucus:y.a_u1||'',rota:rotaA,saat:y.a_ks1||'',pax:grp.n,yet:grp.n,coc:0,beb:0},grp.vlist,grp));
+      out.push(merge({id:g.pkgId+'|'+g.kalkis+'|ARAG|'+grp.key,tip:'ARAG',tarih:aT,op,urun,grupKod:grp.pnr,nereden:(y.a_v1||'')+(y.a_u1?' · '+y.a_u1+' iniş '+(y.a_vs1||''):''),nereye:otelSonra,bolge,ucus:y.a_u1||'',rota:rotaA,saat:y.a_vs1||'',pax:grp.n,yet:grp.n,coc:0,beb:0},grp.vlist,grp)); });
     // v824: turdan erken ayrılanlar ana dönüş grubundan çıkar; kendi tarihinde ayrı DÖNÜŞ satırı (uçuş bilgisi uçak listesi güncellenince gelir)
     const erkenM={}; const realD=real.filter(y=>{ const z=_zIleri[g.pkgId+'|'+g.kalkis+'|'+String(y.resno||'').trim()]; if(z&&!String(y.d_u1||'').trim()&&(_pdate(y.d_tarih||'')||'')===z.gun) return false; // v829: zincir günü dönüş yok
       const e=_trErkenAyrilma(g.pkgId,g.kalkis,y); if(!e) return true; const k=String(y.resno||'').trim()+'|'+e.bitis; (erkenM[k]=erkenM[k]||{v:String(y.resno||'').trim(),bitis:e.bitis,otel:e.otel,n:0,y}).n++; return false; });
@@ -15526,7 +15614,7 @@ function _trGenRowsHesap(){
       Object.values(zM).forEach(z=>{ const vl=[...z.vset]; out.push(merge({id:g.pkgId+'|'+g.kalkis+'|UZT|zincir:'+_norm(z.urunB).replace(/[^a-z0-9]+/g,'')+':'+_norm(z.otelB).replace(/[^a-z0-9]+/g,'').slice(0,16),tip:'UZT',tarih:z.gun,op,urun,grupKod:'—',nereden:z.otelA,nereye:z.otelB,bolge,ucus:'',rota:'',akt:'ürün geçişi '+urun+' → '+z.urunB,saat:'',pax:z.n,yet:z.n,coc:0,beb:0,zincir:true},vl)); });
     }catch(e){}
     Object.values(erkenM).forEach(e=>{ const y=e.y; out.push(merge({id:g.pkgId+'|'+g.kalkis+'|D|erken:'+e.v+':'+e.bitis,tip:'D',tarih:e.bitis,op,urun,grupKod:(y.d_pnr||'').trim()||'—',nereden:e.otel||hotel,nereye:'AYT ?',bolge,ucus:'',rota:'',akt:'ERKEN DÖNÜŞ — uçuş bilgisi yok, uçak listesini güncelle',saat:'',pax:e.n,yet:e.n,coc:0,beb:0,erken:true},[e.v])); });
-    _trGroup(realD,'d',y=>_trOtelSec(_trRezvKartlar(g.pkgId,g.kalkis,y.resno,y),'son')||hotel).forEach(grp=>{ const y=grp.y;
+    _trGroup(realD,'d',y=>_trOtelSec(_trRezvKartlar(g.pkgId,g.kalkis,y.resno,y),'son')||hotel,bolKey).forEach(grp=>{ const y=grp.y;
       if(!((y.d_u1||'').trim()||(y.d_k1||'').trim()||(y.d_ks1||'').trim()||(y.d_tarih||'').toString().trim()||(y.d_pnr||'').trim()||(y.d_hy||'').trim())) return;
       const depAp=(y.d_k1||'').toUpperCase();
       const otelD=_trOtelSec(_trRezvKartlar(g.pkgId,g.kalkis,y.resno,y),'son')||hotel;
@@ -15535,17 +15623,20 @@ function _trGenRowsHesap(){
       const rotaD=[depAp,_dIlkV].filter(Boolean).join('→');
       const aktD=_dAkt?('devamı '+String(y.d_k2||y.d_v1||'?').toUpperCase()+'→'+String(y.d_v2||'?').toUpperCase()):'';
       const dTarih=_pdate(y.d_tarih)||_donusTarihi(g.kalkis,pkg)||'';
-      out.push(merge({id:g.pkgId+'|'+g.kalkis+'|D|'+grp.key,tip:'D',tarih:dTarih,op,urun,grupKod:grp.pnr,nereden:otelD,nereye:depAp+(y.d_u1?' · '+y.d_u1:''),bolge,ucus:y.d_u1||'',rota:rotaD,akt:aktD,saat:y.d_ks1||'',pax:grp.n,yet:grp.n,coc:0,beb:0},grp.vlist));
+      out.push(merge({id:g.pkgId+'|'+g.kalkis+'|D|'+grp.key,tip:'D',tarih:dTarih,op,urun,grupKod:grp.pnr,nereden:otelD,nereye:depAp+(y.d_u1?' · '+y.d_u1:''),bolge,ucus:y.d_u1||'',rota:rotaD,akt:aktD,saat:y.d_ks1||'',pax:grp.n,yet:grp.n,coc:0,beb:0},grp.vlist,grp));
       // UZATMA: bu dönüş grubu ana dönüşten SONRAKİ tarihteyse tur bitiş günü otel→uzatma oteli transferi
+      // (G-012b: uzatma satırı bölüme göre AYRILMAZ — bölünmeden önceki grup (ust) için bir kez üretilir)
       try{
+        if(grp.ust&&!grp.ilk) throw 'bolum-alt-grubu';
+        const ug=grp.ust||grp;
         const anaD=_donusTarihi(g.kalkis,pkg);
         if(anaD&&dTarih&&dTarih>anaD){
-          const ksU=_trRezvKartlar(g.pkgId,g.kalkis,y.resno,y);
+          const ksU=_trRezvKartlar(g.pkgId,g.kalkis,ug.y.resno,ug.y);
           const otelSon=_trOtelSec(ksU,'tarih',_isoAdd(anaD,-1))||_trOtelSec(ksU,'son')||hotel;
           const otelUz=_trOtelSec(ksU,'baslayan',anaD)||_trOtelSec(ksU,'tarih',anaD)||'Uzatma oteli ?';
           // v821: uzatma AYNI otelde devam ediyorsa otel→otel transferi yok
           if(_trAyniOtel(otelSon,otelUz)) throw 'ayni-otel';
-          out.push(merge({id:g.pkgId+'|'+g.kalkis+'|UZT|'+grp.key,tip:'UZT',tarih:anaD,op,urun,grupKod:grp.pnr,nereden:otelSon,nereye:otelUz,bolge,ucus:'',rota:'',akt:'dönüş '+_fmtDateTR(dTarih)+(y.d_u1?' · '+y.d_u1:''),saat:'',pax:grp.n,yet:grp.n,coc:0,beb:0},grp.vlist));
+          out.push(merge({id:g.pkgId+'|'+g.kalkis+'|UZT|'+ug.key,tip:'UZT',tarih:anaD,op,urun,grupKod:ug.pnr,nereden:otelSon,nereye:otelUz,bolge,ucus:'',rota:'',akt:'dönüş '+_fmtDateTR(dTarih)+(ug.y.d_u1?' · '+ug.y.d_u1:''),saat:'',pax:ug.n,yet:ug.n,coc:0,beb:0},ug.vlist));
         }
       }catch(e){}
       });
@@ -15663,6 +15754,7 @@ function _trVoucherBolumMap(pkgId,kalkis){
 }
 function _trSatirBolum(r){
   try{
+    if(r&&r.bolum) return String(r.bolum); // G-012b: bölünmüş seferin uçuş satırı tek bölümün kartıdır
     if(!r.vlist||!r.vlist.length) return '01';
     const m=_trVoucherBolumMap(r.pkgId,r.kalkis);
     const bols=new Set(r.vlist.map(v=>m[String(v).trim()]).filter(Boolean));
@@ -15670,6 +15762,39 @@ function _trSatirBolum(r){
   }catch(e){}
   return '01';
 }
+// ═══ G-012 (v876): BÖLÜM DAĞILIMI — yalnız GÖSTERİM. Satır kimliği, sat/vsat ve atamalar DEĞİŞMEZ; _trSatirBolum aynen durur. ═══
+// Hesap satır üretimiyle (_trRowsMemo) aynı ömürde saklanır: satırlar yeniden üretilince sıfırlanır.
+const _trBolM={rows:null,sefer:{},satir:new WeakMap()};
+function _trBolMemo(){ const R=window._trRowsMemo||null; if(!R||_trBolM.rows!==R){ _trBolM.rows=R; _trBolM.sefer={}; _trBolM.satir=new WeakMap(); } return _trBolM; }
+// Satırın bölümleri: [{bolum:'01',pax:23,rehber:'…'},{bolum:'02',pax:20,rehber:'…'}] — satırın YOLCULARI kişi bazında sayılır
+// (_trYolcular + _tdKisiBolumu), rehber bölümün rehberi (_opsRehGet). Sefer bölünmemişse (_tdBolumSayisi ≤ 1) boş dizi.
+function _trSatirBolumler(r){
+  try{
+    if(!r||!r.pkgId||!r.kalkis) return [];
+    if(r.bolum) return [{bolum:String(r.bolum),pax:+r.pax||0,rehber:((_opsRehGet(r.pkgId,r.kalkis,String(r.bolum))||{}).rehberAd||'').trim()}]; // G-012b: bölüm kartı
+    const C=_trBolMemo(); if(C.satir.has(r)) return C.satir.get(r);
+    const sk=r.pkgId+'|'+r.kalkis;
+    if(C.sefer[sk]==null) C.sefer[sk]=_tdBolumSayisi({uyeler:[{pkgId:r.pkgId,kalkis:r.kalkis}]});
+    let out=[];
+    if(C.sefer[sk]>1){
+      const say={};
+      _trYolcular(r).forEach(y=>{ const b=_trKisiBol(r.pkgId,r.kalkis,{resno:y.voucher,soyad:y.soyad,ad:y.ad}); say[b]=(say[b]||0)+1; });
+      out=Object.keys(say).sort().map(b=>({bolum:b,pax:say[b],rehber:((_opsRehGet(r.pkgId,r.kalkis,b)||{}).rehberAd||'').trim()}));
+    }
+    C.satir.set(r,out); return out;
+  }catch(e){ return []; }
+}
+// Birden çok satırın (birleşik kart / taşımacı bloğu) toplam dağılımı. Farklı seferler karışıksa etikete ürün kodu eklenir (TST7 G01).
+function _trBolumlerTopla(rows){
+  const L=[], M={}, sef=new Set();
+  try{ (Array.isArray(rows)?rows:[rows]).forEach(r=>{ const B=_trSatirBolumler(r); if(!B.length) return; const sk=r.pkgId+'|'+r.kalkis; sef.add(sk);
+    B.forEach(b=>{ const k=sk+'|'+b.bolum; if(!M[k]){ M[k]={bolum:b.bolum,pax:0,rehber:b.rehber,sefer:sk,urun:r.urun||''}; L.push(M[k]); } M[k].pax+=b.pax; }); }); }catch(e){}
+  L.sort((a,b)=>String(a.sefer).localeCompare(String(b.sefer))||String(a.bolum).localeCompare(String(b.bolum)));
+  return L.map(x=>({bolum:x.bolum,pax:x.pax,rehber:x.rehber,sefer:x.sefer,etiket:((sef.size>1&&x.urun)?x.urun+' ':'')+'G'+x.bolum}));
+}
+function _trBolumDagilimTx(rows){ return _trBolumlerTopla(rows).map(b=>b.etiket+' '+b.pax).join(' · '); } // "G01 23 · G02 20"
+// Karışık satırda (birden çok bölüm) rehber metni: "G01 Ad · G02 Ad". Tek bölümlü/bölünmemiş satırda ''.
+function _trBolumRehTx(r){ const B=_trSatirBolumler(r); return (B.length>1&&B.some(b=>b.rehber))?B.map(b=>'G'+b.bolum+' '+(b.rehber||'—')).join(' · '):''; }
 function _trRehInfo(r){
   const gr=_trGrupOf(r);
   if((gr.rehber||'').trim()){ let uyar=''; try{ const bl=_trSatirBolum(r); if(bl!=='01'){ const sr=_opsRehGet(r.pkgId,r.kalkis,bl); if(sr&&(sr.rehberAd||'').trim()&&_norm(sr.rehberAd)!==_norm(gr.rehber)) uyar=sr.rehberAd.trim(); } }catch(e){} return {ad:gr.rehber.trim(),tel:_rehTelBul(gr.rehber),kaynak:'görev',bolumFark:uyar}; }
@@ -15677,7 +15802,9 @@ function _trRehInfo(r){
     const bl=_trSatirBolum(r);
     let sr=_opsRehGet(r.pkgId,r.kalkis,bl);
     if(!((sr.rehberAd||'').trim())&&bl!=='01') sr=_opsRehGet(r.pkgId,r.kalkis,'01');
-    if((sr.rehberAd||'').trim()) return {ad:sr.rehberAd.trim(),tel:_rehTelBul(sr.rehberAd),kaynak:bl!=='01'?('grup G'+bl):'grup'};
+    const bt=_trBolumRehTx(r); // G-012: karışık satırda her bölümün rehberi (göreve elle rehber atanmışsa yukarıda o döndü)
+    if((sr.rehberAd||'').trim()){ const o={ad:sr.rehberAd.trim(),tel:_rehTelBul(sr.rehberAd),kaynak:bl!=='01'?('grup G'+bl):'grup'}; if(bt) o.bolumTx=bt; return o; }
+    if(bt) return {ad:'',tel:'',kaynak:'grup',bolumTx:bt};
   }catch(e){}
   return {ad:'',tel:'',kaynak:''};
 }
@@ -15706,7 +15833,8 @@ function _trYolcular(r){
     const anaKey=hedefKey.split('|')[0];
     if(r.tip==='UZT'&&/^zincir:/.test(hedefKey)){ secilen=rows.filter(y=>(r.vlist||[]).some(v=>_vEsit(String(y.resno||'').trim(),v))); } // v829
     else if(r.tip==='D'&&/^erken:/.test(hedefKey)){ const [,ev,eb]=hedefKey.split(':'); secilen=rows.filter(y=>_vEsit(String(y.resno||'').trim(),ev)&&(( _trErkenAyrilma(r.pkgId,r.kalkis,y)||{}).bitis===eb)); } // v824
-    else secilen=rows.filter(y=>_trGrupKey(y,p)===anaKey&&(!r.vlist||!r.vlist.length||r.vlist.some(v=>_vEsit(String(y.resno||'').trim(),v)))&&!(r.tip==='D'&&_trErkenAyrilma(r.pkgId,r.kalkis,y)));
+    else secilen=rows.filter(y=>_trGrupKey(y,p)===anaKey&&(!r.vlist||!r.vlist.length||r.vlist.some(v=>_vEsit(String(y.resno||'').trim(),v)))&&!(r.tip==='D'&&_trErkenAyrilma(r.pkgId,r.kalkis,y))
+      &&(!r.bolum||_trKisiBol(r.pkgId,r.kalkis,y)===String(r.bolum))); // G-012b: bölüm kartında yalnız o bölümün kişileri (karışık voucher dahil)
   }
   // uyruk: rezervasyon müşterisinden (voucher + isim token eşleşmesi)
   const rezvler=(getRezv()||[]).filter(x=>x.tip==='urun'&&x.pkgId===r.pkgId&&x.kalkis===r.kalkis);
@@ -15733,6 +15861,7 @@ window.dioOps.gun=function(tarih){
         pax:+r.pax||0,kod:r.urun||'',op:r.op||'',grup:r.grup||'',
         firma:g.firma||'',arac:[g.arac,g.arac2].filter(Boolean).join(' + '),plaka:g.plaka||'',sofor:g.soforAd||g.sofor||'',soforTel:g.soforTel||g.stel||'',
         rehber:reh||g.rehber||'',onay:!!r.onay,
+        bolumler:_trSatirBolumler(r).map(b=>({bolum:b.bolum,pax:b.pax,rehber:b.rehber})), // G-012: bölünmüş seferde bölüm dağılımı (bölünmemişte [])
         tahsis:r.tahsis?{firma:r.tahsis.firma||'',arac:r.tahsis.arac||'',plaka:r.tahsis.plaka||''}:null};
     }).sort((a,b)=>String(a.saat).localeCompare(String(b.saat)));
     const tahsisler=[];
@@ -17080,7 +17209,7 @@ function renderTrYeni(){
       <div class="time"><span class="k">${TAD[r.tip]||esc(r.tip)}${r.trf?' · TRF':''}</span><span class="t" title="Depar (alınış) saati">${esc(dep.saat||r.saat||'—')}${dep.onceki?' <span title="önceki gün" style="font-size:.7rem">⤴</span>':''}</span><span class="dep"><span class="depl">${(r.tip==='G'||r.tip==='ARAG')?'İniş':((r.tip==='D'||r.tip==='ARAD')?'Uçuş':'Saat')}</span><b>${r.ucus?esc(r.ucus)+' ':''}${esc(r.saat||'—')}</b></span></div>
       <div class="route" onclick="_trDetayAc('${esc(r.id)}')" title="Detay"><div class="l">${pt(r.nereden)}<button class="pin${r.ovrNereden?' man':''}" title="${r.ovrNereden?'Alınış yeri elle girildi — düzelt / otomatiğe dön':'Alınış yerini düzelt — yalnız bu transfer'}" onclick="event.stopPropagation();_trYerAc('${esc(r.id)}','nereden')">📍</button><span class="arr">→</span>${pt(r.nereye)}<button class="pin${r.ovrNereye?' man':''}" title="${r.ovrNereye?'Bırakış yeri elle girildi — düzelt / otomatiğe dön':'Bırakış yerini düzelt — yalnız bu transfer'}" onclick="event.stopPropagation();_trYerAc('${esc(r.id)}','nereye')">📍</button></div>
         <div class="meta">${aralik?`<span class="tag">${_fmtDateTR(r.tarih).slice(0,5)}</span>`:''}${r.ucus?`<span class="tag fl">${esc(r.ucus)}</span>`:''}${hat==='IC'?'<span class="tag hic">İÇ HAT</span>':hat==='DIS'?'<span class="tag hdis">DIŞ HAT</span>':''}${r.rota&&r.rota.includes('→')?`<span>${esc(r.rota)}</span>`:''}${r.bolge?`<span>· ${esc(r.bolge)}</span>`:''}${r.grupKod?`<span>· PNR ${esc(r.grupKod)}</span>`:''}${r.akt?`<span>· aktarmalı</span>`:''}</div>${_trNotSatirH(r)}</div>
-      <div class="who"><span class="op">${esc(r.op||'—')} · <span class="tag urun">${esc(r.urun||'')}</span></span><span class="reh">${reh&&reh.ad?('Rehber: '+esc(reh.ad)+(reh.kaynak==='görev'?'':' <small>(grup)</small>')+(reh.bolumFark?' <em>⚠ bölüm: '+esc(reh.bolumFark)+'</em>':'')):'<em>Rehber yok</em>'}</span></div>
+      <div class="who"><span class="op">${esc(r.op||'—')} · <span class="tag urun">${esc(r.urun||'')}</span></span><span class="reh"${reh&&reh.bolumTx?` title="${esc(reh.bolumTx)}"`:''}>${reh&&(reh.bolumTx||reh.ad)?('Rehber: '+esc(reh.bolumTx||reh.ad)+(reh.kaynak==='görev'?'':' <small>(grup)</small>')+(reh.bolumFark?' <em>⚠ bölüm: '+esc(reh.bolumFark)+'</em>':'')):'<em>Rehber yok</em>'}</span>${(function(){ const z=_trBolRozetH([r]); return z?'<span>'+z+'</span>':''; })()}</div>
       <div class="pax"><span class="n">${r.pax||0}</span><span class="l">pax</span></div>
       <div class="state">${durum}</div>
     </div>`; };
@@ -17090,15 +17219,15 @@ function renderTrYeni(){
     const hepsi=U.every(x=>_trSel.has(x.r.id)); const paxT=U.reduce((t,x)=>t+(+x.r.pax||0),0);
     const u1=f=>[...new Set(U.map(x=>String(f(x.r)||'').trim()).filter(Boolean))];
     const hatT=rt=>{ const h=_trHatTipi(rt||''); return h==='IC'?'<span class="tag hic">İÇ HAT</span>':h==='DIS'?'<span class="tag hdis">DIŞ HAT</span>':''; };
-    const ucl=U.map(x=>`<div><span class="tag fl">${esc(x.r.ucus||'—')}</span><b>${esc(x.r.saat||'')}</b>${x.r.rota&&x.r.rota.includes('→')?`<span>${esc(x.r.rota)}</span>${hatT(x.r.rota)}`:''}<span style="color:var(--muted)">· ${esc((x.r.nereden||'').split(' · ')[0])} · ${x.r.pax||0} pax</span><span onclick="event.stopPropagation()" style="display:inline-flex;gap:4px;align-items:center;margin-left:4px">${_trDepInH(x.r,x.dh)}</span>${(x.r.not||'').trim()?`<span class="sjnot" style="background:#fffbeb;border:1px solid #f59e0b">📝 ${esc(x.r.not)}</span>`:''}${_trRezvNot(x.r).map(t=>`<span class="sjnot">✈ ${esc(t)}</span>`).join('')}</div>`).join('')+`<div class="notrow" onclick="event.stopPropagation()"><input class="notin${(r0.not||'').trim()?' dolu':''}" value="${esc(r0.not||'')}" placeholder="📝 transfer notu (tüm uçuşlara)…" onchange="_trNotToplu2('${enc}',this.value)" onkeydown="if(event.key==='Enter')this.blur()"></div>`;
-    const rehler=[...new Set(U.map(x=>{ try{ return (_trRehInfo(x.r).ad||'').trim(); }catch(e){ return ''; } }).filter(Boolean))];
+    const ucl=U.map(x=>`<div><span class="tag fl">${esc(x.r.ucus||'—')}</span><b>${esc(x.r.saat||'')}</b>${x.r.rota&&x.r.rota.includes('→')?`<span>${esc(x.r.rota)}</span>${hatT(x.r.rota)}`:''}<span style="color:var(--muted)">· ${esc((x.r.nereden||'').split(' · ')[0])} · ${x.r.bolum?'G'+esc(x.r.bolum)+' · ':''}${x.r.pax||0} pax</span><span onclick="event.stopPropagation()" style="display:inline-flex;gap:4px;align-items:center;margin-left:4px">${_trDepInH(x.r,x.dh)}</span>${(x.r.not||'').trim()?`<span class="sjnot" style="background:#fffbeb;border:1px solid #f59e0b">📝 ${esc(x.r.not)}</span>`:''}${_trRezvNot(x.r).map(t=>`<span class="sjnot">✈ ${esc(t)}</span>`).join('')}</div>`).join('')+`<div class="notrow" onclick="event.stopPropagation()"><input class="notin${(r0.not||'').trim()?' dolu':''}" value="${esc(r0.not||'')}" placeholder="📝 transfer notu (tüm uçuşlara)…" onchange="_trNotToplu2('${enc}',this.value)" onkeydown="if(event.key==='Enter')this.blur()"></div>`;
+    const rehler=[...new Set(U.map(x=>{ try{ const ri=_trRehInfo(x.r); return (ri.bolumTx||ri.ad||'').trim(); }catch(e){ return ''; } }).filter(Boolean))];
     const nereden=u1(r=>r.nereden), nereye=u1(r=>r.nereye);
     const pt=txt=>{ const p=String(txt||'—').split(' · '); return `<span class="pt" title="${esc(txt||'')}">${esc(p[0])}${p[1]?` <small>· ${esc(p.slice(1).join(' · '))}</small>`:''}</span>`; };
     return `<div class="row ${esc(r0.tip)} ${hepsi?'sel':''} ${r0.onay?'onay':''}">
       <input class="cb" type="checkbox" ${hepsi?'checked':''} onchange="_trSecCoklu('${enc}',this.checked)" aria-label="seç">
       <div class="time"><span class="k">${TAD[r0.tip]||esc(r0.tip)} <span class="tag link">🔗 ${U.length}</span></span><span class="t" title="Depar (en erken alınış)">${esc((()=>{ const L=U.map(x=>x.dh.saat).filter(Boolean).sort((a,b)=>_dk(a)-_dk(b)); return L[0]||r0.saat||'—'; })())}</span><span class="dep"><span class="depl">${(r0.tip==='G'||r0.tip==='ARAG')?'İniş':'Uçuş'}</span>${[...new Set(U.map(x=>(x.r.ucus||'')+' '+(x.r.saat||'')).filter(x=>x.trim()))].map(x=>'<b>'+esc(x)+'</b>').join('<br>')}</span></div>
       <div class="route" onclick="_trDetayCoklu('${enc}')" title="Detay: tüm uçuşlar ve yolcular"><div class="l">${nereden.length===1?pt(nereden[0]):`<span class="pt">${esc(nereden.map(n=>n.split(' · ')[0]).join(' / '))}</span>`}<button class="pin${U.some(x=>x.r.ovrNereden)?' man':''}" title="Alınış yerini düzelt — bu karttaki tüm transferler" onclick="event.stopPropagation();_trYerAc('${enc}','nereden',true)">📍</button><span class="arr">→</span>${nereye.length===1?pt(nereye[0]):`<span class="pt">${esc(nereye.map(n=>n.split(' · ')[0]).join(' / '))}</span>`}<button class="pin${U.some(x=>x.r.ovrNereye)?' man':''}" title="Bırakış yerini düzelt — bu karttaki tüm transferler" onclick="event.stopPropagation();_trYerAc('${enc}','nereye',true)">📍</button></div><div class="ucl">${ucl}</div></div>
-      <div class="who"><span class="op">${u1(r=>r.op).map(esc).join(' + ')||'—'} · ${u1(r=>r.urun).map(u=>`<span class="tag urun">${esc(u)}</span>`).join(' ')}</span><span class="reh">${rehler.length?'Rehber: '+rehler.map(esc).join(' + '):'<em>Rehber yok</em>'}</span></div>
+      <div class="who"><span class="op">${u1(r=>r.op).map(esc).join(' + ')||'—'} · ${u1(r=>r.urun).map(u=>`<span class="tag urun">${esc(u)}</span>`).join(' ')}</span><span class="reh"${_trBolumDagilimTx(U.map(x=>x.r))?` title="${esc(rehler.join(' + '))}"`:''}>${rehler.length?'Rehber: '+rehler.map(esc).join(' + '):'<em>Rehber yok</em>'}</span>${(function(){ const z=_trBolRozetH(U.map(x=>x.r)); return z?'<span>'+z+'</span>':''; })()}</div>
       <div class="pax"><span class="n">${paxT}</span><span class="l">pax</span></div>
       <div class="state"><div class="okl"><span class="kod">${esc(_trKodOf(r0.grup))}</span>${gr.firma?`<span class="f">${esc(gr.firma)}</span>`:''}${gr.arac||gr.arac2?`<span>${esc([gr.arac,gr.arac2].filter(Boolean).join(' + '))}</span>`:''}${gr.plaka?`<span class="plk">${esc(gr.plaka)}</span>`:''}</div><div class="oks">${[gr.soforAd||gr.sofor?'Şoför '+(gr.soforAd||gr.sofor):'',gr.soforTel||gr.stel||'',U.length+' uçuş tek araç',!gr.plaka?'plaka girilmedi':''].filter(Boolean).map(esc).join(' · ')}</div>${_trOnayKart(r0.onay,`_trOnayGrup('${esc(r0.grup)}')`,_trOnayTtl(r0))}</div>
     </div>`; };
@@ -17214,14 +17343,14 @@ function _trTasimaciExcel(secIds){
   if(typeof XLSX==='undefined'){ showToast('Excel kütüphanesi yüklenemedi','error'); return; }
   const V=_trTasimaciBloklar(false,secIds); if(!V) return;
   const aoa=[['DIOGENES TRAVEL — TRANSFER LİSTESİ · '+V.firma],[V.donem],[]];
-  const bantlar=[], bolumBant=[], yolcuHdr=[], detaylar=[], deparlar=[], renkli=[];
+  const bantlar=[], bolumBant=[], yolcuHdr=[], detaylar=[], deparlar=[], renkli=[], bolBas=[]; // bolBas: G-012 bölüm başlığı satırları
   Object.keys(V.bolumler).forEach(B=>{
     const L=V.bolumler[B]; if(!L.length) return;
     bolumBant.push(aoa.length);
     aoa.push([B+' TRANSFER LİSTESİ']);
     L.forEach((b,bi)=>{
       const _ri=_trRehInfo(b.ilkR||{});
-      const _rehAd=(b.gr.rehber||_ri.ad||'—');
+      const _rehAd=(b.gr.rehber||_ri.bolumTx||_ri.ad||'—');
       const reh=_rehAd+(_rehAd!=='—'&&_rehTelBul(_rehAd)?' '+_rehTelBul(_rehAd):'')+(b.gr.sofor?' · Şoför: '+b.gr.sofor:'')+(b.gr.stel?' ('+b.gr.stel+')':'');
       const ucusOzet=[...new Set(b.ucuslar.map(u=>(u.ucus+(u.saat?' '+u.saat:'')+(u.rt?'  ('+u.rt+(u.hat?' — '+u.hat:'')+(u.ak?' · aktarmalı, '+u.ak:'')+')':'')).trim()).filter(Boolean))].join('   +   ');
       const aracTxt=[b.gr.arac,b.gr.arac2].filter(Boolean).join(' + ')||'—';
@@ -17232,10 +17361,13 @@ function _trTasimaciExcel(secIds){
       detaylar.push(aoa.length); aoa.push(['Uçuş',ucusOzet||'—']);
       detaylar.push(aoa.length); aoa.push(['Güzergâh',rota]);
       detaylar.push(aoa.length); aoa.push(['Detay',b.pax+' pax   ·   Araç: '+aracTxt+'   ·   Rehber: '+reh]);
+      if(b.bolumler){ detaylar.push(aoa.length); aoa.push(['Bölüm',_trBlokBolumTx(b)]); } // G-012: bölünmüş seferde dağılım (tek satır)
       if(b.notlar&&b.notlar.size){ detaylar.push(aoa.length); aoa.push(['Not',[...b.notlar].join('  ·  ')]); }
       yolcuHdr.push(aoa.length);
       aoa.push(['#','Voucher','Unvan','Soyadı, Adı','Yaş','Alınış Oteli','Alınış','Uçuş','Uçuş Saati','Operatör','Hat / Terminal']);
-      b.yolcular.forEach((y,i)=>{ if(cokOtel) renkli.push({r:aoa.length,rgb:_TR_OTEL_RENK[_trOtelRenkIdx(b,y.otel)]}); aoa.push([i+1,y.voucher,y.unvan,y.soyad+', '+y.ad,y.yas,y.otel||'',y.alinis||'',y.ucus,y.usaat,y.op,y.hat?(y.hat+(y.rt?' ('+y.rt+')':'')):'']); });
+      let _sonBol=null;
+      b.yolcular.forEach((y,i)=>{ if(b.bolumler&&(y.bolumEt||'')!==_sonBol){ _sonBol=y.bolumEt||''; bolBas.push(aoa.length); aoa.push([_trBlokBolumBaslik(b,_sonBol)]); } // G-012: bölüm başlığı
+        if(cokOtel) renkli.push({r:aoa.length,rgb:_TR_OTEL_RENK[_trOtelRenkIdx(b,y.otel)]}); aoa.push([i+1,y.voucher,y.unvan,y.soyad+', '+y.ad,y.yas,y.otel||'',y.alinis||'',y.ucus,y.usaat,y.op,y.hat?(y.hat+(y.rt?' ('+y.rt+')':'')):'']); });
       aoa.push([]);
     });
     const topP=L.reduce((t,b)=>t+b.pax,0);
@@ -17274,8 +17406,9 @@ function _trTasimaciExcel(secIds){
       _xsSet(ws,r2,0,{font:{bold:true,sz:9,color:{rgb:_XSC.gri}},alignment:{horizontal:'right',vertical:'center'}});
       _xsSet(ws,r2,1,{font:{sz:10},alignment:{vertical:'center'}}); });
     yolcuHdr.forEach(r2=>{ _xsSatirStil(ws,r2,nC,{font:{bold:true,sz:8,color:{rgb:_XSC.beyaz}},fill:{fgColor:{rgb:_XSC.navy}},border:_xsB(_XSC.beyaz)});
-      for(let r3=r2+1;r3<aoa.length&&aoa[r3].length&&aoa[r3][0]!=='';r3++){ if(typeof aoa[r3][0]!=='number') break; _xsSatirStil(ws,r3,nC,{font:{sz:9},border:_xsB(),fill:(r3-r2)%2===0?{fgColor:{rgb:_XSC.zebra}}:undefined}); } });
+      for(let r3=r2+1;r3<aoa.length&&aoa[r3].length&&aoa[r3][0]!=='';r3++){ if(bolBas.includes(r3)) continue; if(typeof aoa[r3][0]!=='number') break; _xsSatirStil(ws,r3,nC,{font:{sz:9},border:_xsB(),fill:(r3-r2)%2===0?{fgColor:{rgb:_XSC.zebra}}:undefined}); } });
     aoa.forEach((row,r2)=>{ if(String(row[0]||'').startsWith('TOPLAM')) _xsSatirStil(ws,r2,nC,{font:{bold:true,sz:10},fill:{fgColor:{rgb:_XSC.turuncuSoft}},border:_xsB(_XSC.turuncu)}); });
+    bolBas.forEach(r2=>{ ws['!merges'].push({s:{r:r2,c:0},e:{r:r2,c:nC-1}}); _xsSatirStil(ws,r2,nC,{font:{bold:true,sz:9,color:{rgb:'FF3730A3'}},fill:{fgColor:{rgb:'FFE0E7FF'}},border:_xsB()}); });
     // v792: otel bazlı renk (yalnız çok otelli görevlerde) — Otel + Alınış hücreleri koyu, satır açık ton
     renkli.forEach(x=>{ _xsSatirStil(ws,x.r,nC,{font:{sz:9},border:_xsB(),fill:{fgColor:{rgb:x.rgb}}}); _xsSet(ws,x.r,5,{font:{sz:9,bold:true}}); _xsSet(ws,x.r,6,{font:{sz:10,bold:true,color:{rgb:_XSC.turuncu}},alignment:{horizontal:'center'}}); });
   }catch(e){}
@@ -18955,6 +19088,9 @@ function _opsBolumSor(pkgId,kalkis,bols){
     </div></div>`;
   document.body.appendChild(ov);
 }
+// G-012b: tur dosyası bir bölüme süzülmüşken (rehber portalı / bölüm kartı) yalnız o bölümün transfer kartı eşleşir — rehber öbür bölümün aracını görmesin.
+// Süzgeç yokken ya da satır bölüm kartı değilken (bölünmemiş sefer) davranış aynı.
+function _tdTrfBolUyar(E,r){ try{ if(!r||!r.bolum||!window._tdBolumF) return true; if(_tdBolumSayisi(E)<2) return true; return String(r.bolum)===String(window._tdBolumF); }catch(e){ return true; } }
 function opsTdAc(gid,bolum){ _navPush(); if(bolum!==undefined) window._tdBolumF=String(bolum||''); gid=_ogMaterialize(gid); _tdGid=gid; _tdTab='yolcu'; try{localStorage.setItem('dmc_lastTd',gid);}catch(e){} renderOpsGrup(); }
 function opsTdKapat(){ try{localStorage.removeItem('dmc_lastTd');}catch(e){}
   _tdGid=null;
@@ -19369,7 +19505,7 @@ function renderTurDosyasi(box){
             <label class="otl-f" style="width:80px"><span>Saat</span><input value="${esc(a.saat)}" placeholder="06:00" onchange="tdAracSet(${i},'saat',this.value)"></label>`}
         <label class="otl-f" style="width:118px"><span>Maliyet${a.fiyatPara?' ('+esc(a.fiyatPara)+')':''}</span><input id="tdAf_${i}" inputmode="decimal" value="${esc(a.fiyat!=null?a.fiyat:'')}" placeholder="oto" title="${esc(a.fiyatNot||'Kontrattan otomatik — elle ezebilirsin; boşaltırsan otomatiğe döner')}" style="text-align:right${a.fiyatMan?';border-color:var(--primary)':''}" onchange="tdAracFiyatElle(${i},this.value)"></label>
         ${a.tip==='tahsis'?`<label class="otl-f" style="min-width:140px"><span>Başlangıç Yeri</span><input value="${esc(a.basYer||'')}" placeholder="AYT / otel adı" onchange="tdAracSet(${i},'basYer',this.value)"></label><label class="otl-f" style="min-width:90px"><span>Baş. Saati</span><input type="time" value="${esc(a.basSaat||'')}" onchange="tdAracSet(${i},'basSaat',this.value)"></label><label class="otl-f" style="min-width:150px"><span>Tur / Görev</span><input value="${esc(a.gorev||'')}" list="tdGorevL_${i}" placeholder="Kapadokya turu" onchange="tdAracSet(${i},'gorev',this.value)"><datalist id="tdGorevL_${i}"><option value="Tam gün tur"><option value="Yarım gün tur"><option value="Kapadokya turu"><option value="Şehir turu"><option value="İstanbul çıkışlı batı turu"><option value="Karşılama + tur"><option value="Tur boyunca tahsis"></datalist></label><label class="otl-f" style="flex:1.4;min-width:170px"><span>Program / Güzergâh <a href="javascript:void(0)" onclick="tdAracRota(${i})" style="font-weight:700;color:var(--primary);text-decoration:none">⟳ turdan getir</a></span><input value="${esc(a.program||'')}" placeholder="Antalya → Kapadokya → …" onchange="tdAracSet(${i},'program',this.value)"></label>`:''}
-        <label class="otl-f" style="flex:1;min-width:120px"><span>Not</span><input value="${esc(a.not)}" onchange="tdAracSet(${i},'not',this.value)"></label>
+        <label class="otl-f" style="flex:1;min-width:120px"${a.tip==='tahsis'?' title="Yalnız ekranda görünür; taşımacıya giden belgeye girmez"':''}><span>${a.tip==='tahsis'?'İç not (belgeye çıkmaz)':'Not'}</span><input value="${esc(a.not)}" onchange="tdAracSet(${i},'not',this.value)"></label>
         <button style="background:none;border:none;color:var(--muted);cursor:pointer;padding-bottom:10px" onclick="tdAracDel(${i})">✕</button>
       </div>`;
     });
@@ -19472,7 +19608,7 @@ function renderTurDosyasi(box){
     const yonBtn=(y,ad)=>{ const R=_TD_YON_RENK[y]; const sec=window._tdUcakYon===y; return `<button class="btn btn-sm" style="${sec?`background:${R.bd};color:#fff;border-color:${R.bd}`:`background:${R.bg};color:${R.tx};border-color:${R.bd}`}" onclick="window._tdUcakYon='${y}';renderOpsGrup()">${ad}</button>`; };
     // ── TRANSFER GÖREVLERİ ÖZETİ: Taşımacı · Kaptan · Numara · Plaka ──
     (function(){
-      let trTum=[]; try{ trTum=_trGenRows().filter(r=>r.tip!=='TUR'&&r.grup&&((E.uyeler||[]).some(u=>u.pkgId===r.pkgId&&u.kalkis===r.kalkis)||(E.sefer&&E.sefer.pkgId===r.pkgId&&E.sefer.kalkis===r.kalkis))); }catch(e){}
+      let trTum=[]; try{ trTum=_trGenRows().filter(r=>r.tip!=='TUR'&&r.grup&&((E.uyeler||[]).some(u=>u.pkgId===r.pkgId&&u.kalkis===r.kalkis)||(E.sefer&&E.sefer.pkgId===r.pkgId&&E.sefer.kalkis===r.kalkis))&&_tdTrfBolUyar(E,r)); }catch(e){}
       const tahsisA=(g.araclar||[]).filter(a=>a.tip==='tahsis');
       if(!trTum.length&&!tahsisA.length) return;
       const m=new Map();
@@ -19536,7 +19672,7 @@ function renderTurDosyasi(box){
       const gr={};
       yl.forEach(l=>{ const k=[l.sira,l.tarih,l.hy,l.ucus,l.rota,l.saat].join('|'); (gr[k]=gr[k]||[]).push(l); });
       // transfer görev eşleşmesi
-      let trRows=[]; try{ trRows=_trGenRows().filter(r=>r.tip!=='TUR'&&(E.uyeler||[]).some(u=>u.pkgId===r.pkgId&&u.kalkis===r.kalkis)); }catch(e){}
+      let trRows=[]; try{ trRows=_trGenRows().filter(r=>r.tip!=='TUR'&&(E.uyeler||[]).some(u=>u.pkgId===r.pkgId&&u.kalkis===r.kalkis)&&_tdTrfBolUyar(E,r)); }catch(e){}
       const _blk=[];
       Object.values(gr).sort((a,b)=>{ const t=x=>_tdUcusSiraKey(x[0]); return t(a)<t(b)?-1:1; }).forEach(grp=>{
         const f=grp[0];
@@ -20304,13 +20440,8 @@ function _trTipTog(id){
 function _trSatKaydet(id,patch){
   const T=getTransfer(); T.sat=T.sat||{}; T.vsat=T.vsat||{};
   const r=_trGenRows().find(x=>x.id===id);
-  if(r&&(r.vlist||[]).length){
-    const uk='|u:'+String(r.ucus||'');
-    r.vlist.forEach(v=>{ const b=r.pkgId+'|'+r.kalkis+'|'+r.vseg+'|'+v;
-      T.vsat[b+uk]=Object.assign({},T.vsat[b]||{},T.vsat[b+uk]||{},patch);
-      delete T.vsat[b]; });
-    delete T.sat[id];
-  } else T.sat[id]=Object.assign({},T.sat[id]||{},patch);
+  if(r&&(r.vlist||[]).length) _trVsatYaz(T,r,patch); // G-012b: bölünmüş seferde '|b:NN' ekli kayıt (ortak yazma yolu)
+  else T.sat[id]=Object.assign({},T.sat[id]||{},patch);
   setTransfer(T);
 }
 let _opsTrDate2=''; // bitiş tarihi — doluysa ARALIK modu (Sejour Transfer Listeleri tarzı)
@@ -20392,6 +20523,8 @@ function _mSheetKur(baslik){
 function _trUygun(x){ return _trCols().every(c=>{ const fv=_trFilt[c[0]]; if(fv==null)return true; const val=String(c[2](x)); return c[3]==='sel'?val===fv:_trLow(val).includes(_trLow(fv)); }); }
 
 // ═══ G-009: cikti/450-cikti-excel dosyasından taşındı ═══
+// G-012: bölünmüş seferde transfer kartı/satırı için dağılım rozeti ("G01 23 · G02 20"); bölünmemişte ''. Yalnız bilgi — kart tek kalır.
+function _trBolRozetH(rows){ const t=_trBolumDagilimTx(rows); return t?`<span class="trbol" title="Bölüm dağılımı — bu kart iki bölümün yolcularını birlikte taşıyor (kart tek, atama tek)" style="display:inline-block;background:#e0e7ff;color:#3730a3;font-size:.6rem;font-weight:800;padding:1px 6px;border-radius:6px;white-space:nowrap;line-height:1.5">${esc(t)}</span>`:''; }
 function _trKlasikRows(){
   const out=[];
   const _d1=_opsTrDate, _d2=_opsTrDate2||_opsTrDate;
@@ -20423,7 +20556,7 @@ function _trKlasikRows(){
       donus:(r.tip==='D'||r.tip==='ARAD'||r.tip==='UZT'), hav:kisalt((r.tip==='D'||r.tip==='ARAD')?r.nereye:r.nereden), bolgeKod:_bolgeKod,
       alinislar:[{otel:kisalt((r.tip==='D'||r.tip==='ARAD'||r.tip==='UZT')?r.nereden:r.nereye),saat:depar}], // v798: otel bazlı alınış
       kaptan:[gr.sofor,gr.stel].filter(Boolean).join(' · '),
-      rehber:ri.ad?(ri.ad+(ri.tel?' · '+ri.tel:'')):''};
+      rehber:ri.bolumTx||(ri.ad?(ri.ad+(ri.tel?' · '+ri.tel:'')):'')};
     const key=(r.grup&&r.tip!=='TUR')?(r.grup+'|'+r.tarih+'|'+tip):('tek'+(seq++));
     const m=birlesim.get(key);
     if(m){ m.pax+=kayit.pax; if(kayit.depar&&(!m.depar||kayit.depar<m.depar)) m.depar=kayit.depar;
@@ -20455,7 +20588,7 @@ function _trKlasikRows(){
           tBas:_fmtDateTR(ab),tBit:_fmtDateTR(abit),tGun:_gunNo+'/'+_gunT,
           yon:([t.gorev,(d===ab?t.basYer:'' )].filter(Boolean).join(' · ')||t.prog||t.tur),
           pax:+t.pax||0,arac:t.arac.split('·')[0].trim(),tip:'Tahsis',
-          kod:grpNo||t.tur,ops:new Set(),notlar:new Set([t.not].filter(Boolean)),hatlar:new Set(),
+          kod:grpNo||t.tur,ops:new Set(),notlar:new Set(),hatlar:new Set(), // G-012: tahsisin iç notu iş listesine girmez
           kaptan:[t.sofor,t.stel].filter(Boolean).join(' · '),
           rehber:t.reh?(t.reh+(_rehTelBul(t.reh)?' · '+_rehTelBul(t.reh):'')):''});
       }
@@ -21892,7 +22025,7 @@ function _trGrupCakismaOnar(){
         const alt=L.filter(r=>r.tarih===t);
         // rehber: satırların bölümüne göre yeniden öner (tek sefer + bölümü belliyse)
         try{ const r0=alt[0]; const bl=_trSatirBolum(r0); const sr=_opsRehGet(r0.pkgId,r0.kalkis,bl); if(sr&&(sr.rehberAd||'').trim()) G[yeni].rehber=sr.rehberAd.trim(); }catch(e){}
-        alt.forEach(r=>{ if((r.vlist||[]).length){ const uk='|u:'+String(r.ucus||''); r.vlist.forEach(v=>{ const b=r.pkgId+'|'+r.kalkis+'|'+r.vseg+'|'+v; const e=Tr.vsat[b+uk]||Tr.vsat[b]; if(e&&e.grup===gid){ e.grup=yeni; e.onay=false; if(!Tr.vsat[b+uk]) Tr.vsat[b+uk]=e; } }); } else if(Tr.sat[r.id]&&Tr.sat[r.id].grup===gid){ Tr.sat[r.id].grup=yeni; Tr.sat[r.id].onay=false; } });
+        alt.forEach(r=>{ if((r.vlist||[]).length){ const uk='|u:'+String(r.ucus||''); r.vlist.forEach(v=>{ const b=r.pkgId+'|'+r.kalkis+'|'+r.vseg+'|'+v; const ok=_trVsatAnahtar(Tr.vsat,r,v); const e=ok?Tr.vsat[ok]:null; /* G-012b: ekli kayıt da tanınır */ if(e&&e.grup===gid){ e.grup=yeni; e.onay=false; if(!Tr.vsat[b+uk]&&ok===b) Tr.vsat[b+uk]=e; } }); } else if(Tr.sat[r.id]&&Tr.sat[r.id].grup===gid){ Tr.sat[r.id].grup=yeni; Tr.sat[r.id].onay=false; } });
         deg++; rapor.push(_fmtDateTR(t)+' '+[...new Set(alt.map(r=>r.urun))].join('/')+' ('+alt.length+' trf)');
       });
       // kalan ilk gün grubunun rehberini de bölüme göre düzelt (satırlar tek bölümse ve grup rehberi 01'in rehberiyse)
@@ -21927,8 +22060,8 @@ function _trSatMigrate(){
     if(ids.length){
       T2.vsat=T2.vsat||{};
       const rowsAll=_trGenRows(); let d2=0;
-      ids.forEach(id=>{ const r=rowsAll.find(x=>x.id===id); if(!r||!(r.vlist||[]).length) return;
-        r.vlist.forEach(v=>{ const k=r.pkgId+'|'+r.kalkis+'|'+r.vseg+'|'+v; if(!T2.vsat[k]) T2.vsat[k]=Object.assign({},sat2[id]); });
+      ids.forEach(id=>{ const RL=rowsAll.filter(x=>(x.id===id||x.kokId===id)&&(x.vlist||[]).length); if(!RL.length) return; // G-012b: bölünen kartın eski kaydı her bölüm kartının voucher'larına (eksiz anahtarla) dağılır
+        RL.forEach(r=>r.vlist.forEach(v=>{ const k=r.pkgId+'|'+r.kalkis+'|'+r.vseg+'|'+v; if(!T2.vsat[k]) T2.vsat[k]=Object.assign({},sat2[id]); }));
         delete sat2[id]; d2++; });
       if(d2){ setTransfer(T2); window._trKod=null; console.log('Atamalar voucher bazına taşındı:',d2); }
     }
@@ -22055,10 +22188,10 @@ function _renderOpsTransferKlasik(){
       h+=`<td>${r0.ovrNereden?'<span style="color:var(--primary)">●</span> ':''}${u1(r=>r.nereden).map(esc).join(' / ')} <button class="rowbtn" style="opacity:.55" onclick="_trYerAc('${_idsEnc}','nereden',1)" title="Alınış yerini düzelt — birleşik görevin tüm işlerine yazılır">📍</button></td><td>${r0.ovrNereye?'<span style="color:var(--primary)">●</span> ':''}${u1(r=>r.nereye).map(esc).join(' / ')} <button class="rowbtn" style="opacity:.55" onclick="_trYerAc('${_idsEnc}','nereye',1)" title="Bırakış yerini düzelt — birleşik görevin tüm işlerine yazılır">📍</button></td>`;
       h+=`<td colspan="2">${ucuslar.map(x=>`<div style="white-space:nowrap;font-size:.72rem">${esc(x.u||'—')} <b>${esc(x.s||'')}</b>${x.rt?` <span style="color:#0369a1;font-size:.62rem;font-weight:700">${esc(x.rt)}</span> ${_trHatRozet(x.rt)}${x.ak?` <span style="color:var(--muted);font-size:.56rem">aktarmalı</span>`:''}`:''}</div>`).join('')||'—'}</td>`;
       h+=`<td><input class="saatin${r0.deparMan?' man':''}" value="${esc(dh0.saat)}" onchange="_trDeparBirlesik('${_idsEnc}',this.value)" title="Depar — tüm birleşik işlere yazılır"></td>`;
-      h+=`<td><b>${paxT}</b></td>`;
+      h+=`<td><b>${paxT}</b>${(function(){ const z=_trBolRozetH(U.map(x=>x.r)); return z?'<div>'+z+'</div>':''; })()}</td>`;
       h+=`<td>${u1(r=>r.bolge).map(esc).join(' / ')||'—'}</td>`;
       h+=`<td><span class="grupb">${_trKodOf(r0.grup)}</span></td>`;
-      h+=`<td>${(function(){ const adlar=[...new Set(U.map(x=>(_trRehInfo(x.r).ad||'').trim()).filter(Boolean))]; return adlar.length?adlar.map(esc).join(' + '):'<span style="color:var(--muted)">—</span>'; })()}</td>`;
+      h+=`<td>${(function(){ const adlar=[...new Set(U.map(x=>{ const ri=_trRehInfo(x.r); return (ri.bolumTx||ri.ad||'').trim(); }).filter(Boolean))]; return adlar.length?adlar.map(esc).join(' + '):'<span style="color:var(--muted)">—</span>'; })()}</td>`;
       h+=`<td>${[gr.arac,gr.arac2].filter(Boolean).map(esc).join(' + ')||'<span style="color:var(--muted)">—</span>'}${gr.plaka?`<div style="font-size:.64rem;font-weight:700">${esc(gr.plaka)}</div>`:''}${gr.soforAd||gr.soforTel?`<div style="font-size:.62rem;color:var(--muted)">${esc(gr.soforAd||'')} ${esc(gr.soforTel||'')}</div>`:''} <button class="rowbtn" onclick="trGorevBilgiAc('${r0.grup}')" title="Araç bilgisi: plaka + şoför">🚌</button></td>`;
       h+=`<td>${gr.firma?esc(gr.firma):'<span style="color:var(--muted)">—</span>'}</td>`;
       h+=`<td><input class="notin" value="${esc(r0.not||'')}" onchange="_trNotElle('${r0.id}',this.value)" placeholder="—"></td>`;
@@ -22067,7 +22200,7 @@ function _renderOpsTransferKlasik(){
       h+='</tr>';
       (function(){
         const durumTx=(gr.firma||gr.arac)?[gr.firma,gr.arac].filter(Boolean).join(' · '):'';
-        const rehTx=[...new Set(U.map(x=>(_trRehInfo(x.r).ad||'').trim()).filter(Boolean))].join(' + ');
+        const rehTx=[...new Set(U.map(x=>{ const ri=_trRehInfo(x.r); return (ri.bolumTx||ri.ad||'').trim(); }).filter(Boolean))].join(' + ');
         const ucTx=ucuslar.map(x=>((x.u||'')+' '+(x.s||'')).trim()).filter(Boolean).join(' · ');
         const secOn=U.every(x=>_trSel.has(x.r.id));
         mh+=`<div class="trk${secOn?' sec':''}" onclick="_trKartTik(this)">
@@ -22075,7 +22208,7 @@ function _renderOpsTransferKlasik(){
           <div class="trk-gov">
             <div class="trk-ust"><span class="trk-saat">${esc(dh0.saat||'—')}</span><span class="tipb tb-${r0.tip}">${tipAd[r0.tip]}</span><span class="trk-link">🔗 ${U.length}</span><b>${u1(r=>r.urun).map(esc).join(' + ')}</b></div>
             ${ucTx?`<div class="trk-ucus">✈ ${esc(ucTx)}</div>`:''}
-            <div class="trk-alt">${u1(r=>r.nereden).map(esc).join(' / ')} → ${u1(r=>r.nereye).map(esc).join(' / ')} · <b>${paxT} pax</b>${rehTx?' · '+esc(rehTx):''}</div>
+            <div class="trk-alt">${u1(r=>r.nereden).map(esc).join(' / ')} → ${u1(r=>r.nereye).map(esc).join(' / ')} · <b>${paxT} pax</b>${(function(){ const z=_trBolRozetH(U.map(x=>x.r)); return z?' '+z:''; })()}${rehTx?' · '+esc(rehTx):''}</div>
             <span class="trk-durum${durumTx?'':' yok'}">${durumTx?esc(durumTx):'atanmadı'}</span>
             ${r0.grup?_trOnayKart(U.every(x=>x.r.onay),`_trOnayCoklu('${_idsEnc}')`,_trOnayTtl(r0)):''}
           </div>
@@ -22093,10 +22226,10 @@ function _renderOpsTransferKlasik(){
     h+=`<td>${esc(r.op)}</td><td><b>${esc(r.urun)}</b></td>`;
     h+=`<td>${r.ovrNereden?'<span style="color:var(--primary)" title="Özel alınış yeri">●</span> ':''}${esc(r.nereden)} <button class="rowbtn" style="opacity:.55" onclick="_trYerAc('${r.id}','nereden')" title="Alınış yerini düzelt — yalnız bu transfer">📍</button></td><td>${r.ovrNereye?'<span style="color:var(--primary)" title="Özel bırakış yeri">●</span> ':''}${esc(r.nereye)} <button class="rowbtn" style="opacity:.55" onclick="_trYerAc('${r.id}','nereye')" title="Bırakış yerini düzelt — yalnız bu transfer">📍</button></td><td>${esc(r.ucus||'—')}${r.rota&&r.rota.includes('→')?`<div style="font-size:.62rem;color:#0369a1;font-weight:700;white-space:nowrap">${esc(r.rota)} ${_trHatRozet(r.rota)}</div>${r.akt?`<div style="font-size:.56rem;color:var(--muted);white-space:nowrap">✈ aktarmalı · ${esc(r.akt)}</div>`:''}`:''}</td><td>${esc(r.saat||'—')}</td>`;
     h+=`<td><input class="saatin${r.deparMan?' man':''}" value="${esc(dh.saat)}" onchange="_trDeparElle('${r.id}',this.value)" title="${r.deparMan?'Elle girildi':'Bölgeden otomatik'}"></td>`;
-    h+=`<td><b>${r.pax}</b></td>`;
+    h+=`<td><b>${r.pax}</b>${(function(){ const z=_trBolRozetH([r]); return z?'<div>'+z+'</div>':''; })()}</td>`;
     h+=`<td>${esc(r.bolge||'—')}</td>`;
     h+=`<td>${r.grup?`<span class="grupb">${_trKodOf(r.grup)}</span>`:'<span style="color:#b91c1c;font-weight:700">—</span>'}</td>`;
-    h+=`<td>${(function(){ const ri=_trRehInfo(r); if(!ri.ad) return '<span style="color:var(--muted)">—</span>'; const t=ri.tel?` title="${esc(ri.tel)}"`:''; return ri.kaynak==='görev'?`<span${t}>${esc(ri.ad)}</span>${ri.bolumFark?`<span style="display:block;font-size:.58rem;color:#b91c1c;font-weight:800" title="Bu satırın bölüm rehberi farklı — görevdeki rehberi kontrol et">⚠ bölüm rehberi: ${esc(ri.bolumFark)}</span>`:''}`:`<span style="color:var(--muted);font-style:italic"${t}>${esc(ri.ad)} <span style="font-size:.58rem">(grup)</span></span>`; })()}</td>`;
+    h+=`<td>${(function(){ const ri=_trRehInfo(r); if(ri.bolumTx) return `<span style="color:var(--muted);font-style:italic">${esc(ri.bolumTx)} <span style="font-size:.58rem">(grup)</span></span>`; if(!ri.ad) return '<span style="color:var(--muted)">—</span>'; const t=ri.tel?` title="${esc(ri.tel)}"`:''; return ri.kaynak==='görev'?`<span${t}>${esc(ri.ad)}</span>${ri.bolumFark?`<span style="display:block;font-size:.58rem;color:#b91c1c;font-weight:800" title="Bu satırın bölüm rehberi farklı — görevdeki rehberi kontrol et">⚠ bölüm rehberi: ${esc(ri.bolumFark)}</span>`:''}`:`<span style="color:var(--muted);font-style:italic"${t}>${esc(ri.ad)} <span style="font-size:.58rem">(grup)</span></span>`; })()}</td>`;
     h+=`<td>${gr&&(gr.arac||gr.arac2)?esc([gr.arac,gr.arac2].filter(Boolean).join(' + ')):(r.tahsis&&r.tahsis.arac?`<span style="color:#0369a1;font-weight:700">🚙 ${esc(r.tahsis.arac)}</span>`:'<span style="color:var(--muted)">—</span>')}${gr&&gr.plaka?`<div style="font-size:.64rem;font-weight:700">${esc(gr.plaka)}</div>`:(r.tahsis&&r.tahsis.plaka?`<div style="font-size:.64rem;font-weight:700">${esc(r.tahsis.plaka)}</div>`:'')}${gr&&(gr.soforAd||gr.soforTel)?`<div style="font-size:.62rem;color:var(--muted)">${esc(gr.soforAd||'')} ${esc(gr.soforTel||'')}</div>`:(r.tahsis&&(r.tahsis.sofor||r.tahsis.stel)?`<div style="font-size:.62rem;color:var(--muted)">${esc(r.tahsis.sofor||'')} ${esc(r.tahsis.stel||'')}</div>`:'')}${!gr&&r.tahsis&&r.tahsis.gorev?`<div style="font-size:.62rem;color:#0369a1">${esc(r.tahsis.gorev)}</div>`:''}${r.grup?` <button class="rowbtn" onclick="trGorevBilgiAc('${r.grup}')" title="Araç bilgisi: plaka + şoför">🚌</button>`:''}</td>`;
     h+=`<td>${gr&&gr.firma?esc(gr.firma):(r.tahsis&&r.tahsis.firma?`<span style="color:#0369a1;font-weight:700">${esc(r.tahsis.firma)}</span>`:'<span style="color:var(--muted)">—</span>')}</td>`;
     h+=`<td><input class="notin" value="${esc(r.not||'')}" onchange="_trNotElle('${r.id}',this.value)" placeholder="—"></td>`;
@@ -22111,7 +22244,7 @@ function _renderOpsTransferKlasik(){
         <div class="trk-gov">
           <div class="trk-ust"><span class="trk-saat">${esc(dh.saat||r.saat||'—')}</span><span class="tipb tb-${r.trf?'ARAD':r.tip}">${r.trf?'TRANSFER':tipAd[r.tip]}</span><b>${esc(r.urun)}${r.ucus?' · '+esc(r.ucus):''}</b></div>
           ${r.ucus&&r.saat?`<div class="trk-ucus">✈ ${esc(r.ucus)} · ${r.tip==='G'?'iniş':'uçuş'} <b>${esc(r.saat)}</b></div>`:''}
-          <div class="trk-alt">${esc(r.nereden)} → ${esc(r.nereye)} · <b>${r.pax} pax</b>${ri.ad?' · '+esc(ri.ad):''}${gece?' · <span style="color:#b45309;font-weight:800">GECE</span>':''}${_opsTrDate2?' · '+_fmtDateTR(r.tarih):''}</div>
+          <div class="trk-alt">${esc(r.nereden)} → ${esc(r.nereye)} · <b>${r.pax} pax</b>${(function(){ const z=_trBolRozetH([r]); return z?' '+z:''; })()}${(ri.bolumTx||ri.ad)?' · '+esc(ri.bolumTx||ri.ad):''}${gece?' · <span style="color:#b45309;font-weight:800">GECE</span>':''}${_opsTrDate2?' · '+_fmtDateTR(r.tarih):''}</div>
           <span class="trk-durum${durumTx?'':(thsTx?' ths':' yok')}">${durumTx?esc(durumTx):(thsTx?esc(thsTx):'atanmadı')}</span>
           ${r.grup?_trOnayKart(r.onay,`_trOnay('${r.id}')`,_trOnayTtl(r)):''}
         </div>
@@ -22179,14 +22312,30 @@ function thsPlakaSecildi(){
   }
   thsFirmaDoldur();
 }
-function thsFormAc(enc){ window._thsAcik=(window._thsAcik===enc)?'':enc; renderOpsTahsis(); try{ thsFirmaDoldur(); }catch(e){} }
+// G-012: tahsis anahtarı "pkgId|kalkis|birlesikGrupId|bolum" — kodlanmış gelirse ("%7C") çözülür.
+// Sefer tanınmıyorsa (ürün yok ya da kalkış geçerli YYYY-AA-GG değil) null → çağıran KAYIT YAPMAZ, hayalet grup açılmaz.
+function _thsAnahtarCoz(enc){
+  try{
+    let k=String(enc==null?'':enc);
+    if(/%7C/i.test(k)) k=decodeURIComponent(k);
+    const p=k.split('|'); const pkgId=p[0]||'', kalkis=p[1]||'';
+    if(!pkgId||!getPackages().some(x=>x.id===pkgId)) return null;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(kalkis)) return null;
+    const d=new Date(kalkis+'T12:00:00Z'); if(isNaN(d)||d.toISOString().slice(0,10)!==kalkis) return null;
+    return {key:k,pkgId,kalkis,birlesikGrupId:p[2]||'',bolum:p[3]||''};
+  }catch(e){ return null; }
+}
+function _thsTaninmadi(nerede,enc){ showToast('Tahsis kaydedilemedi: sefer tanınmadı','error'); try{ _hataKaydet('tahsis',nerede+': sefer tanınmadı — anahtar "'+String(enc).slice(0,120)+'"'); }catch(e){} }
+function thsFormAc(enc){ const A=_thsAnahtarCoz(enc); if(!A){ _thsTaninmadi('thsFormAc',enc); return; } enc=A.key;
+  window._thsAcik=(window._thsAcik===enc)?'':enc; renderOpsTahsis(); try{ thsFirmaDoldur(); }catch(e){} }
 function _basBitOk(bas,bit){
   const a=_pdate(bas)||'', b=_pdate(bit)||'';
   if(a&&b&&b<a){ showToast('⚠ Bitiş tarihi ('+_fmtDateTR(b)+') başlangıçtan ('+_fmtDateTR(a)+') ÖNCE olamaz — tarihi kontrol et','error',6000); return false; }
   return true;
 }
 function thsKaydet(enc){
-  const p=enc.split('|'); const t={pkgId:p[0],kalkis:p[1],birlesikGrupId:p[2]||''}; const _thsBolum=p[3]||'';
+  const A=_thsAnahtarCoz(enc); if(!A){ _thsTaninmadi('thsKaydet',enc); return; } // G-012: tanınmayan sefere kayıt yok, grup açılmaz
+  const t={pkgId:A.pkgId,kalkis:A.kalkis,birlesikGrupId:A.birlesikGrupId}; const _thsBolum=A.bolum;
   let gid=_thsGidBul(t);
   if(gid) gid=_ogMaterialize(gid);
   if(!gid){
@@ -22277,6 +22426,7 @@ function _thsListe(bugun){
           if(sefler.length===1){ const bm=BH[sefler[0]]||{}; bolumler=Object.keys(bm).sort();
             if(bl&&bm[bl]){ paxB=bm[bl].pax; rehB=bm[bl].rehberAd||rehB; }
             else if(!bl&&bolumler.length>1){ bolumUyar=true; } } }catch(e){}
+        if(bl){ try{ const uy=_thsUyeler(g2,E2); const B=_thsBolumVeri(g2,a,uy,null,rehAd); if(B){ paxB=B.pax; rehB=B.reh; } }catch(e){} } // G-012: görev emriyle aynı veri
         L.push({gid:g2.id,aid:a.id,bas:ab,bit:abit,tur:urun+(bl?' G'+bl:''),gorev:a.gorev||'',pax:paxB,bolum:bl,bolumler,bolumUyar,
           firma:a.firma||'',arac:[a.ad,a.arTip].filter(Boolean).join(' · ')||'—',plaka:a.plaka||'',sofor:a.sofor||'',stel:a.stel||'',
           reh:rehB,gon,prog:a.program||'',not:a.not||'',fiyat:a.fiyat||'',basYer:a.basYer||_thsBasOtel(g2.uyeler||[],ab),basYerOto:!a.basYer,basSaat:a.basSaat||''});
@@ -22292,13 +22442,13 @@ function thsExcel(){
   if(!L.length){ showToast('Listelenecek tahsis yok','error'); return; }
   const filtreTxt=[_thsFirmaF||'tüm firmalar',(_thsBasF||_thsBitF)?((_thsBasF?_fmtDateTR(_thsBasF):'…')+' – '+(_thsBitF?_fmtDateTR(_thsBitF):'…')):'bugün ve sonrası'].join(' · ');
   const aoa=[['DIOGENES TRAVEL — TAHSİS LİSTESİ'],[filtreTxt],[],
-    ['Başlangıç','Bitiş','Başlangıç Yeri','Tur','Görev','Program / Yapılacak İş','Firma','Araç','Plaka','Şoför','Şoför Tel','Pax','Rehber','Rehber Tel','Fiyat','Gönderim','Not']];
-  L.forEach(t=>aoa.push([_thsGun(t.bas),_thsGun(t.bit),[t.basYer,t.basSaat].filter(Boolean).join(' · '),t.tur,t.gorev,t.prog,t.firma,t.arac,t.plaka,t.sofor,t.stel,+t.pax||'',t.reh,t.reh?_rehTelBul(t.reh):'',t.fiyat,t.gon==='✓'?'gönderildi':(t.gon==='YENI'?'GÖNDERİLMEDİ':''),t.not]));
+    ['Başlangıç','Bitiş','Başlangıç Yeri','Tur','Görev','Program / Yapılacak İş','Firma','Araç','Plaka','Şoför','Şoför Tel','Pax','Rehber','Rehber Tel','Fiyat','Gönderim']]; // G-012: iç not sütunu kaldırıldı (belgeye çıkmaz)
+  L.forEach(t=>aoa.push([_thsGun(t.bas),_thsGun(t.bit),[t.basYer,t.basSaat].filter(Boolean).join(' · '),t.tur,t.gorev,t.prog,t.firma,t.arac,t.plaka,t.sofor,t.stel,+t.pax||'',t.reh,t.reh?_rehTelBul(t.reh):'',t.fiyat,t.gon==='✓'?'gönderildi':(t.gon==='YENI'?'GÖNDERİLMEDİ':'')]));
   aoa.push([]); aoa.push(['TOPLAM','','','','','','','','','',L.length+' tahsis araç']);
   const ws=XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols']=[21,21,16,14,16,30,14,16,11,14,13,6,16,13,9,13,18].map(w2=>({wch:w2}));
+  ws['!cols']=[21,21,16,14,16,30,14,16,11,14,13,6,16,13,9,13].map(w2=>({wch:w2}));
   try{
-    const nC=17; ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:nC-1}},{s:{r:1,c:0},e:{r:1,c:nC-1}}];
+    const nC=16; ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:nC-1}},{s:{r:1,c:0},e:{r:1,c:nC-1}}];
     ws['!rows']=[{hpt:30},{hpt:16},null,{hpt:20}];
     _xsSatirStil(ws,0,nC,{fill:{fgColor:{rgb:_XSC.navy}}});
     _xsSet(ws,0,0,{font:{bold:true,sz:14,color:{rgb:_XSC.beyaz}},fill:{fgColor:{rgb:_XSC.navy}},alignment:{horizontal:'left',vertical:'center',indent:1}});
@@ -22353,21 +22503,55 @@ function _thsYolcular(uyeler){
   });
   return out;
 }
+// ═══ G-012 (v876): BÖLÜME BAĞLI TAHSİS — görev emri (yazdır/Excel), firmaya iş paketi ve tahsis listesi AYNI veriyi kullanır ═══
+function _thsUyeler(g2,E2){ return (E2&&E2.uyeler&&E2.uyeler.length)?E2.uyeler:((g2&&g2.uyeler)||[]); }
+function _thsTumYolcular(g2,uyeler){
+  let yolcular=_thsYolcular(uyeler);
+  if(!yolcular.length&&g2&&g2.sefer){ (getRezv()||[]).forEach(rz=>{ if(!_opsRezvSayilir(rz)||rz.pkgId!==g2.sefer.pkgId||rz.kalkis!==g2.sefer.kalkis) return;
+    (rz.musteriler||[]).forEach(m=>{ if(m.iptal||!((m.ad||'').trim()||(m.soyad||'').trim())) return;
+      yolcular.push({voucher:rz.voucher||'',soyad:(m.soyad||'').trim(),ad:(m.ad||'').trim()}); }); }); }
+  return yolcular;
+}
+// Tahsis kaydında a.bolum doluysa ('01','02'…): yalnız o bölümün yolcuları (KİŞİ bazında — _tdKisiBolumu: müşterinin grupBolum'u,
+// yoksa rezervasyonunki, yoksa '01'), o bölümün rehberi (_opsRehGet) ve pax'ı. a.bolum boşsa ya da o bölümde kimse yoksa null →
+// çağıran bugünkü davranışı (tüm sefer) sürdürür. rehAd01: grubun rehberi — yalnız bölüm 01'de, sefer kaydı boşsa kullanılır.
+// G-012a: YALNIZ tahsisin seferlerinden en az biri GERÇEKTEN bölünmüşse (_tdBolumSayisi > 1) çalışır. Bölünmemiş seferde a.bolum
+// ne olursa olsun (gerçek veride varsayılan '01' yazılı) null → belge v875 ile birebir (pax grubun pax'ı, başlıkta bölüm yok).
+function _thsSeferler(g2,uyeler){ return (uyeler||[]).length?[...new Set(uyeler.map(u=>u.pkgId+'|'+u.kalkis))]:((g2&&g2.sefer)?[g2.sefer.pkgId+'|'+g2.sefer.kalkis]:[]); }
+function _thsBolunmusMu(sefler){ return (sefler||[]).some(kk=>{ const p2=String(kk).split('|'); try{ return _tdBolumSayisi({uyeler:[{pkgId:p2[0],kalkis:p2[1]}]})>1; }catch(e){ return false; } }); }
+function _thsBolumVeri(g2,a,uyeler,tumYolcular,rehAd01){
+  try{
+    const bl=String((a&&a.bolum)||''); if(!bl) return null;
+    const sefler=_thsSeferler(g2,uyeler);
+    if(!_thsBolunmusMu(sefler)) return null;
+    const yolcular=(tumYolcular||_thsTumYolcular(g2,uyeler)).filter(y=>_tdKisiBolumu({resno:y.voucher,soyad:y.soyad,ad:y.ad})===bl);
+    if(!yolcular.length) return null;
+    const vset=new Set(yolcular.map(y=>String(y.voucher||'').trim()));
+    const uyeB=(uyeler||[]).filter(u=>vset.has(String(u.resno||'').trim()));
+    let reh='';
+    for(const kk of sefler){ const p2=kk.split('|'); const br=_opsRehGet(p2[0],p2[1],bl)||{}; let ad2=(br.rehberAd||'').trim();
+      if(!ad2&&br.rehberId){ const rh=(getTanimlar().rehberler||[]).find(r=>r.id===br.rehberId); ad2=rh?(rh.ad||'').trim():''; }
+      if(ad2){ reh=ad2; break; } }
+    if(!reh&&bl==='01') reh=rehAd01||'';
+    return {bolum:bl,yolcular,uyeler:uyeB,pax:yolcular.length,reh};
+  }catch(e){ return null; }
+}
 function _thsTek(gid,aid){
   const g2=(getOpsGrup().gruplar||{})[gid]; if(!g2) return null;
   const a=(g2.araclar||[]).find(x=>x.id===aid); if(!a) return null;
   let E2=null; try{ E2=_ogResolve().find(x=>x.id===gid)||null; }catch(e){}
-  const uyeler=(E2&&E2.uyeler&&E2.uyeler.length)?E2.uyeler:(g2.uyeler||[]);
-  let yolcular=_thsYolcular(uyeler);
-  if(!yolcular.length&&g2.sefer){ (getRezv()||[]).forEach(rz=>{ if(!_opsRezvSayilir(rz)||rz.pkgId!==g2.sefer.pkgId||rz.kalkis!==g2.sefer.kalkis) return;
-    (rz.musteriler||[]).forEach(m=>{ if(m.iptal||!((m.ad||'').trim()||(m.soyad||'').trim())) return;
-      yolcular.push({voucher:rz.voucher||'',soyad:(m.soyad||'').trim(),ad:(m.ad||'').trim()}); }); }); }
+  const uyeler=_thsUyeler(g2,E2);
+  const yolcular=_thsTumYolcular(g2,uyeler);
   let rehAd=''; try{ const rh=(getTanimlar().rehberler||[]).find(r=>r.id===g2.rehberId); rehAd=rh?(rh.ad||''):''; }catch(e){}
   if(!rehAd){ try{
     const sefler=(uyeler||[]).length?[...new Set(uyeler.map(u=>u.pkgId+'|'+u.kalkis))]:(g2.sefer?[g2.sefer.pkgId+'|'+g2.sefer.kalkis]:[]);
     for(const kk of sefler){ const p2=kk.split('|'); const rec=_opsGet(p2[0],p2[1])||{}; const ad2=(rec.rehberAd||'').trim(); if(ad2){ rehAd=ad2; break; } }
   }catch(e){} }
-  return {a,tur:(E2&&(E2.urunler||[]).join('+'))||(g2.ad||''),pax:(E2&&E2.pax)||yolcular.length,
+  const tur=(E2&&(E2.urunler||[]).join('+'))||(g2.ad||'');
+  const B=_thsBolumVeri(g2,a,uyeler,yolcular,rehAd); // G-012: bölüme bağlı tahsis → yalnız o bölüm
+  if(B) return {a,tur:tur+' · G'+B.bolum,turKod:tur,bolum:B.bolum,pax:B.pax,
+    bas:_pdate(a.bas)||'',bit:_pdate(a.bit)||_pdate(a.bas)||'',reh:B.reh,rehTel:B.reh?_rehTelBul(B.reh):'',yolcular:B.yolcular,basYer:a.basYer||_thsBasOtel(B.uyeler,_pdate(a.bas)||''),basSaat:a.basSaat||''};
+  return {a,tur,pax:(E2&&E2.pax)||yolcular.length,
     bas:_pdate(a.bas)||'',bit:_pdate(a.bit)||_pdate(a.bas)||'',reh:rehAd,rehTel:rehAd?_rehTelBul(rehAd):'',yolcular,basYer:a.basYer||_thsBasOtel(uyeler,_pdate(a.bas)||''),basSaat:a.basSaat||''};
 }
 function thsPrint(gid,aid){
@@ -22389,8 +22573,7 @@ function thsPrint(gid,aid){
       <div style="font-weight:800;font-size:.72rem;color:#1F4E78;text-transform:uppercase">Yapılacak İş</div>
       ${a.gorev?`<div style="font-size:.9rem;font-weight:800">${esc(a.gorev)}</div>`:''}
       ${a.program?`<div style="font-size:.8rem;margin-top:2px">${esc(a.program)}</div>`:''}
-      ${a.not?`<div style="font-size:.74rem;color:#555;margin-top:2px">Not: ${esc(a.not)}</div>`:''}
-      ${(!a.gorev&&!a.program&&!a.not)?'<div style="font-size:.76rem;color:#888">—</div>':''}
+      ${(!a.gorev&&!a.program)?'<div style="font-size:.76rem;color:#888">—</div>':''}
     </div>
     ${D.yolcular.length?`<table style="width:100%;border-collapse:collapse"><tr><th>#</th><th>Soyadı</th><th>Adı</th></tr>
       ${D.yolcular.map((y,i)=>`<tr><td>${i+1}</td><td><b>${esc(y.soyad)}</b></td><td>${esc(y.ad)}</td></tr>`).join('')}</table>
@@ -22407,7 +22590,7 @@ function thsTekExcel(gid,aid){
     ['BAŞLANGIÇ',(_thsGun(D.bas)||'—')+(D.basSaat?' · '+D.basSaat:'')],['BAŞLANGIÇ YERİ',D.basYer||'—'],['BİTİŞ',_thsGun(D.bit&&D.bit!==D.bas?D.bit:D.bas)||'—'],['SÜRE',_thsSure(D.bas,D.bit)],
     ['Araç',[a.ad,a.arTip].filter(Boolean).join(' · ')],['Plaka',a.plaka||''],['Şoför',[a.sofor,a.stel].filter(Boolean).join(' · ')],
     ['Rehber',D.reh?(D.reh+(D.rehTel?' · '+D.rehTel:'')):''],['Pax',D.pax||''],
-    ['YAPILACAK İŞ',[a.gorev,a.program,a.not].filter(Boolean).join('  ·  ')||'—'],[],
+    ['YAPILACAK İŞ',[a.gorev,a.program].filter(Boolean).join('  ·  ')||'—'],[], // G-012: iç not (a.not) belgeye girmez
     ['#','Soyadı','Adı']];
   D.yolcular.forEach((y,i)=>aoa.push([i+1,y.soyad,y.ad]));
   aoa.push([]); aoa.push(['TOPLAM','',D.yolcular.length+' kişi']);
@@ -22432,10 +22615,13 @@ function thsTekExcel(gid,aid){
     aoa.forEach((row,r2)=>{ if(String(row[0]||'').startsWith('TOPLAM')) _xsSatirStil(ws,r2,nC,{font:{bold:true,sz:10},fill:{fgColor:{rgb:_XSC.turuncuSoft}},border:_xsB(_XSC.turuncu)}); });
   }catch(e){}
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Tahsis');
-  const _fn=[D.bas||'','tahsis',_moDosyaAd(D.tur).toLowerCase(),_moDosyaAd((D.reh||'').split(' ')[0]).toLowerCase()].filter(Boolean).join('_');
+  const _fn=[D.bas||'','tahsis',_moDosyaAd(D.bolum?D.turKod:D.tur).toLowerCase(),D.bolum?('g'+D.bolum):'',_moDosyaAd((D.reh||'').split(' ')[0]).toLowerCase()].filter(Boolean).join('_');
   XLSX.writeFile(wb,_fn+'.xlsx');
   showToast('Tahsis görev emri indirildi','success');
 }
+// G-012: taşımacı bloğunun bölüm satırı ve yolcu listesindeki bölüm başlığı (Excel + PDF aynı metni kullanır)
+function _trBlokBolumTx(b){ return (b.bolumler||[]).map(x=>x.etiket+' '+x.pax+' pax'+(x.rehber?' · '+x.rehber:'')).join('   ·   '); }
+function _trBlokBolumBaslik(b,et){ const x=(b.bolumler||[]).find(z=>z.etiket===et); return x?(x.etiket+' — '+(x.rehber||'rehber atanmadı')+' ('+x.pax+' pax)'):'Bölümsüz'; }
 function _thsFSet(k,v){ window._thsF=window._thsF||{bas:'',bit:'',reh:''}; window._thsF[k]=v||''; renderOpsTahsis(); }
 // v833: tahsis formu açıkken yeniden çizimde girilen değerler korunur
 const _THS_ALANLAR=['ths_firma','ths_arac','ths_tip','ths_plaka','ths_sofor','ths_stel','ths_bas','ths_bit','ths_basyer','ths_bassaat','ths_gorev','ths_program','ths_fiyat','ths_not'];
@@ -22487,7 +22673,7 @@ function _renderOpsTahsisIc(box){
           <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">PLAKA<input id="the_plaka" value="${esc(a.plaka||'')}" list="thsPlakaL" onchange="thsPlakaSecildi()" style="padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.8rem;width:100px;text-transform:uppercase"><datalist id="thsPlakaL"></datalist></label>${li('ŞOFÖR','sofor',a.sofor,110)}${li('ŞOFÖR TEL','stel',a.stel,110)}
           <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">BAŞLANGIÇ<input id="the_bas" type="date" value="${esc(_pdate(a.bas)||'')}" style="padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.8rem"></label>
           <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">BİTİŞ<input id="the_bit" type="date" value="${esc(_pdate(a.bit)||'')}" style="padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.8rem"></label>
-          ${li('BAŞLANGIÇ YERİ','basyer',a.basYer||t.basYer,120,'AYT / otel adı')}<label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">BAŞ. SAATİ<input id="the_bassaat" type="time" value="${esc(a.basSaat||'')}" style="padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.8rem;width:96px"></label>${li('TUR / GÖREV','gorev',a.gorev,130)}${li('PROGRAM','program',a.program,180)}${li('TOPLAM FİYAT','fiyat',a.fiyat,90)}${li('NOT','not',a.not,110)}
+          ${li('BAŞLANGIÇ YERİ','basyer',a.basYer||t.basYer,120,'AYT / otel adı')}<label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">BAŞ. SAATİ<input id="the_bassaat" type="time" value="${esc(a.basSaat||'')}" style="padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.8rem;width:96px"></label>${li('TUR / GÖREV','gorev',a.gorev,130)}${li('PROGRAM','program',a.program,180)}${li('TOPLAM FİYAT','fiyat',a.fiyat,90)}${li('İÇ NOT (belgeye çıkmaz)','not',a.not,150)}
           <button class="btn btn-primary" onclick="thsGuncelle('${t.gid}','${t.aid}')">💾 Kaydet</button>
         </div></td></tr>`;})():''}`).join('')}
   </table></div>`:'<p class="section-tip">Henüz tahsis atanmadı.</p>';
@@ -22542,7 +22728,7 @@ function _renderOpsTahsisIc(box){
             <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">TUR / GÖREV<input id="ths_gorev" list="thsGorevL" placeholder="Kapadokya turu" style="${inp};min-width:140px"><datalist id="thsGorevL"><option value="Tam gün tur"><option value="Yarım gün tur"><option value="Kapadokya turu"><option value="Şehir turu"><option value="Karşılama + tur"><option value="Tur boyunca tahsis"></datalist></label>
             <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted);flex:1;min-width:180px">YAPILACAK İŞ / PROGRAM<input id="ths_program" value="${esc(_thsRota(t.pkgId,t.kalkis))}" style="${inp}"></label>
             <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">TOPLAM FİYAT<span style="display:flex;align-items:center;gap:4px"><input id="ths_fiyat" placeholder="0" oninput="_thsFiyatHesap()" style="${inp};width:90px"><span id="ths_para" style="font-weight:700;color:var(--muted)">€</span></span><span id="ths_fiyatHint" style="font-size:.58rem;color:var(--muted);font-weight:600;margin-top:2px"></span></label>
-            <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)">NOT<input id="ths_not" style="${inp};min-width:120px"></label>
+            <label style="display:flex;flex-direction:column;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)" title="Yalnız ekranda görünür; taşımacıya giden belgeye ve Excel'e girmez. Taşımacıya açıklama için GÖREV / PROGRAM alanını kullan.">İÇ NOT (belgeye çıkmaz)<input id="ths_not" style="${inp};min-width:150px"></label>
             <button class="btn btn-primary" onclick="thsKaydet('${enc}')">💾 Tahsisi Kaydet</button>
           </div></td></tr>`;
       }
@@ -22583,9 +22769,11 @@ function _trTasimaciBloklar(sessiz,secIds){
         if(!ab||ab>_d2||abit<_d1) return;
         let rehAd=''; try{ const rh=(getTanimlar().rehberler||[]).find(r=>r.id===g2.rehberId); rehAd=rh?(rh.ad||''):''; }catch(e){}
         let yolcular=[]; try{ yolcular=_thsYolcular(E2.uyeler||[]); }catch(e){}
-        tahsisler.push({key:'TAH|'+E2.id+'|'+ab,bas:ab,bit:abit,tur:((E2.urunler||[]).join('+')||'')+(a.gorev?' — '+a.gorev:''),pax:E2.pax||'',
+        // G-012: bölüme bağlı tahsis → yalnız o bölümün yolcusu/pax'ı/rehberi; iç not (a.not) firmaya gitmez
+        const B=_thsBolumVeri(g2,a,E2.uyeler||[],yolcular,rehAd); const rehT=B?B.reh:rehAd;
+        tahsisler.push({key:'TAH|'+E2.id+'|'+ab,bas:ab,bit:abit,tur:((E2.urunler||[]).join('+')||'')+(B?' G'+B.bolum:'')+(a.gorev?' — '+a.gorev:''),pax:B?B.pax:(E2.pax||''),
           arac:[a.ad,a.arTip].filter(Boolean).join(' · ')||'—',plaka:a.plaka||'',sofor:a.sofor||'',stel:a.stel||'',
-          reh:rehAd,rehTel:rehAd?_rehTelBul(rehAd):'',not:[(()=>{ const by=[a.basYer||_thsBasOtel(E2.uyeler||[],ab),a.basSaat||''].filter(Boolean).join(' '); return by?'Başlangıç: '+by:''; })(),a.program,a.not].filter(Boolean).join(' · '),yolcular});
+          reh:rehT,rehTel:rehT?_rehTelBul(rehT):'',not:[(()=>{ const by=[a.basYer||_thsBasOtel(B?B.uyeler:(E2.uyeler||[]),ab),a.basSaat||''].filter(Boolean).join(' '); return by?'Başlangıç: '+by:''; })(),a.program].filter(Boolean).join(' · '),yolcular:B?B.yolcular:yolcular});
       });
     });
   }catch(e){}
@@ -22596,6 +22784,7 @@ function _trTasimaciBloklar(sessiz,secIds){
   const sirali=[...list].sort((a,b)=>String(a.r.tarih).localeCompare(String(b.r.tarih))||((_dk(a.dh.saat)??_dk(a.r.saat)??9999)-(_dk(b.dh.saat)??_dk(b.r.saat)??9999)));
   const bolumler={'GELİŞ':[],'DÖNÜŞ':[],'ARA TRANSFER':[],'ARA UÇUŞ':[]};
   const gorevMap={};
+  const blokSatir=new Map(); // G-012: blok → transfer satırları (bölüm dağılımı için; bloğa alan olarak yazılmaz)
   sirali.forEach(x=>{
     const B=bolum(x); const key=B+'|'+(x.r.grup||('TEK|'+x.r.id))+'|'+x.r.tarih;
     let blok=gorevMap[key];
@@ -22612,12 +22801,27 @@ function _trTasimaciBloklar(sessiz,secIds){
     blok.pax+=(+x.r.pax||0);
     const dk=_dk(x.dh.saat); if(dk!==null&&(blok.depar===null||dk<blok.depar)) blok.depar=x.dh.saat;
     blok.hedef=x.r.tip==='D'?x.r.nereden:x.r.nereye; // otel tarafı
+    if(!blokSatir.has(blok)) blokSatir.set(blok,[]); blokSatir.get(blok).push(x.r);
+    const _bolV=_trSatirBolumler(x.r).length>0; // G-012: bölünmüş seferin yolcusuna bölümü yazılır (bölünmemişte alan eklenmez)
     _trYolcularDetay(x.r).forEach(y=>blok.yolcular.push(Object.assign({},y,{ucus:x.r.ucus||'',usaat:x.r.saat||'',op:x.r.op||'',otel:_otelS,alinis:x.dh.saat||'',
-      hat:_trHatTipi(x.r.rota)==='IC'?'İÇ HAT':(_trHatTipi(x.r.rota)==='DIS'?'DIŞ HAT':''),rt:(x.r.rota&&x.r.rota.includes('→'))?x.r.rota:''})));
+      hat:_trHatTipi(x.r.rota)==='IC'?'İÇ HAT':(_trHatTipi(x.r.rota)==='DIS'?'DIŞ HAT':''),rt:(x.r.rota&&x.r.rota.includes('→'))?x.r.rota:''},
+      _bolV?{bolum:x.r.bolum||_trKisiBol(x.r.pkgId,x.r.kalkis,{resno:y.voucher,soyad:y.soyad,ad:y.ad}),bolumSefer:x.r.pkgId+'|'+x.r.kalkis}:null)));
   });
-  return {firma,bolumler,tahsisler,isIds:list.map(x=>x.r.id).concat(tahsisler.map(t=>t.key)),
+  // G-012: bölünmüş sefer taşıyan blokta dağılım (blok.bolumler) + yolcu listesi bölüm sırasına göre (aynı bölüm içinde eski sıra korunur)
+  blokSatir.forEach((rows,blok)=>{ try{
+    const T=_trBolumlerTopla(rows); if(!T.length) return;
+    blok.bolumler=T.map(t=>({bolum:t.bolum,pax:t.pax,rehber:t.rehber,etiket:t.etiket}));
+    const sira={}; T.forEach((t,i)=>{ sira[t.sefer+'|'+t.bolum]={i,et:t.etiket}; });
+    blok.yolcular.forEach((y,i)=>{ const s2=y.bolum?sira[y.bolumSefer+'|'+y.bolum]:null; y.bolumEt=s2?s2.et:''; y._bs=s2?s2.i:9999; y._i=i; delete y.bolumSefer; });
+    blok.yolcular.sort((a,b)=>(a._bs-b._bs)||(a._i-b._i));
+    blok.yolcular.forEach(y=>{ delete y._bs; delete y._i; });
+  }catch(e){} });
+  const V={firma,bolumler,tahsisler,isIds:list.map(x=>x.r.id).concat(tahsisler.map(t=>t.key)),
     trN:list.length,trPax:list.reduce((t,x)=>t+(+x.r.pax||0),0),
     donem:_opsTrDate2?(_fmtDateTR(_opsTrDate)+' – '+_fmtDateTR(_opsTrDate2)):_trGunAd(_opsTrDate)};
+  // G-012b: bölünmüş seferde ek almış (|bNN) kartın eksiz kimliği — gönderim "YENİ" sayacı için (yalnız varsa eklenir; bölünmemişte nesne v875 ile aynı)
+  const isKok={}; list.forEach(x=>{ if(x.r.kokId) isKok[x.r.id]=x.r.kokId; }); if(Object.keys(isKok).length) V.isKok=isKok;
+  return V;
 }
 // ═══ TRANSFER — TAHSİS BÖLÜMÜ, ATAMA, INFO PDF (G-007: önceki "v813: TUR HESAPLAŞMALARI" bölümünden ayrı başlık) ═══
 function _trTahsisBolumHTML(){
@@ -22638,8 +22842,9 @@ function _trTahsisBolumHTML(){
             const son=_trSonGonderim(String(a.firma).trim());
             gonDurum=(son&&(son.ids||[]).includes('TAH|'+E2.id+'|'+ab))?('✓|'+son.ts):'YENI';
           }
-          L.push({gid:E2.id,bas:ab,bit:abit,key:'TAH|'+E2.id+'|'+ab,gon:gonDurum,tur:(E2.urunler||[]).join('+')||'',gorev:a.gorev||'',pax:E2.pax||'',firma:a.firma||'',
-            arac:[a.ad,a.arTip].filter(Boolean).join(' · ')||'—',plaka:a.plaka||'',sofor:a.sofor||'',stel:a.stel||'',reh:rehAd,not:[a.program,a.not].filter(Boolean).join(' · ')});
+          let B=null; try{ B=_thsBolumVeri(g2,a,E2.uyeler||[],null,rehAd); }catch(e){} // G-012: bölüme bağlı tahsis → o bölümün pax'ı/rehberi
+          L.push({gid:E2.id,bas:ab,bit:abit,key:'TAH|'+E2.id+'|'+ab,gon:gonDurum,tur:((E2.urunler||[]).join('+')||'')+(B?' G'+B.bolum:''),gorev:a.gorev||'',pax:B?B.pax:(E2.pax||''),firma:a.firma||'',
+            arac:[a.ad,a.arTip].filter(Boolean).join(' · ')||'—',plaka:a.plaka||'',sofor:a.sofor||'',stel:a.stel||'',reh:B?B.reh:rehAd,not:[a.program,a.not].filter(Boolean).join(' · ')});
         });
       });
     }catch(e){}
@@ -22649,7 +22854,7 @@ function _trTahsisBolumHTML(){
     const td2='padding:4px 9px;font-size:.76rem;border-bottom:1px solid var(--border)';
     h+=`<div class="card" style="margin-top:12px"><div class="card-title">🚙 Tahsisler <span style="font-weight:500;color:var(--muted);font-size:.7rem;margin-left:auto">${L.length} tahsis araç · ${_trUst.firma?esc(_trUst.firma)+' filtresi':'tüm firmalar'} — tur dosyalarından atananlar (bugün ve sonrası)</span></div>
       <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
-      <tr><th style="${th2}">Başlangıç</th><th style="${th2}">Bitiş</th><th style="${th2}">Tur</th><th style="${th2}">Firma</th><th style="${th2}">Araç</th><th style="${th2}">Plaka / Şoför</th><th style="${th2}">Pax</th><th style="${th2}">Rehber</th><th style="${th2}">Gönderim</th><th style="${th2}">Not</th><th style="${th2}"></th></tr>
+      <tr><th style="${th2}">Başlangıç</th><th style="${th2}">Bitiş</th><th style="${th2}">Tur</th><th style="${th2}">Firma</th><th style="${th2}">Araç</th><th style="${th2}">Plaka / Şoför</th><th style="${th2}">Pax</th><th style="${th2}">Rehber</th><th style="${th2}">Gönderim</th><th style="${th2}" title="Program + iç not — iç not yalnız ekranda görünür, belgeye çıkmaz">Program / İç not</th><th style="${th2}"></th></tr>
       ${L.map(t=>`<tr><td style="${td2}"><b>${_fmtDateTR(t.bas)}</b></td><td style="${td2}">${_fmtDateTR(t.bit)}</td><td style="${td2}"><b>${esc(t.tur)}</b>${t.gorev?`<div style="font-size:.66rem;color:#0369a1;font-weight:700">${esc(t.gorev)}</div>`:''}</td><td style="${td2}">${esc(t.firma)||'<span style="color:#b45309;font-weight:700">firma yok</span>'}</td><td style="${td2}">${esc(t.arac)}</td>
         <td style="${td2}">${t.plaka?`<b>${esc(t.plaka)}</b>`:'<span style="color:#b45309;font-size:.68rem">plaka bekliyor</span>'}${t.sofor?` · ${esc(t.sofor)}`:''}${t.stel?` <span style="color:var(--muted);font-size:.68rem">${esc(t.stel)}</span>`:''}</td>
         <td style="${td2}"><b>${esc(String(t.pax||''))}</b></td><td style="${td2}">${esc(t.reh)||'—'}</td>
@@ -22681,7 +22886,7 @@ function _trDetayAc(id){
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px">
       ${bilgi('Nereden'+(r.ovrNereden?' (elle)':''),r.nereden).replace('</b></div>',' <button class="rowbtn" title="Alınış yerini düzelt" onclick="document.getElementById(\'trDetayModal\').remove();_trYerAc(\''+r.id.replace(/'/g,'')+'\',\'nereden\')">📍</button></b></div>')}${bilgi('Nereye'+(r.ovrNereye?' (elle)':''),r.nereye).replace('</b></div>',' <button class="rowbtn" title="Bırakış yerini düzelt" onclick="document.getElementById(\'trDetayModal\').remove();_trYerAc(\''+r.id.replace(/'/g,'')+'\',\'nereye\')">📍</button></b></div>')}${bilgi('Uçuş',(r.ucus||'')+(r.rota&&r.rota.includes('→')?' · '+r.rota+(_trHatTipi(r.rota)==='IC'?' (İÇ HAT)':_trHatTipi(r.rota)==='DIS'?' (DIŞ HAT)':'')+(r.akt?' · aktarmalı ('+r.akt+')':''):'')+(r.saat?' · '+r.saat:''))}${bilgi('Depar',dh.saat)}${bilgi('Pax',String(r.pax))}${bilgi('Bölge',r.bolge)}${bilgi('Operatör',r.op)}
-      ${bilgi('Araç',[gr.arac,gr.arac2].filter(Boolean).join(' + '))}${bilgi('Firma',gr.firma)}${(function(){ const ri2=_trRehInfo(r); return bilgi('Rehber'+(ri2.kaynak==='grup'?' (grup)':''),ri2.ad?(ri2.ad+(ri2.tel?' · '+ri2.tel:'')):''); })()}${bilgi('Şoför',gr.sofor?(gr.sofor+(gr.stel?' '+gr.stel:'')):'')}${bilgi('Not',r.not)}
+      ${bilgi('Araç',[gr.arac,gr.arac2].filter(Boolean).join(' + '))}${bilgi('Firma',gr.firma)}${(function(){ const ri2=_trRehInfo(r); return bilgi('Rehber'+(ri2.kaynak==='grup'?' (grup)':''),ri2.bolumTx||(ri2.ad?(ri2.ad+(ri2.tel?' · '+ri2.tel:'')):'')); })()}${bilgi('Bölüm',_trBolumDagilimTx([r]))}${bilgi('Şoför',gr.sofor?(gr.sofor+(gr.stel?' '+gr.stel:'')):'')}${bilgi('Not',r.not)}
     </div>
     <div style="font-weight:800;font-size:.8rem;margin-bottom:5px">👥 Yolcular (${yolcular.length})</div>
     ${yolcular.length?`<table style="width:100%;border-collapse:collapse"><tr><th style="${st}">#</th><th style="${st}">Voucher</th><th style="${st}">Soyadı, Adı</th><th style="${st}">Otel</th><th style="${st}">Yaş</th><th style="${st}">Uyruk</th></tr>
@@ -22722,6 +22927,13 @@ function trGorevBilgiKaydet(gid){
 function _trDeparBirlesik(ids,v){ const sv=(typeof _saatNorm==='function')?_saatNorm(String(v||'').trim()):v;
   if(!_saatGecerli(sv)){ showToast('Geçersiz saat: "'+sv+'" — ss:dd biçiminde gir (ör. 16, 1615, 16:15)','error',4000); renderOpsTransfer(); return; }
   String(ids||'').split('~').filter(Boolean).forEach(id=>{ try{ _trSatKaydet(decodeURIComponent(id),{depar:sv,deparMan:!!sv}); }catch(e){} }); renderOpsTransfer(); }
+// Son gönderimden sonra eklenen iş sayısı. G-012b: bölünmüş seferde azınlık bölümün kartı yeni kimlik ('…|b02') alır; aynı uçuş
+// eksiz kimlikle zaten gönderilmişse o kart YENİ sayılmaz (gönderim kaydı yalnız kimlik tutar; pax/saat karşılaştırması yapılamaz).
+function _trGonYeniSay(V,son){
+  if(!V||!son) return 0;
+  const eski=new Set(son.ids||[]); const kok=V.isKok||{};
+  return (V.isIds||[]).filter(id=>!eski.has(id)&&!(kok[id]&&eski.has(kok[id]))).length;
+}
 function _trSonGonderim(firma){
   const G=(getTransfer().gonderimler||[]).filter(g2=>g2.firma===firma);
   return G.length?G[G.length-1]:null;
@@ -22743,7 +22955,7 @@ function trGonderimDoldur(){
   const V=_trTasimaciBloklar(true);
   const son=_trUst.firma?_trSonGonderim(_trUst.firma):null;
   let yeniN=0;
-  if(V&&son){ const eski=new Set(son.ids||[]); yeniN=V.isIds.filter(id=>!eski.has(id)).length; }
+  yeniN=_trGonYeniSay(V,son);
   box.innerHTML=`<div style="background:var(--card);border-radius:16px;max-width:480px;width:100%;max-height:84vh;overflow:auto;padding:18px" onclick="event.stopPropagation()">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><b style="font-size:.95rem">📤 Firmaya İş Gönderimi</b><button class="btn btn-outline btn-sm" style="margin-left:auto" onclick="document.getElementById('trGonderim').remove()">✕</button></div>
     <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
@@ -22851,8 +23063,7 @@ window._trAbDiger=window._trAbDiger||false;
 function _trAbDigerTog(){ window._trAbDiger=!window._trAbDiger; _trRenderAtabar(); }
 function _trAbForm(){ const g=id=>(document.getElementById(id)||{}).value||''; return {firma:g('trFirma'),arac:g('trArac'),arac2:g('trArac2'),reh:g('trRehber'),dep:_saatNorm(g('trDepar').trim()),tarife:g('trTarife'),guz:g('trGuzergah'),not:g('trSecNot')}; }
 function _trAbBagla(Tr,r,kod,dep){ const patch={grup:kod,onay:false}; if(dep){ patch.depar=dep; patch.deparMan=true; }
-  if((r.vlist||[]).length){ const uk='|u:'+String(r.ucus||''); r.vlist.forEach(v=>{ const b=r.pkgId+'|'+r.kalkis+'|'+r.vseg+'|'+v; Tr.vsat[b+uk]=Object.assign({},Tr.vsat[b]||{},Tr.vsat[b+uk]||{},patch); delete Tr.vsat[b]; }); delete Tr.sat[r.id]; }
-  else Tr.sat[r.id]=Object.assign({},Tr.sat[r.id]||{},patch); }
+  _trVsatYaz(Tr,r,patch); } // G-012b: ortak yazma yolu (bölünmüş seferde '|b:NN' ekli kayıt)
 // Birleşik + normal seçili → normalleri mevcut göreve ekler (yeni görev açmaz)
 function _trAtamaBirlesigeEkle(kod){
   const rowsAll=_trGenRows(); const rows=[..._trSel].map(id=>rowsAll.find(r=>r.id===id)).filter(Boolean); const yeni=rows.filter(r=>r.grup!==kod); if(!yeni.length) return;
@@ -22994,12 +23205,7 @@ function _trAtama(birlesik){ if(birlesik===undefined) birlesik=true;
     return kod; };
   const bagla=(r,kod)=>{
     const patch={grup:kod,onay:false}; if(dep){ patch.depar=dep; patch.deparMan=true; }
-    if((r.vlist||[]).length){ const uk='|u:'+String(r.ucus||'');
-      r.vlist.forEach(v=>{ const b=r.pkgId+'|'+r.kalkis+'|'+r.vseg+'|'+v;
-        Tr.vsat[b+uk]=Object.assign({},Tr.vsat[b]||{},Tr.vsat[b+uk]||{},patch);
-        delete Tr.vsat[b]; });
-      delete Tr.sat[r.id]; }
-    else Tr.sat[r.id]=Object.assign({},Tr.sat[r.id]||{},patch);
+    _trVsatYaz(Tr,r,patch); // G-012b: ortak yazma yolu (bölünmüş seferde '|b:NN' ekli kayıt)
   };
   let ilkKod='';
   if(birlesik){ const kod=grupYap(); ilkKod=kod; rows.forEach(r=>bagla(r,kod)); }
@@ -23053,7 +23259,7 @@ function _trDetayCoklu(enc){
     let yolcular=[]; try{ yolcular=_trYolcularDetay(r); }catch(e){}
     let dep=''; try{ dep=_trDeparHesap(r).saat||''; }catch(e){}
     const otelS=(r.tip==='D'||r.tip==='ARAD')?r.nereden:r.nereye;
-    return `<div style="background:var(--navy);color:#fff;border-radius:9px 9px 0 0;padding:5px 10px;font-size:.76rem;font-weight:700;margin-top:10px">✈ ${esc(r.ucus||'—')} ${esc(r.saat||'')} · ${esc(r.urun)} · ${r.pax} pax${otelS?` · <span style="opacity:.85">🏨 ${esc(String(otelS).split(' · ')[0])}</span>`:''}${dep?` · <span style="color:#fbbf24">Depar ${esc(dep)}</span>`:''}</div>
+    return `<div style="background:var(--navy);color:#fff;border-radius:9px 9px 0 0;padding:5px 10px;font-size:.76rem;font-weight:700;margin-top:10px">✈ ${esc(r.ucus||'—')} ${esc(r.saat||'')} · ${esc(r.urun)}${r.bolum?' · G'+esc(r.bolum):''} · ${r.pax} pax${otelS?` · <span style="opacity:.85">🏨 ${esc(String(otelS).split(' · ')[0])}</span>`:''}${dep?` · <span style="color:#fbbf24">Depar ${esc(dep)}</span>`:''}</div>
     ${yolcular.length?`<table style="width:100%;border-collapse:collapse"><tr><th style="${st}">#</th><th style="${st}">Voucher</th><th style="${st}">Soyadı, Adı</th><th style="${st}">Otel</th></tr>
       ${yolcular.map((y,i)=>`<tr><td style="${st}">${i+1}</td><td style="${st}">${esc(y.voucher)}</td><td style="${st}"><b>${esc(y.soyad)}</b>, ${esc(y.ad)}</td>${_trOtelHucre(r,y,st)}</tr>`).join('')}</table>`:'<div style="font-size:.72rem;color:var(--muted);padding:4px 2px">Yolcu detayı bulunamadı.</div>'}`;
   }).join('');
@@ -23114,7 +23320,8 @@ function _trInfoBolum(U,L){
   U.forEach(r=>{
     const g=getReservations().find(x=>x.pkgId===r.pkgId&&x.kalkis===r.kalkis);
     const vset=new Set((r.vlist||[]).map(v=>String(v).trim()));
-    const rws=((g&&g.rows)||[]).filter(x=>vset.has(String(x.resno||'').trim())&&_isim(x)&&_durumEff(x)!=='iptal'&&(r.tip!=='D'||(!!r.erken===!!_trErkenAyrilma(r.pkgId,r.kalkis,x)))); // v824
+    const rws=((g&&g.rows)||[]).filter(x=>vset.has(String(x.resno||'').trim())&&_isim(x)&&_durumEff(x)!=='iptal'&&(r.tip!=='D'||(!!r.erken===!!_trErkenAyrilma(r.pkgId,r.kalkis,x)))
+      &&(!r.bolum||_trKisiBol(r.pkgId,r.kalkis,x)===String(r.bolum))); // v824 · G-012b: bölüm kartında yalnız o bölümün kişileri
     const y0=rws[0]||{};
     const uKey=(r.ucus||'')+'|'+(r.saat||'');
     if(uzt){ rws.forEach(x=>kisiler.push({x,ui:0,ucus:'',saat:''})); return; }
@@ -23321,7 +23528,7 @@ function _trRehberMesaj(){
     govde+=L.map(x=>{ const r=x.r, gr=_trGrupOf(r); const arac=[gr.arac,gr.arac2].filter(Boolean).join(' + ')||'—';
       const ek=[gr.plaka?('Plaka '+gr.plaka):'', gr.sofor?('Şoför '+gr.sofor+(gr.stel?' '+gr.stel:'')):''].filter(Boolean).join(' · ');
       const gunEk=cokGun?(_fmtDateTR(r.tarih).slice(0,5)+' '):'';
-      return gunEk+(x.dh.saat||'—')+' – '+(r.ucus||(r.rota&&r.rota.includes('→')?r.rota:'')||(r.nereden+'→'+r.nereye))+(r.saat?' ('+r.saat+')':'')+' – '+r.pax+' kişi – '+arac+(ek?' · '+ek:''); }).join('\n');
+      return gunEk+(x.dh.saat||'—')+' – '+(r.ucus||(r.rota&&r.rota.includes('→')?r.rota:'')||(r.nereden+'→'+r.nereye))+(r.saat?' ('+r.saat+')':'')+' – '+r.pax+' kişi'+(function(){ const B=_trBolumlerTopla([r]); return B.length===1?' ('+B[0].etiket+')':(B.length?' ('+_trBolumDagilimTx([r])+')':''); })()+' – '+arac+(ek?' · '+ek:''); }).join('\n');
   });
   const mesaj='Ben Diogenes Operasyon yapay zeka asistanıyım.\n\n'+donem+' · Rehber: '+rehAd+'\n\n'+govde+'\n\nDiogenes Operasyon Bot\'u';
   _trMesajModal(mesaj);
@@ -23433,15 +23640,16 @@ function _trTasimaciPdf(){
       const rota=_trBlokRota(b,B).replace(/  →  /g,' → ').replace(/  ·  /g,' · '); const cokOtel=(b.oteller||[]).length>1;
       const aracTxt=[b.gr.arac,b.gr.arac2].filter(Boolean).join(' + ')||'—';
       const _ri=_trRehInfo(b.ilkR||{});
-      const _rehAd=(b.gr.rehber||_ri.ad||'—');
+      const _rehAd=(b.gr.rehber||_ri.bolumTx||_ri.ad||'—');
       const reh=_rehAd+(_rehAd!=='—'&&_rehTelBul(_rehAd)?' '+_rehTelBul(_rehAd):'')+(b.gr.sofor?' · Şoför: '+b.gr.sofor:'')+(b.gr.stel?' ('+b.gr.stel+')':'');
       h+=`<div style="background:#e8eef7;border:1px solid #99a;padding:4px 8px;margin-top:8px;font-size:10.5pt"><b>${esc(B.charAt(0)+B.slice(1).toLocaleLowerCase('tr'))} Transfer: ${bi+1}</b> &nbsp;·&nbsp; <b>${esc(b.kod)}</b> &nbsp;·&nbsp; ${_fmtDateTR(b.tarih)}</div>
       <div style="font-size:9.5pt;padding:2px 8px;border-left:1px solid #99a;border-right:1px solid #99a"><b>Uçuş:</b> ${esc(ucusOzet||'—')}</div>
       <div style="font-size:9.5pt;padding:2px 8px;border-left:1px solid #99a;border-right:1px solid #99a"><b>Güzergâh:</b> ${esc(rota)}</div>
       <div style="font-size:9.5pt;padding:2px 8px 4px;border-left:1px solid #99a;border-right:1px solid #99a"><b>Depar:</b> ${esc(b.depar||'—')} &nbsp;·&nbsp; <b>${b.pax} pax</b> &nbsp;·&nbsp; <b>Araç:</b> ${esc(aracTxt)} &nbsp;·&nbsp; <b>Rehber:</b> ${esc(reh)}</div>
+      ${b.bolumler?`<div style="font-size:9.5pt;padding:2px 8px 4px;border-left:1px solid #99a;border-right:1px solid #99a;color:#3730a3"><b>Bölüm:</b> ${esc(_trBlokBolumTx(b))}</div>`:''}
       ${b.notlar&&b.notlar.size?`<div style="font-size:9.5pt;padding:2px 8px 4px;border-left:1px solid #99a;border-right:1px solid #99a;color:#92400e"><b>Not:</b> ${esc([...b.notlar].join('  ·  '))}</div>`:''}
       <table style="width:100%;border-collapse:collapse"><tr><th>#</th><th>Voucher</th><th>Unvan</th><th>Soyadı, Adı</th><th>Yaş</th><th>Alınış Oteli</th><th>Alınış</th><th>Uçuş</th><th>Saat</th><th>Operatör</th></tr>
-      ${b.yolcular.map((y,i)=>{ const bg=cokOtel?'background:'+_TR_OTEL_RENK_HTML[_trOtelRenkIdx(b,y.otel)]+';-webkit-print-color-adjust:exact;print-color-adjust:exact':''; return `<tr style="${bg}"><td>${i+1}</td><td>${esc(y.voucher)}</td><td>${esc(y.unvan)}</td><td><b>${esc(y.soyad)}</b>, ${esc(y.ad)}</td><td>${esc(String(y.yas))}</td><td>${esc(y.otel||'')}</td><td><b>${esc(y.alinis||'')}</b></td><td>${esc(y.ucus)}</td><td>${esc(y.usaat)}</td><td>${esc(y.op)}</td></tr>`; }).join('')}</table>`;
+      ${b.yolcular.map((y,i)=>{ const bas=(b.bolumler&&(i===0||(y.bolumEt||'')!==(b.yolcular[i-1].bolumEt||'')))?`<tr><td colspan="10" style="background:#e0e7ff;color:#3730a3;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact">${esc(_trBlokBolumBaslik(b,y.bolumEt||''))}</td></tr>`:''; const bg=cokOtel?'background:'+_TR_OTEL_RENK_HTML[_trOtelRenkIdx(b,y.otel)]+';-webkit-print-color-adjust:exact;print-color-adjust:exact':''; return bas+`<tr style="${bg}"><td>${i+1}</td><td>${esc(y.voucher)}</td><td>${esc(y.unvan)}</td><td><b>${esc(y.soyad)}</b>, ${esc(y.ad)}</td><td>${esc(String(y.yas))}</td><td>${esc(y.otel||'')}</td><td><b>${esc(y.alinis||'')}</b></td><td>${esc(y.ucus)}</td><td>${esc(y.usaat)}</td><td>${esc(y.op)}</td></tr>`; }).join('')}</table>`;
     });
     const topP=L.reduce((t,b)=>t+b.pax,0);
     h+=`<div style="margin-top:5px;font-weight:700;font-size:10pt">TOPLAM: ${L.length} iş · ${topP} pax</div></div>`;
@@ -23500,7 +23708,7 @@ function _trExcelAoa(list){
   sirali.forEach(({r,dh})=>{
     const gr=r.grup?(T.gruplar||{})[r.grup]||{}:{};
     aoa.push([_fmtDateTR(r.tarih),r.grup?_trKodOf(r.grup):'—',dh.saat||'',tipAd[r.tip]||r.tip,r.nereden||'',r.nereye||'',r.ucus||'',r.saat||'',r.op||'',r.urun||'',r.grupKod||'',+r.pax||0,
-      (function(){ const ri3=_trRehInfo(r); return ri3.ad?(ri3.ad+(ri3.tel?' '+ri3.tel:'')):''; })(),gr.firma||'',[gr.arac,gr.arac2].filter(Boolean).join(' + '),gr.sofor?(gr.sofor+(gr.stel?' '+gr.stel:'')):'',r.not||'',
+      (function(){ const ri3=_trRehInfo(r); return ri3.bolumTx||(ri3.ad?(ri3.ad+(ri3.tel?' '+ri3.tel:'')):''); })(),gr.firma||'',[gr.arac,gr.arac2].filter(Boolean).join(' + '),gr.sofor?(gr.sofor+(gr.stel?' '+gr.stel:'')):'',r.not||'',
       r.grup?(r.onay?'ONAYLI':'ATANDI'):'ATANMAMIŞ']);
   });
   aoa.push([]);
