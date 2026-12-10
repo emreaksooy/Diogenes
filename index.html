@@ -2653,7 +2653,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v873 · 04.12.2026';
+const APP_VER='v874 · 10.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -2759,10 +2759,13 @@ function idbSet(key,val){return _idbOpen().then(db=>new Promise((res,rej)=>{cons
 
 // Bellek-içi önbellek (senkron API korunur) + IndexedDB'ye kalıcılaştırma
 let _pkgCache=[], _opCache=[];
+// G-010: kalıcı 'buluta gitmemiş yerel değişiklik' işareti (IDB: sync_kirli) — ayrıntı: veri/250 _kirliIsaretle
+let _syncKirli={packages:{kirli:false,silinecek:[],kod:{}},operators:{kirli:false,silinecek:[],kod:{}}};
+const _syncNesil={packages:0,operators:0};
 const getPackages  = () => _pkgCache;
-const setPackages = a => { _paxMemoSifirla(); _pkgCache = a; idbSet('packages', a).then(ok=>{ if(!ok) showToast('⚠️ Kayıt yapılamadı (depolama erişimi).','error',6000); }); _cloudQueue('packages'); return true; };
+const setPackages = a => { _paxMemoSifirla(); _kirliIsaretle('packages',_pkgCache,a); _pkgCache = a; idbSet('packages', a).then(ok=>{ if(!ok) showToast('⚠️ Kayıt yapılamadı (depolama erişimi).','error',6000); }); _cloudQueue('packages'); return true; };
 const getOperators = () => _opCache;
-const setOperators = a  => { _opCache = a; idbSet('operators', a); _cloudQueue('operators'); return true; };
+const setOperators = a  => { _kirliIsaretle('operators',_opCache,a); _opCache = a; idbSet('operators', a); _cloudQueue('operators'); return true; };
 // Rezervasyon / Uçak modülü
 let _resCache=[], _pnrCache=[], _resSaveT=null, _pnrSaveT=null;
 let _rezvCache=[], _rezvSaveT=null;
@@ -9854,7 +9857,11 @@ function ynYedekYukle(evt){
   rd.onload=e=>{ try{
     const v=JSON.parse(e.target.result);
     if(!v||!Array.isArray(v.packages)){ showToast('Geçersiz yedek dosyası','error'); return; }
-    showConfirm('⬆','Yedekten Geri Yükle','Yedek: '+(v.tarih?new Date(v.tarih).toLocaleString('tr-TR'):'?')+' · '+v.packages.length+' ürün · '+((v.rezervasyonlar||[]).length)+' rezervasyon.\n\nMEVCUT TÜM VERİNİN yerine geçecek (bulut dahil). Devam?','Evet, Geri Yükle',()=>{
+    // G-010b: yedekte olmayan ürün/operatörler buluttan ve tüm cihazlardan da silinir — sayısı onayda gösterilir
+    const _yP=new Set(v.packages.map(p=>p&&p.id)), _yO=new Set((v.operators||[]).map(o=>o&&o.id));
+    const _eksP=getPackages().filter(p=>p&&!_yP.has(p.id)).length, _eksO=getOperators().filter(o=>o&&!_yO.has(o.id)).length;
+    const _eksMetin=(_eksP||_eksO)?'\n\nYedekte olmayan '+[_eksP?_eksP+' ürün':'',_eksO?_eksO+' operatör':''].filter(Boolean).join(' ve ')+' buluttan ve tüm cihazlardan da silinecek.':'';
+    showConfirm('⬆','Yedekten Geri Yükle','Yedek: '+(v.tarih?new Date(v.tarih).toLocaleString('tr-TR'):'?')+' · '+v.packages.length+' ürün · '+((v.rezervasyonlar||[]).length)+' rezervasyon.'+_eksMetin+'\n\nMEVCUT TÜM VERİNİN yerine geçecek (bulut dahil). Devam?','Evet, Geri Yükle',()=>{
       setPackages(v.packages||[]); setOperators(v.operators||[]);
       if(v.tanimlar) setTanimlar(v.tanimlar);
       setRezv(v.rezervasyonlar||[]); setReservations(v.reservations||[]); setPnrLedger(v.pnrLedger||[]);
@@ -13551,8 +13558,10 @@ async function _cloudPullFull(){
   if(pk.error||op.error||dr.error) throw (pk.error||op.error||dr.error);
   const cloudHasData=(pk.data||[]).length||(op.data||[]).length;
   if(cloudHasData){
-    _pkgCache=(pk.data||[]).map(r=>r.data).filter(Boolean);
-    _opCache=(op.data||[]).map(r=>r.data).filter(Boolean);
+    // G-010: bu cihazda buluta gitmemiş değişiklik (kirli) varsa: yerelde silinenler geri getirilmez, bulutta olmayan yerel kayıtlar korunur (gönderilir)
+    const pkB=_kirliSuz('packages',pk.data), opB=_kirliSuz('operators',op.data);
+    _pkgCache=pkB.map(r=>r.data).concat(_kirliYerelEk('packages',_pkgCache,pkB));
+    _opCache=opB.map(r=>r.data).concat(_kirliYerelEk('operators',_opCache,opB));
     idbSet('packages',_pkgCache); idbSet('operators',_opCache);
     const kvMap={}; (kv.data||[]).forEach(r=>{ kvMap[r.key]=r.data; });
     if(kvMap.tanimlar&&typeof kvMap.tanimlar==='object'){ _kvGelen('tanimlar',kvMap.tanimlar); }
@@ -13627,8 +13636,8 @@ async function _cloudPullFull(){
         }
       }
     });
-    _pkgCache.forEach(p=>_sigPkg.set(p.id,JSON.stringify(p)));
-    _opCache.forEach(o=>_sigOp.set(o.id,JSON.stringify(o)));
+    _sigPkg.clear(); pkB.forEach(r=>_sigPkg.set(r.id,JSON.stringify(r.data))); // G-010: imza = buluttaki hal (yalnız yerelde kalanlar imzasız → gönderilir)
+    _sigOp.clear(); opB.forEach(r=>_sigOp.set(r.id,JSON.stringify(r.data)));
     _rezvDedupe();
     _docSigSave(); _docBaseBaslat(); // v800
     renderOpList(); renderOperatorSelect(); renderDashboard();
@@ -13656,11 +13665,12 @@ async function _cloudPullIncre(last){
   if(hata) throw hata.error;
   let degisti=0;
   // paketler: merge + uzak id diff ile silme
-  (pk.data||[]).forEach(r=>{ if(!r.data)return; const i=_pkgCache.findIndex(p=>p&&p.id===r.id); if(i>=0)_pkgCache[i]=r.data; else _pkgCache.push(r.data); _sigPkg.set(r.id,JSON.stringify(r.data)); degisti++; });
-  { const uzak=new Set((pkIds.data||[]).map(r=>r.id)); const once=_pkgCache.length; _pkgCache=_pkgCache.filter(p=>p&&uzak.has(p.id)); if(_pkgCache.length!==once)degisti++; }
+  const _silP=_kirliSilinecek('packages'), _silO=_kirliSilinecek('operators'); // G-010
+  (pk.data||[]).forEach(r=>{ if(!r.data||_silP.has(r.id))return; const i=_pkgCache.findIndex(p=>p&&p.id===r.id); if(i>=0)_pkgCache[i]=r.data; else _pkgCache.push(r.data); _sigPkg.set(r.id,JSON.stringify(r.data)); degisti++; });
+  if(_kimlikMutabakat('packages',(pkIds.data||[]).map(r=>r.id))>0) degisti++; // G-010: eşikli, bekleyen değişikliği koruyan kimlik mutabakatı
   idbSet('packages',_pkgCache);
-  (op.data||[]).forEach(r=>{ if(!r.data)return; const i=_opCache.findIndex(o=>o&&o.id===r.id); if(i>=0)_opCache[i]=r.data; else _opCache.push(r.data); _sigOp.set(r.id,JSON.stringify(r.data)); degisti++; });
-  { const uzak=new Set((opIds.data||[]).map(r=>r.id)); const once=_opCache.length; _opCache=_opCache.filter(o=>o&&uzak.has(o.id)); if(_opCache.length!==once)degisti++; }
+  (op.data||[]).forEach(r=>{ if(!r.data||_silO.has(r.id))return; const i=_opCache.findIndex(o=>o&&o.id===r.id); if(i>=0)_opCache[i]=r.data; else _opCache.push(r.data); _sigOp.set(r.id,JSON.stringify(r.data)); degisti++; });
+  if(_kimlikMutabakat('operators',(opIds.data||[]).map(r=>r.id))>0) degisti++;
   idbSet('operators',_opCache);
   // kv: yalnız bilinen anahtarlar
   (kv.data||[]).forEach(r=>{
@@ -13710,8 +13720,8 @@ async function _cloudPullIncre(last){
     const eksikCol={}; let eksikSay=0;
     (drIds.data||[]).forEach(r=>{ if(r.col==='sil') return; if(_silTomb.has(r.col+':'+r.id)) return; if(_docSig[r.col]&&!_docSig[r.col].has(r.id)&&!yerelDoc[r.col].has(r.id)){ (eksikCol[r.col]=eksikCol[r.col]||[]).push(r.id); eksikSay++; } });
     const pkVar=new Set(_pkgCache.map(p=>p&&p.id)), opVar=new Set(_opCache.map(o=>o&&o.id));
-    const pkEksik=(pkIds.data||[]).map(r=>r.id).filter(id=>!pkVar.has(id));
-    const opEksik=(opIds.data||[]).map(r=>r.id).filter(id=>!opVar.has(id));
+    const pkEksik=(pkIds.data||[]).map(r=>r.id).filter(id=>!pkVar.has(id)&&!_silP.has(id)); // G-010: yerelde silinmiş (gönderilecek) kayıt geri getirilmez
+    const opEksik=(opIds.data||[]).map(r=>r.id).filter(id=>!opVar.has(id)&&!_silO.has(id));
     if(eksikSay+pkEksik.length+opEksik.length>1500){
       console.warn('Backfill çok büyük ('+(eksikSay+pkEksik.length+opEksik.length)+') — tam çekime geçiliyor');
       await _cloudPullFull(); return;
@@ -13739,6 +13749,7 @@ async function _cloudPullIncre(last){
   }catch(e){ console.warn('backfill hata',e); }
   // taşlı yerel kayıtlar (eski IDB kopyalarından kalanlar) temizlenir
   try{ Object.keys(_docSig).forEach(c=>{ _docSplit(c).forEach(r=>{ if(_silTomb.has(c+':'+r.id)){ _docSig[c].delete(r.id); _docApplyOne(c,r.id,null); degisti++; } }); }); }catch(e){}
+  _syncTohumla('packages'); _syncTohumla('operators'); // G-010 (A): her yerel kayıt imzalı — yalnız bekleyen değişiklik yoksa (yerel = bulut)
   _rezvDedupe();
   _docSigSave(); _docBaseBaslat(); // v800
   if(degisti){ renderOpList(); renderOperatorSelect(); renderDashboard(); if(currentId && !_pkgCache.find(p=>p.id===currentId)){ currentId=null; clearForm(); updateCurrentLabel('',''); } }
@@ -13800,9 +13811,200 @@ function _pkgRow(p){
   return {id:p.id,op_id:p.operatorId||null,durum:p.durum||'taslak',paket_kodu:p.paketKodu||null,paket_adi:p.paketAdi||null,data:p,updated_at:new Date().toISOString(),updated_by:sbUser?sbUser.id:null};
 }
 
+// ═══ G-010: ÜRÜN/OPERATÖR EŞİTLEMESİ — imza tohumlama, kalıcı kirli işareti, kimlik mutabakatı, silme gönderimi ═══
+// _sigPkg/_sigOp = kaydın buluttaki bilinen hali. İmzası olmayan ya da imzası farklı kayıt gönderilir; imzası olup bellekte olmayan silinir.
+// _syncKirli[tür] (IDB 'sync_kirli') = {kirli, silinecek[]}: bu cihazda buluta gitmemiş değişiklik var mı / buluttan silinecek id'ler.
+//   setPackages/setOperators ANINDA işaretler (sekme kapansa da kalır); başarılı gönderimden sonra temizlenir.
+//   Kirli tür açılışta tohumlanmaz (eski davranış: farklar gönderilir) ve silinecekler gönderimde uygulanır.
+const _SYNC_AD={packages:'ürün',operators:'operatör'};
+function _syncSig(kind){ return kind==='packages'?_sigPkg:_sigOp; }
+function _syncCache(kind){ return kind==='packages'?_pkgCache:_opCache; }
+function _syncKod(kind,x){ return String((kind==='packages'?(x&&(x.paketKodu||x.paketAdi)):(x&&x.ad))||(x&&x.id)||'?'); }
+function _syncKirliKaydet(){ try{ idbSet('sync_kirli',_syncKirli); }catch(e){} }
+function _syncKirliYukle(v){
+  Object.keys(_SYNC_AD).forEach(k=>{ const x=v&&typeof v==='object'?v[k]:null;
+    _syncKirli[k]={kirli:!!(x&&x.kirli),silinecek:(x&&Array.isArray(x.silinecek))?x.silinecek.filter(id=>id!=null&&id!==''):[],
+      kod:(x&&x.kod&&typeof x.kod==='object'&&!Array.isArray(x.kod))?x.kod:{}}; });
+}
+function _kirliMi(kind){ const K=_syncKirli[kind]; return !!(K&&K.kirli); }
+function _kirliSilinecek(kind){ const K=_syncKirli[kind]; return new Set(K&&K.kirli?K.silinecek:[]); }
+// yerel değişiklik: tür kirli + yerelden çıkan id'ler (imzalı olanlar ya da önceki dizide olanlar) silinecek listesine
+function _kirliIsaretle(kind,eski,yeni){
+  try{
+    const K=_syncKirli[kind]; if(!K) return;
+    const yeniId=new Set(); (Array.isArray(yeni)?yeni:[]).forEach(x=>{ if(x&&x.id) yeniId.add(x.id); });
+    const sil=new Set(K.silinecek);
+    _syncSig(kind).forEach((_,id)=>{ if(!yeniId.has(id)) sil.add(id); });
+    (Array.isArray(eski)?eski:[]).forEach(x=>{ if(x&&x.id&&!yeniId.has(x.id)) sil.add(x.id); });
+    yeniId.forEach(id=>sil.delete(id)); // aynı id yeniden oluşturulduysa silinmez
+    K.kirli=true; K.silinecek=[...sil].slice(-5000);
+    const kod=K.kod&&typeof K.kod==='object'?K.kod:(K.kod={}); // G-010b: toplu silme onayında gösterilecek kodlar (silinen nesne artık bellekte yok)
+    (Array.isArray(eski)?eski:[]).forEach(x=>{ if(x&&x.id&&sil.has(x.id)&&!kod[x.id]) kod[x.id]=_syncKod(kind,x); });
+    Object.keys(kod).forEach(id=>{ if(!sil.has(id)) delete kod[id]; });
+    _syncNesil[kind]=(_syncNesil[kind]||0)+1;
+    _syncKirliKaydet();
+  }catch(e){ console.warn('kirli işaret',kind,e); }
+}
+// bu kayıtta buluta gitmemiş yerel değişiklik var mı? (tür kirli VE imzası yok/farklı)
+function _kayitBekliyor(kind,id){
+  if(!_kirliMi(kind)) return false;
+  const x=_syncCache(kind).find(o=>o&&o.id===id); if(!x) return false;
+  const s=_syncSig(kind).get(id); return s==null||s!==JSON.stringify(x);
+}
+// (A) bekleyen değişiklik yoksa yerel = bulut: imzası olmayan her kayıt imzalanır
+function _syncTohumla(kind){
+  if(_kirliMi(kind)) return 0;
+  const sig=_syncSig(kind); let n=0;
+  _syncCache(kind).forEach(x=>{ if(x&&x.id&&!sig.has(x.id)){ sig.set(x.id,JSON.stringify(x)); n++; } });
+  return n;
+}
+// tam çekim: kirli türde yerelde silinmiş satırlar bulut listesinden çıkarılır
+function _kirliSuz(kind,rows){ const sil=_kirliSilinecek(kind); return (rows||[]).filter(r=>r&&r.data&&!sil.has(r.id)); }
+// tam çekim: kirli türde bulutta olmayan yerel kayıtlar korunur (gönderilmemiş yeni kayıt olabilir)
+function _kirliYerelEk(kind,yerel,bulutRows){
+  if(!_kirliMi(kind)) return [];
+  const var_=new Set(bulutRows.map(r=>r.id)), sil=_kirliSilinecek(kind);
+  return (yerel||[]).filter(x=>x&&x.id&&!var_.has(x.id)&&!sil.has(x.id));
+}
+// (B) kimlik mutabakatı: bulutta OLMAYAN yerel kayıt, bu cihazda bekleyen değişikliği yoksa başka cihazda silinmiştir → yerelden kaldır.
+// Güvenlik eşiği: tek geçişte 10'dan fazla ya da (3'ten fazla VE toplamın %20'sinden fazla) kayıt kaldırılacaksa HİÇBİRİ kaldırılmaz (boş/eksik bulut yanıtı koruması).
+function _kimlikMutabakat(kind,uzakIdler){
+  const uzak=new Set(uzakIdler||[]), cache=_syncCache(kind), ad=_SYNC_AD[kind];
+  const yok=cache.filter(x=>x&&x.id&&!uzak.has(x.id)); if(!yok.length) return 0;
+  const kodlar=L=>L.slice(0,20).map(x=>_syncKod(kind,x)).join(', ')+(L.length>20?' …':'');
+  const bekleyen=yok.filter(x=>_kayitBekliyor(kind,x.id)), kaldir=yok.filter(x=>!_kayitBekliyor(kind,x.id));
+  if(bekleyen.length){ try{ _hataKaydet('BULUT/mutabakat',bekleyen.length+' '+ad+' bulutta yok ama bu cihazda gönderilmemiş değişiklik var — silinmedi, gönderilecek: '+kodlar(bekleyen)); }catch(e){} }
+  if(!kaldir.length) return 0;
+  if(kaldir.length>10||(kaldir.length>3&&kaldir.length>cache.length*0.2)){ // G-010b: küçük listelerde (≤3 kayıt) eşik yok
+    const m=ad+': '+kaldir.length+'/'+cache.length+' kayıt bulutta görünmüyor — güvenlik eşiği aşıldı, yerelden SİLİNMEDİ ('+kodlar(kaldir)+')';
+    try{ _hataKaydet('BULUT/güvenlik eşiği',m); }catch(e){}
+    console.error('MUTABAKAT-EŞİK',m);
+    try{ showToast('⚠️ Bulut güvenlik eşiği: '+kaldir.length+' '+ad+' bulutta görünmüyor, yerelden silinmedi — hata günlüğüne bakın','error',10000); }catch(e){}
+    return -1;
+  }
+  const sil=new Set(kaldir.map(x=>x.id)), sig=_syncSig(kind);
+  if(kind==='packages') _pkgCache=_pkgCache.filter(x=>!(x&&sil.has(x.id))); else _opCache=_opCache.filter(x=>!(x&&sil.has(x.id)));
+  sil.forEach(id=>sig.delete(id));
+  try{ _hataKaydet('BULUT/mutabakat',kaldir.length+' '+ad+' başka cihazda silinmiş, yerelden kaldırıldı: '+kodlar(kaldir)); }catch(e){}
+  return kaldir.length;
+}
+// (D) realtime DELETE: true → yerelden kaldır. Bu cihazda o kayıtta bekleyen değişiklik varsa kaldırılmaz (çakışma günlüğe; kayıt yeniden gönderilir).
+function _uzakSilindi(kind,id){
+  const K=_syncKirli[kind];
+  if(K&&K.silinecek.includes(id)){ K.silinecek=K.silinecek.filter(x=>x!==id); _syncKirliKaydet(); }
+  const x=_syncCache(kind).find(o=>o&&o.id===id);
+  if(!x){ _syncSig(kind).delete(id); return false; } // zaten yok (ör. kendi silmemizin yankısı)
+  if(_kayitBekliyor(kind,id)){
+    _syncSig(kind).delete(id);
+    try{ _hataKaydet('BULUT/'+kind,'çakışma: başka cihaz sildi, bu cihazda değişiklik bekliyor — '+_syncKod(kind,x)+' silinmedi'); }catch(e){}
+    return false;
+  }
+  _syncSig(kind).delete(id);
+  return true;
+}
+// (C/D/E) gönderim: yalnız değişen kayıtlar + silinecekler. Başarılıysa kirli işareti kalkar (gönderim sırasında yeni değişiklik olmadıysa).
+async function _urunOpGonder(kind){
+  const P=kind==='packages', sig=_syncSig(kind), K=_syncKirli[kind], nesil=_syncNesil[kind]||0;
+  const ups=[]; const cur=new Set();
+  _syncCache(kind).forEach(x=>{ if(!x||!x.id) return; cur.add(x.id); const s=JSON.stringify(x);
+    if(sig.get(x.id)!==s){ ups.push(P?_pkgRow(x):{id:x.id,data:x,updated_at:new Date().toISOString(),updated_by:sbUser?sbUser.id:null}); sig.set(x.id,s); } });
+  if(K.silinecek.some(id=>cur.has(id))){ K.silinecek=K.silinecek.filter(id=>!cur.has(id)); _syncKirliKaydet(); }
+  const del=[...new Set([...[...sig.keys()].filter(id=>!cur.has(id)),...K.silinecek])];
+  try{ _setCloud('ok','Bulut: gönderiliyor… ('+_bulutEtiket(kind)+' '+(ups.length+del.length)+')'); }catch(e){}
+  if(ups.length){
+    const fail=[]; let sonHata=null;
+    if(P){ // Görselli paketler büyük — hepsi tek sorguda gidince "statement timeout" oluyordu. TEK TEK gönder + 1 retry.
+      for(const u of ups){
+        let r; try{ r=await sb.from('packages').upsert(u); }catch(e){ r={error:e}; }
+        if(r.error){ await new Promise(x=>setTimeout(x,900)); try{ r=await sb.from('packages').upsert(u); }catch(e){ r={error:e}; } }
+        if(r.error){ fail.push(u.id); sig.delete(u.id); sonHata=r.error; }
+      }
+    } else {
+      let r; try{ r=await sb.from('operators').upsert(ups); }catch(e){ r={error:e}; }
+      if(r.error){ sonHata=r.error; // toplu gitmedi → tek tek
+        for(const u of ups){ let r2; try{ r2=await sb.from('operators').upsert(u); }catch(e){ r2={error:e}; } if(r2.error){ fail.push(u.id); sig.delete(u.id); sonHata=r2.error; } } }
+    }
+    if(fail.length) throw new Error(fail.length+'/'+ups.length+' '+_SYNC_AD[kind]+' gönderilemedi — '+(sonHata&&sonHata.message||''));
+  }
+  // G-010b (BULGU 2): toplu silme yalnız AÇIK ONAYLA gider (hatalı/kısmi setPackages, eski yedek, içe aktarma tüm cihazlardan siliyordu)
+  const S=_silOnayDurum(kind);
+  if(del.length){
+    const onaysiz=del.filter(id=>!S.onayli.has(id));
+    if(_topluSilmeMi(onaysiz.length,cur.size+del.length)){
+      const sl=new Set(K.silinecek); del.forEach(id=>sl.add(id)); K.silinecek=[...sl]; K.kirli=true; _syncKirliKaydet(); // kalıcı: sayfa kapansa da sonraki açılışta yeniden sorulur
+      S.bekleyen=del.slice();
+      if(typeof _acl==='function'&&_acl('urun')!=='e'){ setTimeout(()=>_topluSilmeIptal(kind,del,'bu rolün silme yetkisi yok'),0); return; }
+      _topluSilmeSor(kind);
+      return; // değişiklikler (ups) gitti; silme onay bekliyor, kirli kalır
+    }
+  }
+  S.bekleyen=[];
+  for(let i=0;i<del.length;i+=100){
+    const p=del.slice(i,i+100); let r; try{ r=await sb.from(kind).delete().in('id',p); }catch(e){ r={error:e}; }
+    if(r.error) throw new Error('Silme gönderilemedi ('+_SYNC_AD[kind]+', '+p.length+' kayıt) — '+((r.error&&r.error.message)||r.error));
+    const ps=new Set(p); p.forEach(id=>{ sig.delete(id); S.onayli.delete(id); if(K.kod) delete K.kod[id]; }); K.silinecek=K.silinecek.filter(id=>!ps.has(id)); // bulutta zaten olmayan id hata değildir
+  }
+  if((_syncNesil[kind]||0)===nesil){ K.kirli=false; K.silinecek=[]; K.kod={}; }
+  _syncKirliKaydet();
+}
+// ═══ G-010b: toplu silme onayı ═══
+// Eşik (gönderim tarafı): onaysız silme sayısı 10'dan fazla ya da (3'ten fazla VE bilinen kayıtların %20'sinden fazla).
+const _silOnay={}; // tür → {bekleyen:[id] (onay bekleyen), onayli:Set, acik:bool}
+function _silOnayDurum(kind){ return _silOnay[kind]||(_silOnay[kind]={bekleyen:[],onayli:new Set(),acik:false,t:null}); }
+function _topluSilmeMi(n,bilinen){ return n>10||(n>3&&n>bilinen*0.2); }
+function _silKod(kind,id){
+  const K=_syncKirli[kind]; if(K&&K.kod&&K.kod[id]) return K.kod[id];
+  try{ const j=_syncSig(kind).get(id); if(j) return _syncKod(kind,JSON.parse(j)); }catch(e){}
+  return String(id);
+}
+function _topluSilmeSor(kind){
+  const S=_silOnayDurum(kind); if(S.acik||!S.bekleyen.length) return;
+  const ov=document.getElementById('confirmOverlay'); if(!ov||typeof showConfirm!=='function') return;
+  if(ov.classList.contains('open')){ clearTimeout(S.t); S.t=setTimeout(()=>_topluSilmeSor(kind),1000); return; } // başka bir onay açık — onu ezme
+  const ids=S.bekleyen.slice(), n=ids.length;
+  const kodlar=ids.slice(0,20).map(id=>_silKod(kind,id)).join(', ')+(n>20?' …':'');
+  S.acik=true; let ok=false;
+  showConfirm('🗑️','Toplu Silme Onayı',n+' '+_SYNC_AD[kind]+' BULUTTAN ve TÜM CİHAZLARDAN silinecek: '+kodlar+'. Emin misiniz?','Evet, '+n+' kaydı sil',()=>{
+    ok=true; S.acik=false; ids.forEach(id=>S.onayli.add(id)); _cloudQueue(kind); });
+  // pencere "Evet" dışında kapanırsa (Vazgeç / dışına tıklama / başka onay) = RET
+  const mo=new MutationObserver(()=>{ if(ov.classList.contains('open')) return; mo.disconnect(); if(ok) return; S.acik=false; _topluSilmeIptal(kind,ids,'reddedildi'); });
+  mo.observe(ov,{attributes:true,attributeFilter:['class']});
+}
+// RET: silme listesi temizlenir, kayıtlar buluttan yeniden çekilip yerelde geri getirilir
+async function _topluSilmeIptal(kind,ids,neden){
+  const K=_syncKirli[kind], sig=_syncSig(kind), S=_silOnayDurum(kind), set=new Set(ids);
+  K.silinecek=K.silinecek.filter(id=>!set.has(id)); if(K.kod) ids.forEach(id=>delete K.kod[id]);
+  S.bekleyen=S.bekleyen.filter(id=>!set.has(id)); ids.forEach(id=>{ sig.delete(id); S.onayli.delete(id); });
+  _syncKirliKaydet();
+  let gelen=0;
+  for(let i=0;i<ids.length;i+=100){
+    let r; try{ r=await sb.from(kind).select('id,data').in('id',ids.slice(i,i+100)); }catch(e){ r={error:e}; }
+    if(r.error){ console.warn('toplu silme geri getirme',kind,r.error); continue; }
+    const c=_syncCache(kind);
+    (r.data||[]).forEach(row=>{ if(!row||!row.data||c.some(x=>x&&x.id===row.id)) return; c.push(row.data); sig.set(row.id,JSON.stringify(row.data)); gelen++; });
+  }
+  try{ idbSet(kind,_syncCache(kind)); if(kind==='packages') _paxMemoSifirla(); }catch(e){}
+  try{ renderOpList(); renderOperatorSelect(); renderDashboard(); }catch(e){}
+  try{ _hataKaydet('BULUT/'+kind,'toplu silme iptal edildi: '+gelen+' kayıt geri getirildi'+(neden?' ('+neden+')':'')); }catch(e){}
+  try{ showToast('Toplu silme iptal edildi — '+gelen+' '+_SYNC_AD[kind]+' geri getirildi','error',6000); }catch(e){}
+  _cloudQueue(kind); // kirli işaretini kapatmak için (değişiklik yoksa hiçbir şey gönderilmez)
+}
+// (F) durum göstergesi: "Bulut: bekliyor… (ürünler)" / "Bulut: gönderiliyor… (ürünler 1)"
+const _BULUT_ETIKET={packages:'ürünler',operators:'operatörler',reservations:'uçak listeleri',rezervasyonlar:'rezervasyonlar',pnrLedger:'PNR',operasyon:'operasyon',transfer:'transfer',opsgrup:'gruplar',tanimlar:'tanımlar',gorevler:'görevler',duyurular:'duyurular',ekip:'ekip',magmuh:'mağaza muhasebesi',ekipek:'ekip ayarları',rehbildirim:'rehber bildirimleri'};
+function _bulutEtiket(kind){ return _BULUT_ETIKET[kind]||kind; }
+function _bulutBekliyorGoster(){
+  try{
+    if(!window._cloudEsitlendi||window._pushBusy) return;
+    const H=window._cloudHata; if(H&&H.size) return; // hata durumu görünür kalsın
+    const B=window._cloudBekleyen; if(!B||!B.size) return;
+    _setCloud('ok','Bulut: bekliyor… ('+[...B].map(_bulutEtiket).join(', ')+')');
+  }catch(e){}
+}
+
 function _cloudQueue(kind){
   if(!_cloudOn) return;
   (window._cloudBekleyen=window._cloudBekleyen||new Set()).add(kind);
+  _bulutBekliyorGoster(); // G-010 (F)
   clearTimeout(_cloudT[kind]);
   if(!window._cloudEsitlendi){ _cloudT[kind]=setTimeout(()=>_cloudQueue(kind),3000); return; } // v835: ilk başarılı bulut çekimi tamamlanmadan HİÇBİR şey gönderilmez
   _cloudT[kind]=setTimeout(()=>_cloudPushKind(kind).catch(e=>{
@@ -13820,42 +14022,16 @@ async function _cloudPushKind(kind){
   if(!_cloudOn) return;
   window._pushBusy=(window._pushBusy||0)+1;
   try{ _setCloud('ok','Bulut: gönderiliyor… ('+kind+')'); }catch(e){}
-  try{ const r=await _cloudPushKindIc(kind); (window._cloudHata=window._cloudHata||new Set()).delete(kind); window._cloudBekleyen&&window._cloudBekleyen.delete(kind); return r; }
+  try{ const r=await _cloudPushKindIc(kind); (window._cloudHata=window._cloudHata||new Set()).delete(kind); window._cloudBekleyen&&window._cloudBekleyen.delete(kind); window._sonGonderim=new Date().toISOString(); return r; }
   finally{ window._pushBusy--;
     if(!window._pushBusy){ const H=window._cloudHata; 
       if(H&&H.size){ try{_setCloud('err','Bulut YAZMA HATASI ('+[...H].join(', ')+') — tıkla: detay');}catch(e){} }
+      else if(window._cloudBekleyen&&window._cloudBekleyen.size){ _bulutBekliyorGoster(); }
       else { try{_setCloud('ok','Bulut: eşitlendi');}catch(e){} } } }
 }
 async function _cloudPushKindIc(kind){
   if(!_cloudOn) return;
-  if(kind==='packages'){
-    const ups=[]; const cur=new Set();
-    _pkgCache.forEach(p=>{ if(!p||!p.id) return; cur.add(p.id); const sig=JSON.stringify(p); if(_sigPkg.get(p.id)!==sig){ ups.push(_pkgRow(p)); _sigPkg.set(p.id,sig); } });
-    const del=[..._sigPkg.keys()].filter(id=>!cur.has(id));
-    // Görselli paketler büyük — hepsi tek sorguda gidince "statement timeout" oluyordu. TEK TEK gönder + 1 retry.
-    if(ups.length){
-      const fail=[]; let sonHata=null;
-      for(const u of ups){
-        let r; try{ r=await sb.from('packages').upsert(u); }catch(e){ r={error:e}; }
-        if(r.error){ await new Promise(x=>setTimeout(x,900)); try{ r=await sb.from('packages').upsert(u); }catch(e){ r={error:e}; } }
-        if(r.error){ fail.push(u.id); _sigPkg.delete(u.id); sonHata=r.error; }
-      }
-      if(fail.length) throw new Error(fail.length+'/'+ups.length+' paket gönderilemedi — '+(sonHata&&sonHata.message||''));
-    }
-    for(let i=0;i<del.length;i+=100){ const p=del.slice(i,i+100); let r; try{ r=await sb.from('packages').delete().in('id',p); }catch(e){ r={error:e}; } if(r.error) throw r.error; p.forEach(id=>_sigPkg.delete(id)); }
-  } else if(kind==='operators'){
-    const ups=[]; const cur=new Set();
-    _opCache.forEach(o=>{ if(!o||!o.id) return; cur.add(o.id); const sig=JSON.stringify(o); if(_sigOp.get(o.id)!==sig){ ups.push({id:o.id,data:o,updated_at:new Date().toISOString(),updated_by:sbUser.id}); _sigOp.set(o.id,sig); } });
-    const del=[..._sigOp.keys()].filter(id=>!cur.has(id));
-    if(ups.length){
-      let r=await sb.from('operators').upsert(ups);
-      if(r.error){ // toplu gitmedi → tek tek
-        const fail=[]; let sonHata=r.error;
-        for(const u of ups){ const r2=await sb.from('operators').upsert(u); if(r2.error){ fail.push(u.id); _sigOp.delete(u.id); sonHata=r2.error; } }
-        if(fail.length) throw new Error(fail.length+'/'+ups.length+' operatör gönderilemedi — '+(sonHata&&sonHata.message||''));
-      }
-    }
-    for(let i=0;i<del.length;i+=100){ const p=del.slice(i,i+100); let r; try{ r=await sb.from('operators').delete().in('id',p); }catch(e){ r={error:e}; } if(r.error) throw r.error; p.forEach(id=>_sigOp.delete(id)); }
+  if(kind==='packages'||kind==='operators'){ await _urunOpGonder(kind); // G-010: ürün/operatör (silinecekler + kirli işareti) — veri/250 _urunOpGonder
   } else if(_KIND2COL[kind]){
     await _docPush(_KIND2COL[kind]);
   } else if(kind==='tanimlar'||kind==='gorevler'||kind==='duyurular'||kind==='ekip'||kind==='magmuh'||kind==='ekipek'||kind==='rehbildirim'){
@@ -13924,15 +14100,15 @@ function _onRemote(kind,p){
   try{
     if(kind==='packages'){
       if(p.eventType==='DELETE'){
-        const id=p.old&&p.old.id; if(!id||!_sigPkg.has(id)) return;
-        _sigPkg.delete(id); _pkgCache=_pkgCache.filter(x=>x.id!==id);
+        const id=p.old&&p.old.id; if(!id||!_uzakSilindi('packages',id)) return; // G-010: imza şartı yok (D)
+        _pkgCache=_pkgCache.filter(x=>x.id!==id);
         if(currentId===id){ showToast('Açık olduğun paket başka bir kullanıcı tarafından silindi','error',6000); }
       } else {
         const row=p.new; if(!row||!row.data) return;
         const sig=JSON.stringify(row.data);
         if(_sigPkg.get(row.id)===sig) return; // birebir aynı
         const _loc=_pkgCache.find(x=>x.id===row.id);
-        if(_loc && _canon(_loc)===_canon(row.data)){ _sigPkg.set(row.id,sig); return; } // içerik aynı = kendi kaydımızın yankısı (anahtar sırası farkı), uyarı verme
+        if(_loc && _canon(_loc)===_canon(row.data)){ _sigPkg.set(row.id,JSON.stringify(_loc)); return; } // içerik aynı = kendi kaydımızın yankısı (anahtar sırası farkı), uyarı verme. G-010b: imza YEREL nesnenin metni (bulut jsonb anahtarları yeniden sıralar; bulut metni yazılırsa ürün her gönderimde yeniden giderdi)
         _sigPkg.set(row.id,sig);
         const i=_pkgCache.findIndex(x=>x.id===row.id);
         if(i>=0)_pkgCache[i]=row.data; else _pkgCache.push(row.data);
@@ -13941,14 +14117,14 @@ function _onRemote(kind,p){
       idbSet('packages',_pkgCache);
     } else if(kind==='operators'){
       if(p.eventType==='DELETE'){
-        const id=p.old&&p.old.id; if(!id||!_sigOp.has(id)) return;
-        _sigOp.delete(id); _opCache=_opCache.filter(x=>x.id!==id);
+        const id=p.old&&p.old.id; if(!id||!_uzakSilindi('operators',id)) return; // G-010
+        _opCache=_opCache.filter(x=>x.id!==id);
       } else {
         const row=p.new; if(!row||!row.data) return;
         const sig=JSON.stringify(row.data);
         if(_sigOp.get(row.id)===sig) return;
         const _lo=_opCache.find(x=>x.id===row.id);
-        if(_lo && _canon(_lo)===_canon(row.data)){ _sigOp.set(row.id,sig); return; }
+        if(_lo && _canon(_lo)===_canon(row.data)){ _sigOp.set(row.id,JSON.stringify(_lo)); return; } // G-010b: yankıda imza = yerel metin
         _sigOp.set(row.id,sig);
         const i=_opCache.findIndex(x=>x.id===row.id);
         if(i>=0)_opCache[i]=row.data; else _opCache.push(row.data);
@@ -14063,6 +14239,7 @@ async function _cloudStart(session){
     { const _pr=await Promise.race([_pullP,new Promise((_,rej)=>setTimeout(()=>rej(new Error('Bulut çekimi 60 sn içinde tamamlanamadı — bağlantıyı kontrol edip sayfayı yenileyin')),60000))]); if(_pr!==true) throw _pr; }
     window._bootT&&(window._bootT.pullBit=performance.now());
     window._cloudEsitlendi=true; // v835
+    ['packages','operators'].forEach(k=>{ if(_kirliMi(k)) _cloudQueue(k); }); // G-010 (C): önceki oturumdan kalan gönderilmemiş değişiklik/silme şimdi gider
     _cloudSubscribe();
     renderPano&&renderPano();
     _setCloud('ok','Bulut: eşitlendi');
@@ -14131,6 +14308,7 @@ async function _boot(){
   let rb  = await idbGet('rehbildirim');   _rbCache     = Array.isArray(rb)?rb:[];
   let trf = await idbGet('transfer');      _trCache = (trf&&typeof trf==='object')?trf:null;
   let ogr = await idbGet('opsgrup');       _ogCache = (ogr&&typeof ogr==='object')?ogr:null;
+  try{ _syncKirliYukle(await idbGet('sync_kirli')); }catch(e){} // G-010
   await _docSigLoad(); _docBaseBaslat(); // v800
   window._bootT.idb=performance.now();
   // ── BULUT ÖNCELİKLİ AÇILIŞ ──
@@ -15433,6 +15611,12 @@ window.dioOps.gun=function(tarih){
     let uyarilar=[]; try{ const gf=Math.max(1,_isoDiff(_opsToday(),tarih)); uyarilar=_opsUyarilar(gf).filter(u=>u.tarih===tarih).map(u=>({tip:u.mutTip||'operasyon',mesaj:u.mesaj,kod:u.kod||'',voucher:u.voucher||''})); }catch(e){}
     return {tarih,transferSayi:transferler.length,tahsisSayi:tahsisler.length,uyariSayi:uyarilar.length,transferler,tahsisler,uyarilar};
   }catch(e){ return {hata:String(e&&e.message||e)}; }
+};
+// ═══ G-010: window.dioOps.esitleme() — SALT-OKUNUR bulut eşitleme durumu (veri DEĞİŞTİRMEZ; Set yerine dizi döner) ═══
+window.dioOps.esitleme=function(){
+  let kirli={}; try{ kirli=JSON.parse(JSON.stringify(_syncKirli)); }catch(e){}
+  let onayBekleyenSilme=0; try{ Object.keys(_silOnay).forEach(k=>{ onayBekleyenSilme+=(_silOnay[k].bekleyen||[]).length; }); }catch(e){} // G-010b
+  return {esitlendi:!!window._cloudEsitlendi,bekleyen:[...(window._cloudBekleyen||[])],hata:[...(window._cloudHata||[])],sonGonderim:window._sonGonderim||null,kirli,onayBekleyenSilme};
 };
 function _opsVeriDok(pkgId,kalkis){
   let box=document.getElementById('opsVdModal');
