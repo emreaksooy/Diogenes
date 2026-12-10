@@ -2653,7 +2653,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v876 · 10.12.2026';
+const APP_VER='v877 · 10.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -14931,14 +14931,20 @@ function tdMagTarihSet(zKey,val){ if(_magTarihYaz(zKey,val)) renderOpsGrup(); }
 function _magTarihYaz(zKey,val){
   const p=String(zKey||'').split('|'); if(p.length<3) return false;
   const m=/^g(\d+)_(\d+)$/.exec(p[2]); if(!m) return;
+  const oto=_isoAdd(p[1],+m[1]);
+  // G-013: bu yuvanın (sefer + gün + sıra) mağaza muhasebe kayıtları tarihle BİRLİKTE taşınır — kimlik (seferKey) yeni güne göre yenilenir,
+  // böylece senkron kaydı eski güne çekmez ve yeni boş kayıt açmaz. Hedef günde aynı tur + mağaza için başka kayıt varsa tarih DEĞİŞMEZ.
+  let _tasi=null;
+  try{ _tasi=_mmTarihTasiHazirla(p[0],p[1],+m[1],+m[2],val||oto); }catch(e){ _tasi=null; }
+  if(_tasi&&_tasi.cakisma){ showToast('Tarih değiştirilmedi — bu turun '+_fmtDateTR(val||oto)+' günü aynı mağazada zaten muhasebe kaydı var','error',6000); return false; }
   const all=getOperasyon();
   let rec=all.find(x=>x.pkgId===p[0]&&x.kalkis===p[1]);
   if(!rec){ rec={pkgId:p[0],kalkis:p[1],magazalar:[],oteller:[]}; all.push(rec); }
   rec.magazaTarih=rec.magazaTarih||{};
   const k='g'+m[1]+'_'+m[2];
-  const oto=_isoAdd(p[1],+m[1]);
   if(!val||val===oto) delete rec.magazaTarih[k]; else rec.magazaTarih[k]=val;
   setOperasyon(all);
+  try{ _mmTarihTasiUygula(p[0],p[1],+m[1],+m[2],_tasi); }catch(e){ try{ _hataKaydet('MAĞAZA/tarih taşıma',String(e&&e.message||e)); }catch(e2){} }
   showToast(val&&val!==oto?'Mağaza tarihi elle düzeltildi — plan ve rehber ekranı da bu tarihi kullanır':'Mağaza tarihi tur programına döndü','success');
   return true;
 }
@@ -15877,6 +15883,10 @@ window.dioOps.esitleme=function(){
   return {esitlendi:!!window._cloudEsitlendi,bekleyen:[...(window._cloudBekleyen||[])],hata:[...(window._cloudHata||[])],sonGonderim:window._sonGonderim||null,kirli,onayBekleyenSilme,
     surum:{yerel:_SURUM_NO,uzak:_surum.uzak,sonKontrol:_surum.sonKontrol}}; // G-011
 };
+// ═══ G-013: window.dioOps.magazaRapor(tarih) — SALT-OKUNUR: seçili mağaza GİRİŞ tarihi için Telegram rapor metni (gönderim YOK, veri DEĞİŞTİRMEZ) ═══
+window.dioOps.magazaRapor=function(tarih){
+  try{ return _mmRaporMetin(tarih||_opsToday()).metin; }catch(e){ return ''; }
+};
 function _opsVeriDok(pkgId,kalkis){
   let box=document.getElementById('opsVdModal');
   if(!box){ box=document.createElement('div'); box.id='opsVdModal';
@@ -16762,7 +16772,8 @@ function renderMagFirmalar(){
         +'</div>'
         +'<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border)">'
         +(((m.kalemler||[]).length)?('<table style="border-collapse:collapse;font-size:.66rem;width:100%"><tr><th style="text-align:left;color:var(--muted);font-weight:700;padding:1px 4px 1px 0">Kalem</th>'+_MG_PAYLAR.map(p=>'<th style="color:var(--muted);font-weight:700;padding:1px 3px">'+p.replace('Şef Rehber','Şef').replace('Acente','Acn').replace('Rehber','Reh').replace('Kaptan','Kpt')+'</th>').join('')+'</tr>'
-          +m.kalemler.map(kl=>{const py=kl.pay||{};return '<tr><td style="font-weight:800;padding:1px 4px 1px 0">'+esc(kl.ad)+'</td>'+_MG_PAYKEY.map(k2=>'<td style="text-align:center;color:#92400e;font-weight:700;padding:1px 3px">%'+esc(String(py[k2]!=null?py[k2]:'0'))+'</td>').join('')+'</tr>';}).join('')+'</table>'):'<span style="color:var(--muted);font-size:.7rem">Oran girilmedi</span>')
+          +m.kalemler.map(kl=>{const py=kl.pay||{};return '<tr><td style="font-weight:800;padding:1px 4px 1px 0">'+esc(kl.ad)+'</td>'+_MG_PAYKEY.map(k2=>'<td style="text-align:center;color:#92400e;font-weight:700;padding:1px 3px">%'+esc(String(py[k2]!=null?py[k2]:'0'))+'</td>').join('')+'</tr>';}).join('')+'</table>'
+          +(_mgYonetici()?'<button class="btn btn-outline btn-sm" style="margin-top:7px;font-size:.66rem;padding:3px 9px" title="Bu şablondaki payı, seçeceğiniz tarih aralığındaki ESKİ kayıtlara da uygular — önce önizleme gösterilir, onaylamadan hiçbir şey değişmez" onclick="mgGecmisAc(\''+g.id+'\','+si+')">Geçmiş kayıtlara uygula…</button>':'')):'<span style="color:var(--muted);font-size:.7rem">Oran girilmedi</span>')
         +'</div></div>').join('')||'<p class="section-tip">Henüz mağaza yok — "+ Mağaza Tanımla" ile ekle.</p>')
      +'</div>';
     box.innerHTML=h; return;
@@ -16882,6 +16893,7 @@ function mgMagKaydet(gid){
   const t=getTanimlar(); const f=(t.magazaFirmalari||[]).find(x=>x.id===gid); if(!f) return;
   f.subeler=f.subeler||[];
   if(window._mgMagEdit!=null&&f.subeler[window._mgMagEdit]){
+    try{ _mgSablonGecmisYaz(f.subeler[window._mgMagEdit],f.subeler[window._mgMagEdit].kalemler,kalemler); }catch(e){} // G-013: önceki pay şablon geçmişine (bugünden itibaren)
     Object.assign(f.subeler[window._mgMagEdit],{ad,sehir:g('mgMagSehir'),tur:g('mgMagTur'),tel:g('mgMagTel'),yetkili:g('mgMagYet'),adres:g('mgMagAdr'),opsAd:g('mgMagOpsAd'),opsTel:g('mgMagOpsTel'),mudurAd:g('mgMagMudAd'),mudurTel:g('mgMagMudTel'),kalemler});
     showToast('Mağaza güncellendi: '+ad,'success');
   } else {
@@ -17127,6 +17139,151 @@ function moDosyaAc(pkgId,kalkis){
   opsOpen(pkgId,kalkis);
   _tdTab='magaza';
   try{ renderOpsGrup(); }catch(e){}
+}
+
+// ═══ G-013 (v877) BÖLÜM 2 — şablondaki oranı GEÇMİŞ kayıtlara uygula (ONAYLI toplu işlem · yalnız yönetici) ═══
+// Formül eklemez/değiştirmez: hakediş tutarları mevcut _mmPaylar ile hesaplanır; yalnız kullanıcının ONAYLADIĞI kalemlerin `pay` ve `oran` alanı yazılır.
+// Şablon tanımı değişince eski kayıtların DEĞİŞMEMESİ kuralı aynen durur — bu işlem ayrı, elle başlatılan ve önizlemeli bir adımdır.
+function _mgYonetici(){ return !(sbRol&&sbRol!=='yonetici'); }
+function _mgKim(){ try{ return (sbUser&&sbUser.email)||'yerel'; }catch(e){ return 'yerel'; } }
+// pay karşılaştırması için sayısal biçim (pay nesnesi yoksa oran = acente; _mmPaylar ile aynı okuma)
+function _mgPayNorm(kl){ const o={}; const py=(kl&&kl.pay&&typeof kl.pay==='object')?kl.pay:null; _MG_PAYKEY.forEach(k2=>{ o[k2]=py?_tdN(py[k2]):(k2==='acente'?_tdN(kl&&kl.oran):0); }); return o; }
+function _mgPayEsit(a,b){ return _MG_PAYKEY.every(k2=>Math.abs((+a[k2]||0)-(+b[k2]||0))<1e-9); }
+// şablon kaydedilirken: payı değişen kalemin ÖNCEKİ payı hedef.sablonGecmis'e eklenir ("elle değiştirilmiş" ayrımı bununla yapılır)
+function _mgSablonGecmisYaz(hedef,eskiK,yeniK){
+  let n=0; if(!hedef) return 0;
+  (yeniK||[]).forEach(y=>{ const e=(eskiK||[]).find(x=>x&&x.ad===y.ad); if(!e) return;
+    const pe=_mgPayNorm(e), py=_mgPayNorm(y); if(_mgPayEsit(pe,py)) return;
+    (hedef.sablonGecmis=hedef.sablonGecmis||[]).push({tarih:new Date().toISOString(),kim:_mgKim(),ad:y.ad,eski:pe,yeni:py}); n++; });
+  if(hedef.sablonGecmis&&hedef.sablonGecmis.length>60) hedef.sablonGecmis=hedef.sablonGecmis.slice(-60);
+  return n;
+}
+// ÖNİZLEME — hiçbir şey yazmaz. Aralık = ZİYARET tarihi (başlangıç–bitiş, ikisi de zorunlu).
+function _mgGecmisOnizleme(gid,si,bas,bit,kalemAd){
+  const f=_moFirmalar().find(x=>x.id===gid); const sb=f&&(f.subeler||[])[si];
+  if(!f||!sb) return {hata:'Mağaza bulunamadı',satirlar:[]};
+  const tOk=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''));
+  if(!tOk(bas)||!tOk(bit)) return {hata:'Önce tarih aralığını gir (başlangıç ve bitiş ziyaret tarihi)',satirlar:[]};
+  if(bas>bit) return {hata:'Başlangıç tarihi bitişten sonra olamaz',satirlar:[]};
+  const sk=(sb.kalemler||[]).find(x=>x&&x.ad===kalemAd);
+  if(!kalemAd||!sk) return {hata:'Şablondaki kalemi seç',satirlar:[]};
+  const yeni=_mgPayNorm(sk);
+  const yeniPay=(sk.pay&&typeof sk.pay==='object')?JSON.parse(JSON.stringify(sk.pay)):{acente:String(_tdN(sk.oran)),rehber:'0',ofis:'0',sef:'0',kaptan:'0'};
+  const yeniOran=String(_MG_PAYKEY.reduce((t,k2)=>t+yeni[k2],0));
+  const eskiler=(sb.sablonGecmis||[]).filter(g=>g&&g.ad===kalemAd).map(g=>g.eski).filter(Boolean); const gecmisVar=eskiler.length>0;
+  const subeAd=String(sb.ad||sb.sehir||''); const kapaliD=d=>d==='mutabik'||d==='tahsil'; const satirlar=[];
+  getMagMuhAktif().filter(k=>k.firmaId===gid&&String(k.magaza||'')===subeAd).forEach(k=>{ const tz=String(_pdate(k.tarih)||''); if(!tz||tz<bas||tz>bit) return;
+    (k.magKalemler||[]).forEach((x,i)=>{ if(!x||x.durum==='iptal'||x.ad!==kalemAd) return;
+      const eski=_mgPayNorm(x);
+      const eskiHak=_mmPaylar({magKalemler:[x]}), yeniHak=_mmPaylar({magKalemler:[Object.assign({},x,{pay:yeniPay,oran:yeniOran})]}); // mevcut formül
+      const ayni=_mgPayEsit(eski,yeni); const kapali=kapaliD(x.durum)||kapaliD(k.durum);
+      const elle=gecmisVar&&!ayni&&!eskiler.some(e=>_mgPayEsit(e,eski));
+      satirlar.push({kid:k.id,i,tarih:tz,kod:String(k.kod||''),rehber:String(k.rehberAd||''),ciro:_tdN(x.ciro),para:k.para||'EUR',durum:x.durum||'',
+        eski,yeni,eskiHak,yeniHak,fark:yeniHak.acente-eskiHak.acente,kapali,elle,ayni,secili:gecmisVar&&!kapali&&!elle&&!ayni}); }); });
+  satirlar.sort((a,b)=>String(a.tarih).localeCompare(String(b.tarih)));
+  return {satirlar,gecmisVar,yeni,yeniPay,yeniOran,firma:f.ad||'',sube:subeAd,kalem:kalemAd,bas,bit};
+}
+// YAZMA — yalnız yönetici; secim=[{kid,i}]. Yalnız önizlemede görünen (aynı mağaza + aralık + kalem adı, iptal olmayan, payı farklı) kalemler yazılır.
+function _mgGecmisYaz(gid,si,kalemAd,secim,aralik){
+  if(!_mgYonetici()){ showToast('Bu işlemi yalnız yönetici yapabilir','error'); return 0; }
+  const P=_mgGecmisOnizleme(gid,si,(aralik||{}).bas,(aralik||{}).bit,kalemAd); if(P.hata) return 0;
+  const L=getMagMuh(); let n=0; const tarih=new Date().toISOString(), kim=_mgKim();
+  (secim||[]).forEach(s=>{ const row=P.satirlar.find(r=>r.kid===s.kid&&r.i===s.i); if(!row||row.ayni) return;
+    const k=L.find(x=>x.id===s.kid); const x=k&&(k.magKalemler||[])[s.i]; if(!x||x.ad!==kalemAd||x.durum==='iptal') return;
+    (x.payGecmis=x.payGecmis||[]).push({tarih,kim,eski:(x.pay&&typeof x.pay==='object')?JSON.parse(JSON.stringify(x.pay)):null,yeni:JSON.parse(JSON.stringify(P.yeniPay)),eskiOran:x.oran==null?'':x.oran,yeniOran:P.yeniOran});
+    x.pay=JSON.parse(JSON.stringify(P.yeniPay)); x.oran=P.yeniOran; n++; });
+  if(n){ setMagMuh(L);
+    _hataKaydet('MAĞAZA/oran','mağaza oranı toplu güncellendi: '+P.firma+(P.sube&&P.sube!==P.firma?' · '+P.sube:'')+', '+kalemAd+', '+n+' kalem, '+_fmtDateTR(P.bas)+'–'+_fmtDateTR(P.bit)); }
+  return n;
+}
+function mgGecmisKapat(){ const m=document.getElementById('mgGecmisModal'); if(m) m.remove(); window._mgGec=null; }
+function mgGecmisAc(gid,si){
+  if(!_mgYonetici()){ showToast('Bu işlemi yalnız yönetici yapabilir','error'); return false; }
+  const f=_moFirmalar().find(x=>x.id===gid); const sb=f&&(f.subeler||[])[si]; if(!sb||!(sb.kalemler||[]).length) return false;
+  const kl=(sb.kalemler||[]).filter(x=>(x.ad||'').trim());
+  window._mgGec={gid,si,bas:'',bit:'',kalem:kl.length===1?kl[0].ad:'',P:null,sec:[]}; // aralık varsayılan BOŞ — kullanıcı girmeden ilerlemez
+  _mgGecmisCiz(); return true;
+}
+function mgGecmisDegis(){ const G=window._mgGec; if(!G) return; const v=id=>((document.getElementById(id)||{}).value||'').trim();
+  G.bas=v('mgGecBas'); G.bit=v('mgGecBit'); G.kalem=v('mgGecKalem'); if(G.P){ G.P=null; G.sec=[]; _mgGecmisCiz(); } } // girdiler değişti → eski önizleme geçersiz
+function mgGecmisOnizle(){
+  const G=window._mgGec; if(!G) return false; const v=id=>((document.getElementById(id)||{}).value||'').trim();
+  G.bas=v('mgGecBas'); G.bit=v('mgGecBit'); G.kalem=v('mgGecKalem');
+  const P=_mgGecmisOnizleme(G.gid,G.si,G.bas,G.bit,G.kalem);
+  if(P.hata){ G.P=null; G.sec=[]; _mgGecmisCiz(); showToast(P.hata,'error',4500); return false; }
+  G.P=P; G.sec=P.satirlar.map(s=>!!s.secili); _mgGecmisCiz(); return true;
+}
+function mgGecmisSec(idx,val){ const G=window._mgGec; if(!G||!G.P||!G.P.satirlar[idx]||G.P.satirlar[idx].ayni) return; G.sec[idx]=!!val; _mgGecmisCiz(); }
+function mgGecmisHepsi(val){ const G=window._mgGec; if(!G||!G.P) return; G.sec=G.P.satirlar.map(s=>!!val&&!s.ayni); _mgGecmisCiz(); }
+function _mgGecmisSecili(){ const G=window._mgGec; if(!G||!G.P) return []; return G.P.satirlar.filter((s,i)=>G.sec[i]&&!s.ayni); }
+function mgGecmisUygula(){
+  const G=window._mgGec; if(!G||!G.P){ showToast('Önce önizleme al','error'); return; }
+  if(!_mgYonetici()){ showToast('Bu işlemi yalnız yönetici yapabilir','error'); return; }
+  const S=_mgGecmisSecili(); if(!S.length){ showToast('Uygulanacak kalem seçilmedi','error'); return; }
+  const X=S.reduce((t,s)=>t+s.eskiHak.acente,0), Y=S.reduce((t,s)=>t+s.yeniHak.acente,0); const para=S[0].para;
+  showConfirm('⚠️','Oranı Geçmiş Kayıtlara Uygula',S.length+' kalemin payı değişecek; toplam acente hakedişi '+_mmRaporTutar(X,para)+' → '+_mmRaporTutar(Y,para)+'. Geri alınamaz (eski değerler kayda not edilir).','Uygula',()=>{
+    const n=_mgGecmisYaz(G.gid,G.si,G.kalem,S.map(s=>({kid:s.kid,i:s.i})),{bas:G.bas,bit:G.bit});
+    mgGecmisKapat(); try{ renderMagFirmalar(); }catch(e){}
+    showToast(n?(n+' kalemin payı güncellendi — '+G.P.firma+' · '+G.kalem+' (acente hakedişi '+_mmRaporTutar(X,para)+' yerine '+_mmRaporTutar(Y,para)+')'):'Hiçbir kalem değişmedi',n?'success':'error',7000);
+  });
+}
+function _mgGecmisCiz(){
+  const G=window._mgGec; if(!G) return;
+  const f=_moFirmalar().find(x=>x.id===G.gid); const sb=f&&(f.subeler||[])[G.si]; if(!sb){ mgGecmisKapat(); return; }
+  let ov=document.getElementById('mgGecmisModal');
+  if(!ov){ ov=document.createElement('div'); ov.id='mgGecmisModal';
+    ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:4000;display:flex;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto';
+    ov.addEventListener('click',e=>{ if(e.target===ov) mgGecmisKapat(); });
+    document.body.appendChild(ov); }
+  const inp='padding:6px 9px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.8rem';
+  const th='background:var(--navy);color:#fff;padding:4px 7px;font-size:.6rem;text-align:left;white-space:nowrap';
+  const td='padding:4px 7px;font-size:.72rem;border-bottom:1px solid var(--border);white-space:nowrap';
+  const ET={acente:'A',rehber:'R',ofis:'O',sef:'Ş',kaptan:'K'};
+  const payY=p=>_MG_PAYKEY.filter(k2=>Math.abs(p[k2])>1e-9).map(k2=>ET[k2]+' %'+(Math.round(p[k2]*100)/100).toLocaleString('tr-TR')).join(' · ')||'%0';
+  const F=n=>(Math.round(n*100)/100).toLocaleString('tr-TR');
+  const hakY=p=>_MG_PAYKEY.filter(k2=>Math.abs(p[k2])>0.004).map(k2=>ET[k2]+' '+F(p[k2])).join(' · ')||'0';
+  const kl=(sb.kalemler||[]).filter(x=>(x.ad||'').trim());
+  let govde='';
+  if(G.P){ const P=G.P; const S=_mgGecmisSecili();
+    const top=k2=>S.reduce((t,s)=>t+(s.yeniHak[k2]-s.eskiHak[k2]),0);
+    const X=S.reduce((t,s)=>t+s.eskiHak.acente,0), Y=S.reduce((t,s)=>t+s.yeniHak.acente,0);
+    const rozet=s=>(s.ayni?'<span style="background:#e2e8f0;color:#475569;font-weight:800;font-size:.58rem;padding:1px 7px;border-radius:7px" title="Bu kalem zaten yeni payda — değişecek bir şey yok">güncel</span>':'')
+      +(s.kapali?'<span style="background:#fee2e2;color:#b91c1c;font-weight:800;font-size:.58rem;padding:1px 7px;border-radius:7px" title="Mutabık / tahsil edilmiş — varsayılan olarak seçilmez">kapalı</span> ':'')
+      +(s.elle?'<span style="background:#fef3c7;color:#92400e;font-weight:800;font-size:.58rem;padding:1px 7px;border-radius:7px" title="Bu kalemin payı şablonun eski değerinden farklı — elle özel pay girilmiş olabilir; varsayılan olarak seçilmez">elle değiştirilmiş</span>':'');
+    govde=(P.gecmisVar?'':'<div style="background:#fef3c7;border:1.5px solid #fcd34d;border-radius:10px;padding:7px 12px;margin:10px 0;font-size:.74rem;color:#92400e"><b>Bu kalemin eski şablon değeri kayıtlı değil</b> (şablon geçmişi v877\'den itibaren tutuluyor) — hangi satırın elle değiştirildiği ayırt edilemiyor. Bu yüzden <b>hiçbir satır otomatik seçilmedi</b>; uygulanacakları siz işaretleyin.</div>')
+     +(P.satirlar.length?('<div style="overflow-x:auto;margin-top:10px"><table style="border-collapse:collapse;width:100%"><tr>'
+       +'<th style="'+th+'"><input type="checkbox" class="mg-gec-hepsi" title="Tümünü seç / kaldır" '+(S.length&&S.length===P.satirlar.filter(s=>!s.ayni).length?'checked':'')+' onchange="mgGecmisHepsi(this.checked)"></th>'
+       +'<th style="'+th+'"></th><th style="'+th+'">Ziyaret</th><th style="'+th+'">Tur</th><th style="'+th+'">Rehber</th><th style="'+th+';text-align:right">Ciro</th><th style="'+th+'">Eski pay</th><th style="'+th+'">Yeni pay</th><th style="'+th+'">Eski hakediş</th><th style="'+th+'">Yeni hakediş</th><th style="'+th+';text-align:right">Acente farkı</th></tr>'
+       +P.satirlar.map((s,i)=>'<tr style="'+(G.sec[i]&&!s.ayni?'background:#f0fdf4':(s.ayni?'opacity:.55':''))+'">'
+         +'<td style="'+td+'"><input type="checkbox" class="mg-gec-sec" '+(G.sec[i]&&!s.ayni?'checked ':'')+(s.ayni?'disabled ':'')+'onchange="mgGecmisSec('+i+',this.checked)"></td>'
+         +'<td style="'+td+';padding-left:0">'+rozet(s)+'</td>'
+         +'<td style="'+td+'"><b>'+_fmtDateTR(s.tarih)+'</b></td><td style="'+td+'">'+esc(s.kod||'—')+'</td><td style="'+td+'">'+esc(s.rehber||'—')+'</td>'
+         +'<td style="'+td+';text-align:right"><b>'+F(s.ciro)+'</b> '+esc(s.para)+'</td>'
+         +'<td style="'+td+'">'+payY(s.eski)+'</td><td style="'+td+';color:#166534;font-weight:700">'+payY(s.yeni)+'</td>'
+         +'<td style="'+td+'">'+hakY(s.eskiHak)+'</td><td style="'+td+';color:#166534;font-weight:700">'+hakY(s.yeniHak)+'</td>'
+         +'<td style="'+td+';text-align:right;font-weight:800;color:'+(s.fark<0?'#b91c1c':'#166534')+'">'+(s.fark>0?'+':'')+F(s.fark)+'</td></tr>').join('')
+       +'</table></div>'
+       +'<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:.76rem">'
+       +'<b>Seçili '+S.length+' / '+P.satirlar.length+' kalem</b>'
+       +'<span>acente hakedişi <b>'+F(X)+'</b> → <b>'+F(Y)+'</b></span>'
+       +'<span>Toplam fark (acente): <b style="color:'+(Y-X<0?'#b91c1c':'#166534')+'">'+(Y-X>0?'+':'')+F(Y-X)+'</b></span>'
+       +['rehber','ofis','sef','kaptan'].filter(k2=>Math.abs(top(k2))>0.004).map(k2=>'<span style="color:var(--muted)">'+({rehber:'Rehber',ofis:'Ofis',sef:'Şef',kaptan:'Kaptan'})[k2]+': '+(top(k2)>0?'+':'')+F(top(k2))+'</span>').join('')
+       +'<button class="btn btn-primary btn-sm" style="margin-left:auto'+(S.length?'':';opacity:.5')+'" '+(S.length?'':'disabled ')+'onclick="mgGecmisUygula()">Seçili '+S.length+' kaleme uygula…</button></div>'
+       +'<div style="font-size:.66rem;color:var(--muted);margin-top:6px">Yalnız işaretli kalemlerin payı ve oranı değişir; ciro, durum ve diğer alanlar aynı kalır. Eski pay her kalemde not edilir. İptal kalemler listelenmez.</div>')
+       :'<p style="font-size:.8rem;color:var(--muted);margin:12px 0">Bu aralıkta "'+esc(P.kalem)+'" kalemi olan kayıt yok.</p>');
+  }
+  ov.innerHTML='<div style="width:min(980px,100%);background:#fff;border-radius:16px;padding:20px 22px" onclick="event.stopPropagation()">'
+    +'<div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;flex-wrap:wrap"><b style="font-size:.95rem">Oranı geçmiş kayıtlara uygula</b>'
+    +'<span style="color:var(--muted);font-size:.74rem">'+esc((f&&f.ad)||'')+' · '+esc(sb.ad||sb.sehir||'')+'</span>'
+    +'<button class="btn btn-outline btn-sm" style="margin-left:auto" onclick="mgGecmisKapat()">Kapat</button></div>'
+    +'<p style="font-size:.72rem;color:var(--muted);margin:0 0 10px">Şablondaki <b>güncel</b> pay, seçtiğiniz ziyaret tarihi aralığındaki eski kayıtlara uygulanır. Önce önizleme gelir; onaylamadan hiçbir şey değişmez.</p>'
+    +'<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">'
+    +'<label style="font-size:.64rem;font-weight:800;color:var(--muted);display:flex;flex-direction:column;gap:3px">ZİYARET TARİHİ — BAŞLANGIÇ<input type="date" id="mgGecBas" value="'+esc(G.bas||'')+'" onchange="mgGecmisDegis()" style="'+inp+'"></label>'
+    +'<label style="font-size:.64rem;font-weight:800;color:var(--muted);display:flex;flex-direction:column;gap:3px">BİTİŞ<input type="date" id="mgGecBit" value="'+esc(G.bit||'')+'" onchange="mgGecmisDegis()" style="'+inp+'"></label>'
+    +'<label style="font-size:.64rem;font-weight:800;color:var(--muted);display:flex;flex-direction:column;gap:3px">KALEM<select id="mgGecKalem" onchange="mgGecmisDegis()" style="'+inp+'"><option value="">— kalem seç —</option>'
+      +kl.map(x=>'<option value="'+esc(x.ad)+'"'+(G.kalem===x.ad?' selected':'')+'>'+esc(x.ad)+' ('+payY(_mgPayNorm(x))+')</option>').join('')+'</select></label>'
+    +'<button class="btn btn-primary btn-sm" onclick="mgGecmisOnizle()">Önizle</button></div>'
+    +govde+'</div>';
 }
 // ═══ MAĞAZA MOTORU (firma / atama çözümü) — G-009: ev modül taşımasıyla oluşturuldu ═══
 // ── kaynak: magaza/320-magaza-operasyonu ──
@@ -20860,7 +21017,7 @@ function renderMagKalem(){
     </table></div></div>`;
   box.innerHTML=h;
 }
-function mmKalemGit(kid){ try{ const k=getMagMuh().find(x=>x.id===kid); if(!k) return; _mmAy=String(_mmDonemTarih(k)||_pdate(k.tarih)||'').slice(0,7)||_mmAy; window._mmTurAcik=window._mmTurAcik||new Set(); window._mmTurAcik.add((String(k.kod||'').trim().toUpperCase()||'—')+'|'+String(k.kalkis||'')+'|'+String(k.rehberAd||'').trim()); mmTab('muh'); setTimeout(()=>{ try{ const el=document.querySelector('[data-mmkid="'+kid+'"]'); if(el) el.scrollIntoView({block:'center'}); }catch(e){} },80); }catch(e){} }
+function mmKalemGit(kid){ try{ const k=getMagMuh().find(x=>x.id===kid); if(!k) return; _mmAy=String(_mmDonemTarih(k)||_pdate(k.tarih)||'').slice(0,7)||_mmAy; window._mmTurAcik=window._mmTurAcik||new Set(); window._mmTurAcik.add((String(k.kod||'').trim().toUpperCase()||'—')+'|'+String(k.kalkis||'')+'|'+String(k.rehberAd||'').trim()); try{ window._mmTurAcik.add(_mmKartAnahtar(k)); }catch(e){} /* G-013: v844 kart anahtarı (sefer kimliği) */ mmTab('muh'); setTimeout(()=>{ try{ const el=document.querySelector('[data-mmkid="'+kid+'"]'); if(el) el.scrollIntoView({block:'center'}); }catch(e){} },80); }catch(e){} }
 function mmKalemExcel(){
   if(typeof XLSX==='undefined'){ showToast('Excel kütüphanesi yüklenemedi','error'); return; }
   const rows=[...document.querySelectorAll('#magmuhKalemWrap table tr')];
@@ -21273,6 +21430,10 @@ function _mmZiyaretSenk(){
         if(dev){ setOperasyon(all); }
       }
     }catch(e){ console.warn('mm atama devri',e); }
+    // G-013: TARİH DÜZELTMESİ TAKİBİ — mağaza tarihi Plan/Turlar/tur dosyasından (muhasebeye yazamayan kullanıcı ya da başka cihaz) düzeltildiyse
+    // program satırı yeni güne geçer; yuvanın PROGRAM gününde kalmış kayıt aynı ziyaretin kaydıdır → peşinden taşınır (yeni boş kayıt açılmaz).
+    let tak=0;
+    try{ tak=_mmTarihTakip(L,(_moSatirlar(_isoAdd(bugun,-60))||[]).filter(r=>r.firmaId)); }catch(e){ console.warn('mm tarih takibi',e); }
     const rows2=(_moSatirlar(_isoAdd(bugun,-60))||[]).filter(r=>r.tarih<=bugun&&r.firmaId); rows.length=0; rows2.forEach(r=>rows.push(r));
     const gecerliKeys=_mmGecerliMap(rows);
     rows.forEach(r=>{
@@ -21321,7 +21482,8 @@ function _mmZiyaretSenk(){
         if(k2&&!String(k2.rehPax||'').trim()&&_tdN(b.pax)){ k2.rehPax=String(_tdN(b.pax)); oto++; } // v737: mağazaya giren pax
       });
     }catch(e){}
-    if(n||temiz||oto){ setMagMuh(L);
+    if(n||temiz||oto||tak){ setMagMuh(L);
+      if(tak) showToast(tak+' mağaza kaydı düzeltilen ziyaret tarihine taşındı','success',4500);
       if(oto) showToast(oto+' rehber bildirimi kayda otomatik işlendi','success',4500);
       if(n) showToast(n+' geçmiş ziyaret muhasebeye taşındı — bildirimleri gir','success',5000);
       if(temiz) showToast(temiz+' kalıntı ziyaret düşürüldü (mağaza programı değişmiş)',null,4500);
@@ -21407,7 +21569,9 @@ function mmKalemSet(id,i,f,v){ const k=getMagMuh().find(x=>x.id===id); if(!k||!k
 function mmKalemDel(id,i){ const k=getMagMuh().find(x=>x.id===id); if(!k) return; k.magKalemler.splice(i,1); setMagMuh(getMagMuh()); renderMagMuh(); }
 function mmSablonYap(id){ const k=getMagMuh().find(x=>x.id===id); if(!k||!k.firmaId) return;
   const t=getTanimlar(); const fm=(t.magazaFirmalari||[]).find(x=>x.id===k.firmaId); if(!fm) return;
-  fm.kalemler=(k.magKalemler||[]).filter(x=>(x.ad||'').trim()).map(x=>({ad:x.ad,oran:x.oran}));
+  const _yeniK=(k.magKalemler||[]).filter(x=>(x.ad||'').trim()).map(x=>({ad:x.ad,oran:x.oran}));
+  try{ _mgSablonGecmisYaz(fm,fm.kalemler,_yeniK); }catch(e){} // G-013: önceki oran şablon geçmişine
+  fm.kalemler=_yeniK;
   setTanimlar(t); showToast(fm.ad+' kalem şablonu güncellendi ('+fm.kalemler.length+' kalem)','success'); }
 function mmAcKapa(id){ _mmAcik.has(id)?_mmAcik.delete(id):_mmAcik.add(id); renderMagMuh(); }
 function _mmBildirimKart(){
@@ -21475,6 +21639,7 @@ function renderMagMuh(){
     </div>`;
   { const bekTum=getMagMuhAktif().filter(k=>_mmKayitDurum(k)==='bekliyor');
     if(bekTum.length) h+=`<div style="background:#fef3c7;border:1.5px solid #fcd34d;border-radius:10px;padding:7px 12px;margin-bottom:10px;font-size:.78rem;color:#92400e"><b>⚠ ${bekTum.length} ziyaretin mağaza bildirimi bekleniyor</b>${bekTum.some(k=>String(_pdate(k.tarih)||'').slice(0,7)!==_mmAy)?' (bazıları başka aylarda — ay filtresini değiştir)':''}</div>`; }
+  h+=_mmRaporSatirH(inp)+_mmVadeKartH(); // G-013
   if(!L.length&&!planL.length){ box.innerHTML=h+'<p style="color:var(--muted);font-size:.85rem">Bu ayda kayıt/planlı ziyaret yok — \'+ Bildirim Kaydı\' ile başla.</p></div>'; return; }
   h+=(()=>{
   // ── TUR BAZLI "BALON" KARTLAR ──
@@ -21546,10 +21711,11 @@ function renderMagMuh(){
         const _kdur=_mmKayitDurum(k);
         const dd={onay:['Onaylandı','#dcfce7','#166534'],bekliyor:['Bekliyor','#fef3c7','#92400e'],bekleme:['Beklemede satış','#ede9fe','#6d28d9'],iptal:['İptal','#fee2e2','#b91c1c']}[_kdur];
         const farkHtml=(c.reh>0&&c.mag>0)?(Math.abs(c.fark)<0.01?'<span style="color:#166534;font-weight:800">✓</span>':`<span style="color:${c.farkY>5?'#b91c1c':'#b45309'};font-weight:800">${c.fark>0?'+':''}${(Math.round(c.fark*100)/100).toLocaleString('tr-TR')}</span>`):'—';
-        g2h+=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px dashed #e2e8f0;font-size:.76rem">
-          <b style="min-width:78px">${_fmtDateTR(_pdate(k.tarih)||'')}</b>
-          <span style="min-width:170px">🏬 <b>${esc((fm&&fm.ad)||'mağaza seçilmedi')}</b>${k.magaza?` <span style="color:var(--muted);font-size:.68rem">${esc(k.magaza)}</span>`:''}</span>
-          <span style="font-size:.72rem;white-space:nowrap">M: <b>${F(c.mag)}</b> · R: <b>${F(c.reh)}</b> · ${farkHtml}</span>
+        const _gp=_mmGirenPax(k), _grp=_tdN(k.pax), _bk=_mmKalemBol(k).bek.ciro; // G-013: yalnız gösterim
+        g2h+=`<div data-mmkid="${k.id}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px dashed #e2e8f0;font-size:.76rem">
+          <b style="min-width:78px" title="Ziyaret (mağazaya giriş) tarihi — 📝 Bildirim penceresinden düzeltilir">${_fmtDateTR(_pdate(k.tarih)||'')}</b>
+          <span style="min-width:170px">🏬 <b>${esc((fm&&fm.ad)||'mağaza seçilmedi')}</b>${k.magaza?` <span style="color:var(--muted);font-size:.68rem">${esc(k.magaza)}</span>`:''}${(_gp>0&&_grp>0&&_gp!==_grp)?` <span title="Mağazaya giren pax / grup pax" style="background:#eef2f7;color:var(--navy);font-weight:700;font-size:.62rem;padding:1px 7px;border-radius:7px;white-space:nowrap">giren ${_gp} / grup ${_grp}</span>`:''}</span>
+          <span style="font-size:.72rem;white-space:nowrap">M: <b>${F(c.mag)}</b>${_bk>0?` <span title="Toplamın beklemedeki kısmı (ödeme/havale bekleniyor)" style="color:#6d28d9;font-weight:700">(bekleme ${F(_bk)})</span>`:''} · R: <b>${F(c.reh)}</b> · ${farkHtml}</span>
           <span style="font-size:.72rem;white-space:nowrap">${(()=>{try{
             const p=_mmPaylar(k); const F2=v=>(Math.round(v*100)/100).toLocaleString('tr-TR');
             let t='<b style="color:var(--primary)">Acente: '+F2(p.acente)+'</b>';
@@ -21682,6 +21848,7 @@ function mmBildKaydet(id,zorla){ if(!_mmYazYetki()) return;
   if(k&&t&&t.id===id){
     k.magKalemler=JSON.parse(JSON.stringify(t.magKalemler||[]));
     k.rehCiro=t.rehCiro; k.not=t.not; k.para=t.para;
+    if(t.rehPax!==undefined) k.rehPax=t.rehPax; // G-013: mağazaya giren pax (elle)
     k.magOnay=true; // Kaydet'e basmak bildirimdir — kalemsiz Kaydet 'satış yok (0)' demektir
     setMagMuh(getMagMuh());
   }
@@ -21698,6 +21865,7 @@ function mmBildAc(id){
   const k=getMagMuh().find(x=>x.id===id); if(!k) return;
   window._mmBildId=id;
   window._mmBildTaslak=JSON.parse(JSON.stringify(k)); // KAYDET'e basılmadıkça hiçbir şey kayda yazılmaz
+  window._mmBolAcik=null; window._mmBildYuva={id,yuva:_mmKayitYuva(k)}; // G-013: program yuvası (ziyaret tarihi alanı için)
   mmBildDoldur(id);
 }
 function _mmT(){ return window._mmBildTaslak; }
@@ -21738,6 +21906,9 @@ function mmBildDoldur(id){
   let onerHtml=''; try{ const bl=getRehBildirim().filter(x=>x.rehberAd&&_rehbBildEsle(x,k));
     onerHtml=bl.map(b=>`<span style="font-size:.7rem;color:var(--primary);cursor:pointer;font-weight:700" title="Rehberin uygulamadan gönderdiği bildirim — tıkla, rehber cirosuna yaz" onclick="mmTSet('rehCiro','${esc(b.tutar)}')">📲 rehber bildirdi: ${esc(b.tutar)} ${esc(b.para||'')}</span>`).join(' '); }catch(e){}
   const farkHtml=(c.reh>0&&c.mag>0)?(Math.abs(c.fark)<0.01?'<span style="color:#166534;font-weight:800">✓ tutuyor</span>':`<span style="color:${c.farkY>5?'#b91c1c':'#b45309'};font-weight:800">fark ${c.fark>0?'+':''}${(Math.round(c.fark*100)/100).toLocaleString('tr-TR')} (%${Math.round(c.farkY)})</span>`):'';
+  const _yv=(window._mmBildYuva&&window._mmBildYuva.id===id)?window._mmBildYuva.yuva:null; // G-013
+  const _bugun=_opsToday(); const _bol=_mmKalemBol(k); const _F0=n=>(Math.round(n*100)/100).toLocaleString('tr-TR');
+  let _rbPax=0; try{ const b=getRehBildirim().find(b2=>_rehbBildEsle(b2,k)); if(b) _rbPax=_tdN(b.pax); }catch(e){}
   ov.innerHTML=`<div style="width:min(580px,100%);background:#fff;border-radius:16px;padding:20px 22px" onclick="event.stopPropagation()">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
       <b style="font-size:.95rem">📝 Mağaza Bildirimi</b>
@@ -21745,7 +21916,12 @@ function mmBildDoldur(id){
       <button class="btn btn-outline btn-sm" style="margin-left:auto" onclick="mmBildVazgec()">Vazgeç</button>
       <button class="btn btn-primary btn-sm" onclick="mmBildKaydet('${k.id}')">💾 Kaydet</button>
     </div>
-    <div style="font-size:.72rem;color:var(--muted);margin-bottom:10px">${_fmtDateTR(_pdate(k.tarih)||'')} · ${esc(k.kod||'—')} · ${esc(k.rehberAd||'—')}${k.pax?' · '+esc(String(k.pax))+' pax':''}</div>
+    <div style="font-size:.72rem;color:var(--muted);margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label style="font-weight:700;color:var(--navy);display:inline-flex;align-items:center;gap:5px" title="Grubun mağazaya GERÇEKTEN girdiği gün. Değişince plan, rehber ekranı ve bu kayıt aynı tarihi gösterir; kalemler ve durum kayıtla kalır.">Ziyaret tarihi
+        <input type="date" class="mm-ziyaret-tarih" value="${esc(_pdate(k.tarih)||'')}" onchange="mmZiyaretTarihSet('${k.id}',this.value)" style="${inp};padding:3px 6px;font-size:.74rem;${_yv&&_yv.oto&&_yv.oto!==_pdate(k.tarih)?'border-color:#b45309;color:#b45309;font-weight:700':''}"></label>
+      ${_yv&&_yv.oto&&_yv.oto!==_pdate(k.tarih)?`<span style="color:#b45309;font-weight:700">programda ${_fmtDateTR(_yv.oto)} <a href="javascript:void(0)" onclick="mmZiyaretTarihSet('${k.id}','${_yv.oto}')" style="color:#b45309">↺ programa dön</a></span>`:''}
+      <span>${esc(k.kod||'—')} · ${esc(k.rehberAd||'—')}${k.pax?' · '+esc(String(k.pax))+' pax':''}</span>
+    </div>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap">
       <b style="font-size:.74rem">KALEMLER</b>
       <button class="btn btn-outline btn-sm" onclick="mmTKalemAdd()">+ Kalem</button>
@@ -21753,7 +21929,7 @@ function mmBildDoldur(id){
       <button class="btn btn-sm" style="${window._mmOranAc?'background:#7c3aed;color:#fff;border:1.5px solid #7c3aed':'background:#fff;color:#7c3aed;border:1.5px solid #ddd6fe'}" onclick="window._mmOranAc=!window._mmOranAc;mmBildDoldur('${k.id}')" title="Komisyon oranlarını göster/gizle — oranlar şablondan gelir, gerekirse burada değiştirilir">% Özel oran</button>
       <label style="font-size:.7rem;font-weight:700;margin-left:auto">Para <select onchange="mmTSet('para',this.value)" style="${inp};width:auto">${['EUR','USD','TRY'].map(p=>`<option ${(k.para||'EUR')===p?'selected':''}>${p}</option>`).join('')}</select></label>
     </div>
-    <table style="border-collapse:collapse;width:100%">${(k.magKalemler||[]).map((x,i)=>{const kk=_tdN(x.ciro)*_tdN(x.oran)/100;const xd=KDAD[kdN(x.durum)];return `<tr>
+    <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%">${(k.magKalemler||[]).map((x,i)=>{const kk=_tdN(x.ciro)*_tdN(x.oran)/100;const xd=KDAD[kdN(x.durum)];return `<tr>
       <td style="padding:2px 4px"><select aria-label="Kalem türü" class="mm-k-ad" data-i="${i}" onchange="mmTKalemSecim(${i},this.value)" style="${inp};width:126px">
         <option value="">— kalem seç —</option>
         ${sablonK.map(sk=>`<option value="${esc(sk.ad)}" ${(x.ad||'')===sk.ad?'selected':''}>${esc(sk.ad)}</option>`).join('')}
@@ -21763,18 +21939,22 @@ function mmBildDoldur(id){
       ${window._mmOranAc?`<td style="padding:2px 4px;white-space:nowrap"><input value="${esc(x.oran||'')}" inputmode="decimal" placeholder="%" onchange="mmTKalemSet(${i},'oran',this.value)" style="${inp};width:50px;text-align:right"> %</td>`:''}
       <td style="padding:2px 6px;font-size:.74rem;color:var(--primary);font-weight:700;white-space:nowrap">${(Math.round(kk*100)/100).toLocaleString('tr-TR')}</td>
       <td style="padding:2px 4px"><select aria-label="Kalem durumu" class="mm-k-durum" data-i="${i}" onchange="mmTKalemSet(${i},'durum',this.value)" title="Bu kalemin durumu" style="${inp};width:auto;font-size:.66rem;font-weight:700;background:${xd[1]};color:${xd[2]}">${Object.keys(KDAD).map(d2=>`<option value="${d2}" ${kdN(x.durum)===d2?'selected':''}>${KDAD[d2][0]}</option>`).join('')}</select></td>
-      <td><button style="background:none;border:none;color:var(--muted);cursor:pointer" onclick="mmTKalemDel(${i})">✕</button></td></tr>
+      <td style="white-space:nowrap">${(kdN(x.durum)==='onay'&&_tdN(x.ciro)>0)?`<button title="Beklemeye böl — bu kalemin bir kısmı beklemede (ödeme/havale bekleniyor) ise tutarı gir: kalem ikiye ayrılır, toplam ciro ve paylar değişmez" style="background:none;border:1px solid #ddd6fe;border-radius:7px;color:#6d28d9;cursor:pointer;font-size:.64rem;font-weight:700;padding:2px 6px" onclick="mmTBolAc(${i})">⏸ böl</button>`:''}<button style="background:none;border:none;color:var(--muted);cursor:pointer" onclick="mmTKalemDel(${i})">✕</button></td></tr>
+      ${kdN(x.durum)==='bekliyor'?`<tr><td colspan="7" style="padding:0 4px 7px 14px"><label style="font-size:.66rem;font-weight:700;color:#6d28d9;display:inline-flex;align-items:center;gap:5px" title="Bekleyen tutarın ödeneceği / havalenin geleceği gün (isteğe bağlı). Geçince 'Vadesi geçen beklemeler' listesine düşer.">Ödeme / havale tarihi <input type="date" class="mm-k-bektarih" data-i="${i}" value="${esc(x.bekTarih||'')}" onchange="mmTKalemSet(${i},'bekTarih',this.value)" style="${inp};padding:3px 6px;font-size:.72rem"></label>${(x.bekTarih&&x.bekTarih<_bugun)?' <b style="font-size:.64rem;color:#b91c1c">vadesi geçti</b>':''}</td></tr>`:''}
+      ${window._mmBolAcik===i&&kdN(x.durum)==='onay'?`<tr><td colspan="7" style="padding:2px 4px 8px 14px;background:#faf7ff"><span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:.68rem;font-weight:700;color:#6d28d9">Beklemede kalan tutar <input id="mmBolTutar" inputmode="decimal" placeholder="örn. 5000" style="${inp};width:96px;text-align:right" onkeydown="if(event.key==='Enter')mmTKalemBol(${i},this.value)"> <button class="btn btn-sm" style="background:#7c3aed;color:#fff;border:1.5px solid #7c3aed" onclick="mmTKalemBol(${i},document.getElementById('mmBolTutar').value)">Böl</button> <button class="btn btn-outline btn-sm" onclick="mmTBolAc(-1)">vazgeç</button> <span style="font-weight:500;color:var(--muted)">kalem ikiye ayrılır: onaylı ${_F0(_tdN(x.ciro))} − tutar · beklemede tutar (aynı ad, aynı pay)</span></span></td></tr>`:''}
       ${window._mmOranAc?(()=>{ const px=(x.pay&&typeof x.pay==='object')?x.pay:{acente:x.oran||'',rehber:'',ofis:'',sef:'',kaptan:''};
         const et={acente:'Acente',rehber:'Rehber',ofis:'Ofis',sef:'Şef',kaptan:'Kaptan'};
         const top=['acente','rehber','ofis','sef','kaptan'].reduce((t,p2)=>t+_tdN(px[p2]),0);
         return `<tr><td colspan="7" style="padding:2px 4px 8px 14px;background:#faf7ff">
           <span style="display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap">
           ${Object.keys(et).map(p2=>`<label style="font-size:.62rem;font-weight:700;color:#6d28d9;display:inline-flex;align-items:center;gap:3px">${et[p2]} <input value="${esc(px[p2]!=null?px[p2]:'')}" inputmode="decimal" onchange="mmTKalemPay(${i},'${p2}',this.value)" style="${inp};width:46px;text-align:right;padding:3px 5px"> %</label>`).join('')}
-          <b style="font-size:.66rem;color:${Math.abs(top-_tdN(x.oran))<0.01?'#166534':'#6d28d9'}">Σ %${Math.round(top*100)/100}</b></span></td></tr>`; })():''}`;}).join('')||'<tr><td style="font-size:.74rem;color:var(--muted);padding:4px">Kalem yok — satış olan türü "+ Kalem" ile ekle. Hiç satış yoksa kalem eklemeden 💾 Kaydet: <b>satış yok (0)</b> bildirimi sayılır.</td></tr>'}</table>
+          <b style="font-size:.66rem;color:${Math.abs(top-_tdN(x.oran))<0.01?'#166534':'#6d28d9'}">Σ %${Math.round(top*100)/100}</b></span></td></tr>`; })():''}`;}).join('')||'<tr><td style="font-size:.74rem;color:var(--muted);padding:4px">Kalem yok — satış olan türü "+ Kalem" ile ekle. Hiç satış yoksa kalem eklemeden 💾 Kaydet: <b>satış yok (0)</b> bildirimi sayılır.</td></tr>'}</table></div>
     <div style="display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:8px 12px">
       <b style="font-size:.76rem">Mağaza toplam: ${(Math.round(c.mag*100)/100).toLocaleString('tr-TR')} ${esc(k.para||'EUR')}</b>
+      ${_bol.bek.ciro>0?`<span style="font-size:.7rem;font-weight:700;color:#6d28d9" title="Toplamın beklemedeki (ödeme/havale bekleyen) kısmı">onaylı ${_F0(_bol.on.ciro)} · bekleme ${_F0(_bol.bek.ciro)}</span>`:''}
       <label style="font-size:.72rem;font-weight:700">Rehber bildirimi <input value="${esc(k.rehCiro||'')}" inputmode="decimal" onchange="mmTSet('rehCiro',this.value)" style="${inp};width:104px;text-align:right"></label>
       ${farkHtml} ${onerHtml}
+      <label style="font-size:.72rem;font-weight:700" title="Mağazaya fiilen giren kişi sayısı (grup pax'ından az olabilir). Boşsa rehberin bildirdiği sayı kullanılır.">Mağazaya giren pax <input class="mm-girenpax" value="${esc(k.rehPax||'')}" inputmode="numeric" placeholder="${_rbPax||''}" onchange="mmTSet('rehPax',this.value)" style="${inp};width:58px;text-align:right">${k.pax?` <span style="font-weight:500;color:var(--muted)">/ grup ${esc(String(k.pax))}</span>`:''}</label>
     </div>
 
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -21816,6 +21996,186 @@ function rehbBildirimYonSil(id){
     setRehBildirim(getRehBildirim().filter(b=>b.id!==id));
     try{ renderMagMuh(); }catch(e){}
   });
+}
+
+// ═══ G-013 (v877) BÖLÜM 1 — gerçek ziyaret tarihi · bekleme (ödeme tarihi / böl / vadesi geçenler) · mağazaya giren pax · Telegram rapor metni ═══
+// Bu bölüm ALAN, DÜĞME ve GÖSTERİM ekler; pay/hakediş hesabına (_mmPaylar / _mmKalemBol / _mmHesap, ekstre) dokunmaz.
+
+// — 1.1 Ziyaret tarihi —
+// Program yuvası = sefer (paket + kalkış) + gün + sıra ('gN_i'); mağaza tarihi düzeltmesi (rec.magazaTarih) bu yuvaya yazılır.
+function _mmYuvaSatirlar(pkgId,kalkis,gi,mi){
+  const son='_g'+gi+'_'+mi; let rows=[];
+  try{ rows=_moSatirlar(_isoAdd(kalkis,-45))||[]; }catch(e){}
+  return rows.filter(r=>r.firmaId&&r.parts&&r.parts[0]&&r.parts[0].pkgId===pkgId&&r.parts[0].kalkis===kalkis&&String(r.parts[0].key||'').endsWith(son)).map(_mmRowNorm);
+}
+// program satırının muhasebe kaydı (bölünmüş seferde iki bölüm aynı anahtarı paylaşabilir → önce kodu tutan)
+function _mmSatirKaydi(L,r,alinan){
+  const sk=_mmRowKey(r), ok=r.tarih+'|'+r.firmaId+'|'+r.kod;
+  const c=L.filter(k=>!k.silindi&&k.tip!=='tahsilat'&&!(alinan&&alinan.has(k.id))&&(k.seferKey?k.seferKey===sk:k.otoKey===ok));
+  return c.find(k=>k.kod===r.kod)||c[0]||null;
+}
+// kaydın program yuvası (yoksa null: elle açılmış / programda karşılığı kalmamış kayıt)
+function _mmKayitYuva(k){
+  try{
+    if(!k||k.tip==='tahsilat'||(!k.seferKey&&!k.otoKey)) return null;
+    const bas=_isoAdd(String(k.kalkis||_pdate(k.tarih)||_opsToday()).slice(0,10),-45);
+    const rows=(_moSatirlar(bas)||[]).filter(r=>r.firmaId&&(k.seferKey?_mmRowKey(r)===k.seferKey:(r.tarih+'|'+r.firmaId+'|'+r.kod)===k.otoKey));
+    const r=rows.find(x=>x.kod===k.kod)||rows[0]; const p=r&&r.parts&&r.parts[0]; const m=p&&/_g(\d+)_(\d+)$/.exec(String(p.key||''));
+    if(!m) return null;
+    return {pkgId:p.pkgId,kalkis:p.kalkis,gi:+m[1],mi:+m[2],oto:_isoAdd(p.kalkis,+m[1]),tarih:r.tarih};
+  }catch(e){ return null; }
+}
+// _magTarihYaz ÖNCESİ: yuvanın kayıtlarını bul + hedef günde çakışma var mı (hiçbir şey yazmaz)
+function _mmTarihTasiHazirla(pkgId,kalkis,gi,mi,yeniTarih){
+  const out={esler:[],cakisma:null};
+  if(_cloudOn&&sbRol&&_acl('magmuh')!=='e') return out; // muhasebeye yazamayan kullanıcı kaydı taşımaz (yetkili cihazda senkron takip eder: _mmTarihTakip)
+  const L=getMagMuh(); const rows=_mmYuvaSatirlar(pkgId,kalkis,gi,mi); const alinan=new Set();
+  rows.forEach(r=>{ const k=_mmSatirKaydi(L,r,alinan); if(k){ alinan.add(k.id); out.esler.push({id:k.id,key:r.parts[0].key,firmaId:String(r.firmaId)}); } });
+  if(out.esler.length){
+    for(const r of rows){ if(r.tarih===yeniTarih||!r.sefer) continue;
+      const hk=_mmSeferKey(yeniTarih,r.firmaId,r.sefer.pkgId,r.sefer.kalkis);
+      const cak=L.find(k=>!k.silindi&&k.tip!=='tahsilat'&&!alinan.has(k.id)&&k.seferKey===hk);
+      if(cak){ out.cakisma=cak; break; } }
+  }
+  return out;
+}
+// _magTarihYaz SONRASI: kayıtlar yuvanın yeni gününe taşınır (tarih + kimlik); kalemler, durum, bildirim, id aynen kalır
+function _mmTarihTasiUygula(pkgId,kalkis,gi,mi,hz){
+  if(!hz||!hz.esler||!hz.esler.length) return 0;
+  const L=getMagMuh(); const rows=_mmYuvaSatirlar(pkgId,kalkis,gi,mi); let n=0;
+  hz.esler.forEach(e=>{ const k=L.find(x=>x.id===e.id); const r=rows.find(x=>x.parts[0].key===e.key&&String(x.firmaId)===e.firmaId); if(!k||!r) return;
+    if(k.tarih!==r.tarih||k.seferKey!==_mmRowKey(r)){ const eski=k.tarih; k.tarih=r.tarih; _mmKayitDamgala(k,r); n++;
+      try{ _hataKaydet('MAĞAZA/ziyaret tarihi',(k.magaza||k.kod||'')+': '+eski+' → '+r.tarih+' ('+r.kod+')'); }catch(e2){} } });
+  if(n) setMagMuh(L);
+  return n;
+}
+// senkron emniyet ağı: tarihi düzeltilmiş (override'lı) program satırının kaydı hâlâ PROGRAM gününde duruyorsa peşinden taşı. Dönen: taşınan kayıt sayısı (L yerinde değişir)
+function _mmTarihTakip(L,rows){
+  let n=0; const gk=_mmGecerliMap(rows);
+  rows.forEach(r=>{ _mmRowNorm(r); const p=r.parts&&r.parts[0]; const m=p&&/_g(\d+)_(\d+)$/.exec(String(p.key||'')); if(!m||!r.sefer) return;
+    const oto=_isoAdd(p.kalkis,+m[1]); if(r.tarih===oto) return; // düzeltme yok
+    const eskiSk=_mmSeferKey(oto,r.firmaId,r.sefer.pkgId,r.sefer.kalkis); if(gk.has(eskiSk)) return; // program gününde aynı tur + mağazanın başka satırı var → o kayıt onundur
+    const sk=_mmRowKey(r); const eskiOk=oto+'|'+r.firmaId+'|'+r.kod;
+    const ad=L.filter(k=>!k.silindi&&k.tip!=='tahsilat'&&(k.seferKey?k.seferKey===eskiSk:k.otoKey===eskiOk)&&_pdate(k.tarih)===oto);
+    const k=ad.find(x=>x.kod===r.kod)||ad[0]; if(!k) return;
+    const yeni=L.filter(x=>x!==k&&!x.silindi&&x.tip!=='tahsilat'&&x.seferKey===sk);
+    if(yeni.some(_mmDokunuldu)) return; // iki dolu kayıt → kullanıcı karar verir
+    yeni.forEach(x=>{ x.silindi=true; }); // yeni günde açılmış BOŞ otomatik kayıt, dolu kaydın yerine geçmesin
+    k.tarih=r.tarih; _mmKayitDamgala(k,r); n++;
+    try{ _hataKaydet('MAĞAZA/tarih takibi',(k.magaza||'')+': kayıt '+oto+' → '+r.tarih+' ('+r.kod+')'); }catch(e){}
+  });
+  return n;
+}
+// Mağaza Muhasebesi › bildirim penceresi: "Ziyaret tarihi" alanı. Plan / Turlar / tur dosyasındaki düzeltmeyle AYNI mekanizma (_magTarihYaz).
+function mmZiyaretTarihSet(id,val){
+  if(!_mmYazYetki()) return false;
+  val=String(val||'').trim().slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(val)){ showToast('Geçerli bir tarih seç','error'); return false; }
+  const k=getMagMuh().find(x=>x.id===id); if(!k||k.tip==='tahsilat') return false;
+  if(_pdate(k.tarih)===val) return true;
+  const yv=_mmKayitYuva(k); let ok=true;
+  if(yv){ ok=_magTarihYaz(yv.pkgId+'|'+yv.kalkis+'|g'+yv.gi+'_'+yv.mi,val)===true; }
+  else { k.tarih=val; setMagMuh(getMagMuh()); showToast('Ziyaret tarihi değişti (bu kayıt tur programına bağlı değil — yalnız kayıt güncellendi)','success',4500); }
+  const k2=getMagMuh().find(x=>x.id===id);
+  if(ok&&k2){ const t=window._mmBildTaslak; if(t&&t.id===id){ ['tarih','seferKey','otoKey','sefer','uyeSeferler','kod','op','kalkis'].forEach(f=>{ if(k2[f]!==undefined) t[f]=JSON.parse(JSON.stringify(k2[f])); }); }
+    window._mmBildYuva={id,yuva:_mmKayitYuva(k2)}; }
+  try{ renderMagMuh(); }catch(e){}
+  return ok;
+}
+
+// — 1.2 Bekleme —
+function mmTBolAc(i){ window._mmBolAcik=(window._mmBolAcik===i||i<0)?null:i; const t=_mmT(); if(t) mmBildDoldur(t.id);
+  try{ const el=document.getElementById('mmBolTutar'); if(el) el.focus(); }catch(e){} }
+// "Beklemeye böl": kalem ikiye ayrılır — aynı ad + AYNI pay/oran; biri (kalan tutar) eski durumunda, diğeri beklemede. Toplam ciro değişmez; yeni hesap yok.
+function mmTKalemBol(i,tutar){
+  const t=_mmT(); const x=t&&(t.magKalemler||[])[i]; if(!x) return false;
+  const T=Math.round(_tdN(tutar)*100)/100, C=Math.round(_tdN(x.ciro)*100)/100;
+  if(x.durum==='iptal'||x.durum==='bekliyor'||x.durum==='bekleme'){ showToast('Bu kalem bölünemez (iptal ya da zaten beklemede)','error'); return false; }
+  if(!(T>0)||!(T<C)){ showToast('Bekleyen tutar 0 ile kalem cirosu ('+C.toLocaleString('tr-TR')+') arasında olmalı','error'); return false; }
+  const yeni=JSON.parse(JSON.stringify(x)); yeni.ciro=String(T); yeni.durum='bekliyor'; delete yeni.bekTarih;
+  x.ciro=String(Math.round((C-T)*100)/100);
+  t.magKalemler.splice(i+1,0,yeni); window._mmBolAcik=null;
+  mmBildDoldur(t.id); return true;
+}
+// Beklemedeki kalemler: ödeme/havale tarihi (bekTarih) BUGÜNDEN ÖNCE olanlar "vadesi geçen"; tarihi girilmemişler ayrı sayılır. Salt-okunur.
+function _mmBeklemeVade(bugun){
+  bugun=bugun||_opsToday(); const firmalar=_moFirmalar(); const out={gecen:[],tarihsiz:0,ileri:0,toplam:0};
+  const gunFark=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000);
+  getMagMuhAktif().forEach(k=>{ const kayitBek=(k.durum||'')==='bekleme';
+    (k.magKalemler||[]).forEach((x,i)=>{ if(!x||x.durum==='iptal') return;
+      if(!(kayitBek||x.durum==='bekleme'||x.durum==='bekliyor')) return; // _mmKalemBol ile aynı ayrım
+      const c=_tdN(x.ciro); if(!(c>0)) return;
+      const bt=String(x.bekTarih||'').slice(0,10);
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(bt)){ out.tarihsiz++; return; }
+      if(bt>=bugun){ out.ileri++; return; }
+      const fm=firmalar.find(f=>f.id===k.firmaId)||{};
+      out.gecen.push({kid:k.id,i,firma:fm.ad||'',magaza:k.magaza||'',kod:String(k.kod||''),kalem:x.ad||'',tarih:_pdate(k.tarih)||'',tutar:c,para:k.para||'EUR',bekTarih:bt,gun:gunFark(bt,bugun)});
+      out.toplam+=c; }); });
+  out.gecen.sort((a,b)=>(b.gun-a.gun)||String(a.tarih).localeCompare(String(b.tarih)));
+  return out;
+}
+function _mmVadeKartH(){
+  let V; try{ V=_mmBeklemeVade(); }catch(e){ return ''; }
+  if(!V.gecen.length&&!V.tarihsiz) return '';
+  const F=n=>(Math.round(n*100)/100).toLocaleString('tr-TR');
+  return `<div style="background:#f5f3ff;border:1.5px solid #c4b5fd;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:.76rem;color:#4c1d95">
+    <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><b>⏰ Vadesi geçen beklemeler: ${V.gecen.length}</b>${V.gecen.length?`<span>toplam <b>${F(V.toplam)}</b></span>`:''}
+      <span style="margin-left:auto;font-size:.7rem" title="Beklemede olup ödeme / havale tarihi girilmemiş kalemler — 📝 Bildirim penceresinden tarih girilir">tarihsiz <b>${V.tarihsiz}</b></span>${V.ileri?`<span style="font-size:.7rem;color:var(--muted)">vadesi gelmemiş ${V.ileri}</span>`:''}</div>
+    ${V.gecen.map(x=>`<div onclick="mmVadeGit('${x.kid}')" title="Kayda git" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:4px 0;border-top:1px dashed #ddd6fe;margin-top:4px;cursor:pointer">
+      <b style="min-width:150px">🏬 ${esc(x.firma||'—')}${x.magaza?` <span style="font-weight:500;font-size:.68rem">${esc(x.magaza)}</span>`:''}</b>
+      <span>${esc(x.kod||'—')} · ziyaret ${_fmtDateTR(x.tarih)}</span>
+      <span><b>${F(x.tutar)}</b> ${esc(x.para)}</span>
+      <span>ödeme tarihi ${_fmtDateTR(x.bekTarih)}</span>
+      <b style="margin-left:auto;color:#b91c1c">${x.gun} gün geçti</b></div>`).join('')}
+  </div>`;
+}
+// kaydın tur kartı anahtarı (renderMagMuh ile aynı kural)
+function _mmKartAnahtar(k){ let ps=''; if(k.seferKey){ ps=String(k.seferKey).split('|').slice(-2).join('|'); } else if(k.sefer){ ps=k.sefer.pkgId+'|'+k.sefer.kalkis; }
+  return ps?('S|'+ps):((String(k.kod||'').trim().toUpperCase()||'—')+'|'+String(k.kalkis||'')+'|'+String(k.rehberAd||'').trim()); }
+function mmVadeGit(kid){ try{ const k=getMagMuh().find(x=>x.id===kid); if(!k) return;
+    window._mmBasF=''; window._mmBitF=''; _mmFirmaF=''; _mmDurumF=''; // kayıt süzgeçte gizli kalmasın
+    window._mmTurAcik=window._mmTurAcik||new Set(); window._mmTurAcik.add(_mmKartAnahtar(k));
+    mmKalemGit(kid); }catch(e){} }
+
+// — 1.4 Telegram rapor metni (gönderim YOK: yalnız metin) —
+const _MM_TUR_AD={hali:'Halı',kuyum:'Kuyum',deri:'Deri'};
+function _mmRaporTutar(n,para){ n=Math.round((+n||0)*100)/100; const tam=Math.trunc(n), kus=Math.round(Math.abs(n-tam)*100);
+  const s=String(Math.abs(tam)).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+(kus?','+('0'+kus).slice(-2):'');
+  return (n<0?'-':'')+s+' '+({EUR:'€',USD:'$',TRY:'₺'}[para||'EUR']||para); }
+// tarih = mağazaya GİRİŞ (ziyaret) tarihi. Dönen: {metin, sayi (rapordaki mağaza), eksik (bildirimi girilmemiş, rapora alınmayan)}
+function _mmRaporMetin(tarih){
+  tarih=_pdate(tarih)||_opsToday(); const firmalar=_moFirmalar(); const gg=iso=>{ const p=String(_pdate(iso)||'').split('-'); return p.length===3?(p[2]+'.'+p[1]):''; };
+  const gun=getMagMuhAktif().filter(k=>_pdate(k.tarih)===tarih);
+  const girilen=gun.filter(_mmGirildiMi); const eksik=gun.length-girilen.length;
+  const Z={}; // ziyaret = tur (sefer + kod + rehber)
+  girilen.forEach(k=>{ const key=_mmKartAnahtar(k)+'|'+String(k.kod||'').trim()+'|'+String(k.rehberAd||'').trim();
+    (Z[key]=Z[key]||{kalkis:String(k.kalkis||''),kod:String(k.kod||'').trim(),op:String(k.op||'').trim()||_mmOpAd(k.kod),pax:_tdN(k.pax),reh:String(k.rehberAd||'').trim(),ks:[]}).ks.push(k);
+    if(!Z[key].pax&&_tdN(k.pax)) Z[key].pax=_tdN(k.pax); });
+  const liste=Object.values(Z).sort((a,b)=>String(b.kalkis).localeCompare(String(a.kalkis))||a.kod.localeCompare(b.kod,'tr'));
+  if(!liste.length) return {metin:'',sayi:0,eksik};
+  const bloklar=liste.map(z=>{
+    const bas=[gg(z.kalkis)||'—',z.op||'—',z.kod||'—',(z.pax||0)+' pax',z.reh||'—'].join(' – ');
+    const sat=z.ks.map(k=>{ const fm=firmalar.find(f=>f.id===k.firmaId)||{}; const ts=_mmKayitTur(k,firmalar);
+      const c=_mmHesap(k).mag, bek=_mmKalemBol(k).bek.ciro;
+      return [(_MM_TUR_AD[ts]||String(fm.tur||'').trim()||'Mağaza'),(fm.ad||k.magaza||'—'),_mmRaporTutar(c,k.para)+(bek>0?' (bekleme '+_mmRaporTutar(bek,k.para)+')':'')].join(' – '); });
+    return [bas].concat(sat).join('\n'); });
+  return {metin:'🤖 Mağaza Bildirim Robotu\n\n📊 Mağaza Raporu ('+gg(tarih)+')\n\n'+bloklar.join('\n\n'),sayi:girilen.length,eksik};
+}
+function _mmRaporSatirH(inp){
+  const t=window._mmRaporTarih||_opsToday();
+  return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:.74rem">
+    <b title="Seçili MAĞAZA GİRİŞ tarihi (ziyaret tarihi) için Telegram rapor metni">📊 Günlük mağaza raporu</b>
+    <input type="date" class="mm-rapor-tarih" value="${esc(t)}" onchange="window._mmRaporTarih=this.value" title="Mağazaya giriş (ziyaret) tarihi" style="${inp}">
+    <button class="btn btn-outline btn-sm" onclick="mmRaporKopyala()" title="Rapor metnini panoya kopyalar — gönderim yapılmaz; Telegram'a siz yapıştırırsınız">📋 Rapor kopyala</button>
+  </div>`;
+}
+function mmRaporKopyala(){
+  const tarih=window._mmRaporTarih||_opsToday(); let R; try{ R=_mmRaporMetin(tarih); }catch(e){ showToast('Rapor hazırlanamadı: '+e.message,'error'); return; }
+  const uyari=R.eksik?(R.eksik+' mağazanın bildirimi girilmemiş — rapora alınmadı'):'';
+  if(!R.metin){ showToast(uyari||(_fmtDateTR(tarih)+' günü için mağaza kaydı yok'),'error',5000); return; }
+  const ok=()=>showToast(uyari?(uyari+' · '+R.sayi+' mağaza kopyalandı'):('Rapor kopyalandı — '+R.sayi+' mağaza ('+_fmtDateTR(tarih)+')'),uyari?'error':'success',uyari?7000:3000);
+  const fallback=()=>{ try{ const ta=document.createElement('textarea'); ta.value=R.metin; ta.style.cssText='position:fixed;left:-9999px;top:0'; document.body.appendChild(ta); ta.focus(); ta.select(); const b=document.execCommand('copy'); ta.remove(); if(b) ok(); else throw new Error('x'); }catch(e){ showToast('Kopyalanamadı — tarayıcı panoya izin vermedi','error'); } };
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(R.metin).then(ok,fallback); } else fallback(); }catch(e){ fallback(); }
 }
 // ═══ v813: TUR HESAPLAŞMALARI — açık / kapanan rehber hesapları ═══
 function _ohHesap(g,E){
