@@ -2653,7 +2653,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v877 · 10.12.2026';
+const APP_VER='v878 · 10.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -2760,7 +2760,7 @@ function idbSet(key,val){return _idbOpen().then(db=>new Promise((res,rej)=>{cons
 // Bellek-içi önbellek (senkron API korunur) + IndexedDB'ye kalıcılaştırma
 let _pkgCache=[], _opCache=[];
 // G-010: kalıcı 'buluta gitmemiş yerel değişiklik' işareti (IDB: sync_kirli) — ayrıntı: veri/250 _kirliIsaretle
-let _syncKirli={packages:{kirli:false,silinecek:[],kod:{}},operators:{kirli:false,silinecek:[],kod:{}}};
+let _syncKirli={packages:{kirli:false,silinecek:[],kod:{}},operators:{kirli:false,silinecek:[],kod:{}},kv:{}}; // G-014: kv = buluta gitmemiş değişikliği olan kv defterleri
 const _syncNesil={packages:0,operators:0};
 const getPackages  = () => _pkgCache;
 const setPackages = a => { _paxMemoSifirla(); _kirliIsaretle('packages',_pkgCache,a); _pkgCache = a; idbSet('packages', a).then(ok=>{ if(!ok) showToast('⚠️ Kayıt yapılamadı (depolama erişimi).','error',6000); }); _cloudQueue('packages'); return true; };
@@ -9751,8 +9751,13 @@ function _kvBirlestir(kind,base,yerel,bulut){
 // mağaza muhasebesi kayıtlarına düzenleme damgası (birleştirmede yeni olan kazansın)
 function _kvDamga(kind,arr){
   if(!Array.isArray(arr)) return;
-  const M=_kvSatirSig[kind]=_kvSatirSig[kind]||new Map(); const now=Date.now();
-  arr.forEach(x=>{ if(!x||x.id==null) return; const k=String(x.id); const j=JSON.stringify(x); if(M.get(k)===j) return; if(!M.has(k)&&!x.guncel){ M.set(k,j); return; } x.guncel=now; M.set(k,JSON.stringify(x)); });
+  // G-014: kayıt imzası ANLAM özetidir (anahtar sırası ve damga hariç). İlk çağrıda taban = bulutta bilinen son içerik;
+  // taban da yoksa hiçbir kayıt damgalanmaz (eskiden damgalı her kayıt yeniden damgalanıp "değişmiş" sayılıyordu).
+  let M=_kvSatirSig[kind]; const now=Date.now();
+  if(!M){ M=_kvSatirSig[kind]=new Map(); let taban=null; try{ const bs=_sigKv.get(kind); if(bs) taban=JSON.parse(bs); }catch(e){}
+    if(Array.isArray(taban)) taban.forEach(x=>{ if(x&&x.id!=null) M.set(String(x.id),_kvOgeAnlam(kind,null,x)); });
+    else { arr.forEach(x=>{ if(x&&x.id!=null) M.set(String(x.id),_kvOgeAnlam(kind,null,x)); }); return; } }
+  arr.forEach(x=>{ if(!x||x.id==null) return; const k=String(x.id); const j=_kvOgeAnlam(kind,null,x); if(M.get(k)===j) return; if(!M.has(k)&&!x.guncel){ M.set(k,j); return; } x.guncel=now; M.set(k,j); });
 }
 function _hataKaydet(kaynak,msg){
   try{ window._hataLog.unshift({t:new Date().toLocaleTimeString('tr-TR'),kaynak,msg:String(msg).slice(0,200)}); window._hataLog=window._hataLog.slice(0,30); }catch(e){}
@@ -13750,6 +13755,7 @@ async function _cloudPullIncre(last){
   // taşlı yerel kayıtlar (eski IDB kopyalarından kalanlar) temizlenir
   try{ Object.keys(_docSig).forEach(c=>{ _docSplit(c).forEach(r=>{ if(_silTomb.has(c+':'+r.id)){ _docSig[c].delete(r.id); _docApplyOne(c,r.id,null); degisti++; } }); }); }catch(e){}
   _syncTohumla('packages'); _syncTohumla('operators'); // G-010 (A): her yerel kayıt imzalı — yalnız bekleyen değişiklik yoksa (yerel = bulut)
+  _kvTohumla(); // G-014: kv defterleri de (değişmeyen defterin imzası yoktu → ilk kuyrukta hepsi yeniden yazılıyordu)
   _rezvDedupe();
   _docSigSave(); _docBaseBaslat(); // v800
   if(degisti){ renderOpList(); renderOperatorSelect(); renderDashboard(); if(currentId && !_pkgCache.find(p=>p.id===currentId)){ currentId=null; clearForm(); updateCurrentLabel('',''); } }
@@ -13825,6 +13831,8 @@ function _syncKirliYukle(v){
   Object.keys(_SYNC_AD).forEach(k=>{ const x=v&&typeof v==='object'?v[k]:null;
     _syncKirli[k]={kirli:!!(x&&x.kirli),silinecek:(x&&Array.isArray(x.silinecek))?x.silinecek.filter(id=>id!=null&&id!==''):[],
       kod:(x&&x.kod&&typeof x.kod==='object'&&!Array.isArray(x.kod))?x.kod:{}}; });
+  _syncKirli.kv={}; const kv=v&&typeof v==='object'?v.kv:null; // G-014
+  if(kv&&typeof kv==='object') Object.keys(kv).forEach(k=>{ if(kv[k]&&_kvDefterMi(k)) _syncKirli.kv[k]=true; });
 }
 function _kirliMi(kind){ const K=_syncKirli[kind]; return !!(K&&K.kirli); }
 function _kirliSilinecek(kind){ const K=_syncKirli[kind]; return new Set(K&&K.kirli?K.silinecek:[]); }
@@ -14001,12 +14009,13 @@ function _bulutBekliyorGoster(){
   }catch(e){}
 }
 
-function _cloudQueue(kind){
+function _cloudQueue(kind,neden){
+  if(_kvDefterMi(kind)) _kvKuyruk(kind,neden); // G-014: bulut kapalıyken de (çevrimdışı düzenleme) kalıcı işaret
   if(!_cloudOn) return;
   (window._cloudBekleyen=window._cloudBekleyen||new Set()).add(kind);
   _bulutBekliyorGoster(); // G-010 (F)
   clearTimeout(_cloudT[kind]);
-  if(!window._cloudEsitlendi){ _cloudT[kind]=setTimeout(()=>_cloudQueue(kind),3000); return; } // v835: ilk başarılı bulut çekimi tamamlanmadan HİÇBİR şey gönderilmez
+  if(!window._cloudEsitlendi){ _cloudT[kind]=setTimeout(()=>_cloudQueue(kind,'tekrar'),3000); return; } // v835: ilk başarılı bulut çekimi tamamlanmadan HİÇBİR şey gönderilmez
   _cloudT[kind]=setTimeout(()=>_cloudPushKind(kind).catch(e=>{
     const m=(e&&(e.message||e.error_description))||'yetki/bağlantı';
     console.error('BULUT YAZMA HATASI',kind,e);
@@ -14015,7 +14024,7 @@ function _cloudQueue(kind){
     _setCloud('err','Bulut YAZMA HATASI ('+kind+') — tıkla: detay');
     showToast('Buluta yazılamadı ('+kind+'): '+m,'error',8000);
     clearTimeout(_cloudT['retry_'+kind]);
-    _cloudT['retry_'+kind]=setTimeout(()=>_cloudQueue(kind),15000); // 15 sn sonra otomatik yeniden dene
+    _cloudT['retry_'+kind]=setTimeout(()=>_cloudQueue(kind,'tekrar'),15000); // 15 sn sonra otomatik yeniden dene
   }),800);
 }
 async function _cloudPushKind(kind){
@@ -14034,28 +14043,8 @@ async function _cloudPushKindIc(kind){
   if(kind==='packages'||kind==='operators'){ await _urunOpGonder(kind); // G-010: ürün/operatör (silinecekler + kirli işareti) — veri/250 _urunOpGonder
   } else if(_KIND2COL[kind]){
     await _docPush(_KIND2COL[kind]);
-  } else if(kind==='tanimlar'||kind==='gorevler'||kind==='duyurular'||kind==='ekip'||kind==='magmuh'||kind==='ekipek'||kind==='rehbildirim'){
-    let val=kind==='tanimlar'?(_tanimCache||{}):(kind==='gorevler'?(_gorevCache||[]):(kind==='duyurular'?(_duyuruCache||[]):(kind==='magmuh'?(getMagMuh()):(kind==='ekipek'?(getEkipEk()):(kind==='rehbildirim'?(getRehBildirim()):(_ekipCache||[]))))));
-    if(kind==='magmuh') _kvDamga(kind,val);
-    let sig=JSON.stringify(val);
-    if(_sigKv.get(kind)===sig) return;
-    // v840: bayat cihaz koruması — bulut bizim son gördüğümüzden farklıysa komple üstüne yazma, kayıt bazında birleştir
-    try{
-      const cur=await sb.from('kv_store').select('data').eq('key',kind).maybeSingle();
-      if(!cur.error&&cur.data&&cur.data.data!=null){
-        const bulutSig=JSON.stringify(cur.data.data); const baseSig=_sigKv.get(kind);
-        if(bulutSig!==baseSig&&bulutSig!==sig){
-          const base=baseSig?JSON.parse(baseSig):null;
-          const birlesik=_kvBirlestir(kind,base,val,cur.data.data);
-          val=_kvCacheSet(kind,birlesik); sig=JSON.stringify(val);
-          _hataKaydet('BULUT/koruma',kind+': bulutta yeni veri vardı, üstüne yazılmadı — birleştirildi');
-          if(sig===bulutSig){ _sigKv.set(kind,sig); return; }
-        }
-      }
-    }catch(e){ console.warn('kv koruma',kind,e); }
-    const r=await sb.from('kv_store').upsert({key:kind,data:val,updated_at:new Date().toISOString(),updated_by:sbUser.id});
-    if(r.error) throw r.error;
-    _sigKv.set(kind,sig);
+  } else if(_kvDefterMi(kind)){
+    await _kvGonder(kind); // G-014: değişmediyse yazılmaz — veri/250 _kvGonder
   }
   _setCloud('ok','Bulut: eşitlendi '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}));
 }
@@ -14169,25 +14158,146 @@ function _kvCacheSet(kind,v){
   else if(cur&&v&&!Array.isArray(cur)&&!Array.isArray(v)&&typeof cur==='object'&&typeof v==='object'&&cur!==v){ Object.keys(cur).forEach(k=>{ if(!(k in v)) delete cur[k]; }); Object.assign(cur,v); v=cur; }
   switch(kind){ case 'tanimlar':_tanimCache=v;break; case 'gorevler':_gorevCache=v;break; case 'duyurular':_duyuruCache=v;break; case 'ekip':_ekipCache=v;break; case 'magmuh':_mmCache=v;break; case 'ekipek':_ekipEkCache=v;break; case 'rehbildirim':_rbCache=v;break; }
   try{ idbSet(kind,v); }catch(e){}
-  try{ if(_kvSatirSig[kind]){ const M=new Map(); (Array.isArray(v)?v:[]).forEach(x=>{ if(x&&x.id!=null) M.set(String(x.id),JSON.stringify(x)); }); _kvSatirSig[kind]=M; } }catch(e){}
+  try{ if(_kvSatirSig[kind]){ const M=new Map(); (Array.isArray(v)?v:[]).forEach(x=>{ if(x&&x.id!=null) M.set(String(x.id),_kvOgeAnlam(kind,null,x)); }); _kvSatirSig[kind]=M; } }catch(e){}
   return v;
 }
-// buluttan gelen kv bloğu: yerelde gönderilmemiş değişiklik varsa ezilmez, birleştirilir; fark kalırsa geri gönderilir
-function _kvGelen(kind,bulut){
-  const J=x=>JSON.stringify(x);
-  const bulutSig=J(bulut); const baseSig=_sigKv.get(kind); const yerel=_kvCache(kind);
-  let sonuc=bulut;
+// ═══ G-014: KV DEFTERLERİ (tanimlar, ekip, magmuh, gorevler, duyurular, ekipek, rehbildirim) — DEĞİŞMEDİYSE BULUTA YAZILMAZ ═══
+// _sigKv[defter]  = bulutta bilinen son içerik (JSON metni; 3 yönlü birleştirmenin tabanı).
+// _sigKvA[defter] = aynı içeriğin ANLAM özeti. Karşılaştırmalar bununla yapılır; şunlar fark SAYILMAZ: anahtar sırası (jsonb yeniden sıralar),
+//   yalnız-damga (guncel) farkı, boş/eksik üst anahtar ([] ≡ yok), rehber listesinin sırası (ekranda zaten alfabetik), ekip listesinin sırası.
+// _syncKirli.kv[defter] (IDB 'sync_kirli') = bu cihazda buluta gitmemiş değişiklik var (sekme kapansa da kalır). Kirli defter açılışta
+//   tohumlanmaz ve gönderilir; kirli olmayan defterde yerel = bulut sayılır (imza tohumlanır).
+const _sigKvA=new Map();
+const _kvNesil={};                      // defter → yerel değişiklik sayacı (gönderim sürerken yeni değişiklik oldu mu)
+const _kvNeden={};                      // defter → bekleyen yazmanın nedeni
+let _kvNedenSimdi='';                   // 'onarım' | 'birleştirme' | 'açılış' (boş = kullanıcı)
+const _kvYazmaGunluk={toplam:0,son:[]}; // dioOps.esitleme().kvYazma
+function _kvDefterMi(kind){ return !!(_KV_DIZI[kind]||_KV_NESNE[kind]); }
+// JSON'a gidecek içeriğin anahtar sırasından bağımsız metni (undefined/fonksiyon alanlar JSON'daki gibi atlanır)
+function _kvCanon(o){
+  if(o===null||typeof o!=='object'){ const j=JSON.stringify(o); return j===undefined?'null':j; }
+  if(typeof o.toJSON==='function') return _kvCanon(o.toJSON());
+  if(Array.isArray(o)) return '['+o.map(_kvCanon).join(',')+']';
+  return '{'+Object.keys(o).filter(k=>o[k]!==undefined&&typeof o[k]!=='function').sort().map(k=>JSON.stringify(k)+':'+_kvCanon(o[k])).join(',')+'}';
+}
+function _kvOzet(st){ let a=5381,b=52711; for(let i=0;i<st.length;i++){ const c=st.charCodeAt(i); a=((a<<5)+a+c)|0; b=(Math.imul(b,33)^c)|0; } return (a>>>0).toString(36)+'.'+(b>>>0).toString(36)+'.'+st.length; }
+function _kvBos(v){ return v==null||(Array.isArray(v)?!v.length:(typeof v==='object'&&!Object.keys(v).length)); }
+// tek kayıt (dizi defterinde) ya da tek üst anahtar değeri (nesne defterinde) için anlam metni
+function _kvOgeAnlam(kind,k,v){
+  if(_KV_DIZI[kind]&&v&&typeof v==='object'&&!Array.isArray(v)&&v.guncel!==undefined){ v=Object.assign({},v); delete v.guncel; }
+  if(kind==='tanimlar'&&k==='rehberler'&&Array.isArray(v)) return '['+v.map(_kvCanon).sort().join(',')+']';
+  return _kvCanon(v);
+}
+function _kvAnlam(kind,val){
+  let P;
+  if(_KV_DIZI[kind]&&Array.isArray(val)){ P=val.map(x=>_kvOgeAnlam(kind,null,x)); if(kind==='ekip') P.sort(); }
+  else if(_KV_NESNE[kind]&&val&&typeof val==='object'&&!Array.isArray(val)) P=Object.keys(val).filter(k=>!_kvBos(val[k])).sort().map(k=>JSON.stringify(k)+':'+_kvOgeAnlam(kind,k,val[k]));
+  else P=[_kvCanon(val)];
+  return _kvOzet(P.join('\n'));
+}
+function _kvTabanKoy(kind,metin,anlam){ _sigKv.set(kind,metin); _sigKvA.set(kind,anlam); }
+function _kvKirliMi(kind){ return !!(_syncKirli.kv&&_syncKirli.kv[kind]); }
+function _kvKirliTemizle(kind,nesil){
+  if(nesil!=null&&(_kvNesil[kind]||0)!==nesil) return; // gönderim sürerken yeni değişiklik oldu → kirli kalır
+  if(_kvKirliMi(kind)){ delete _syncKirli.kv[kind]; _syncKirliKaydet(); }
+}
+// _cloudQueue her kv defteri için buradan geçer: neden kaydı + kalıcı kirli işareti ('tekrar' = aynı işin yeniden denemesi)
+function _kvKuyruk(kind,neden){
+  neden=neden||_kvNedenSimdi||'kullanıcı'; if(neden==='tekrar') return;
+  _kvNesil[kind]=(_kvNesil[kind]||0)+1;
+  if(neden==='kullanıcı'||!_kvNeden[kind]) _kvNeden[kind]=neden;
+  try{ if(!_syncKirli.kv) _syncKirli.kv={}; if(!_syncKirli.kv[kind]){ _syncKirli.kv[kind]=true; _syncKirliKaydet(); } }catch(e){}
+}
+// çizim/açılış sırasında çalışan onarım yazmaları bununla sarılır: _kvNedenle('onarım',()=>setTanimlar(t))
+function _kvNedenle(neden,fn){ const e=_kvNedenSimdi; _kvNedenSimdi=neden; try{ return fn(); } finally{ _kvNedenSimdi=e; } }
+// kv_store yazma kuralının (supabase/rls_sikilastir_v1.sql) istemci karşılığı. Kendiliğinden yazmalar (onarım, birleştirme, açılış)
+// yalnız bu true ise yapılır (MİMARİ §5.4); kullanıcının kendi kaydı her rolde sunucuya gider (karar sunucunun).
+function _kvYazabilir(kind){ if(!sbRol) return true; return ['yonetici','urun','rezervasyon','ucak','operasyon'].includes(sbRol)||(sbRol==='rehber'&&kind==='rehbildirim'); }
+function _kvYazildi(kind,neden){
+  try{ _kvYazmaGunluk.toplam++; _kvYazmaGunluk.son.unshift({defter:kind,zaman:new Date().toISOString(),neden:neden||'kullanıcı'}); if(_kvYazmaGunluk.son.length>20) _kvYazmaGunluk.son.length=20; }catch(e){}
+}
+// v840 birleştirmesi (_kvBirlestir) parçaları ham JSON metniyle karşılaştırır. Anlamca aynı parçalar (anahtar sırası, damga, boş/eksik,
+// rehber sırası) yerel gösterime çevrilir ki "değişmiş" sayılmasın; gerçek farklarda v840 davranışı aynen kalır.
+function _kvHizala(kind,base,yerel,bulut){
   try{
-    if(yerel!=null&&baseSig!=null&&J(yerel)!==baseSig&&J(yerel)!==bulutSig){
-      const base=JSON.parse(baseSig);
-      sonuc=_kvBirlestir(kind,base,yerel,bulut);
-      if(J(sonuc)!==bulutSig){ _hataKaydet('BULUT/koruma',kind+': bulut + yerel değişiklik birleştirildi'); }
+    if(_KV_DIZI[kind]&&Array.isArray(yerel)&&Array.isArray(bulut)){
+      const A=x=>_kvOgeAnlam(kind,null,x), key=x=>(x&&x.id!=null)?String(x.id):null;
+      const harita=L=>{ const m=new Map(); L.forEach(x=>{ const k=key(x); if(k&&!m.has(k)) m.set(k,x); }); return m; };
+      const Y=harita(yerel);
+      bulut=bulut.map(x=>{ const k=key(x), y=k?Y.get(k):null; return (y&&A(y)===A(x))?y:x; });
+      const C=harita(bulut);
+      if(Array.isArray(base)) base=base.map(x=>{ const k=key(x); if(!k) return x; const a=A(x), y=Y.get(k); if(y&&A(y)===a) return y; const c=C.get(k); return (c&&A(c)===a)?c:x; });
+    } else if(_KV_NESNE[kind]&&yerel&&bulut&&typeof yerel==='object'&&typeof bulut==='object'&&!Array.isArray(yerel)&&!Array.isArray(bulut)){
+      const A=(k,v)=>_kvBos(v)?'':_kvOgeAnlam(kind,k,v);
+      const c2=Object.assign({},bulut), b2=(base&&typeof base==='object'&&!Array.isArray(base))?Object.assign({},base):null;
+      Object.keys(yerel).forEach(k=>{ const ay=A(k,yerel[k]);
+        if(A(k,c2[k])===ay) c2[k]=yerel[k];
+        if(b2&&A(k,b2[k])===ay) b2[k]=yerel[k]; });
+      if(b2) Object.keys(b2).forEach(k=>{ if((k in c2)&&b2[k]!==c2[k]&&A(k,b2[k])===A(k,c2[k])) b2[k]=c2[k]; });
+      bulut=c2; if(b2) base=b2;
     }
-  }catch(e){ console.warn('kv birleştir',kind,e); sonuc=bulut; }
-  _sigKv.set(kind,bulutSig);
+  }catch(e){ console.warn('kv hizala',kind,e); }
+  return [base,bulut];
+}
+// artımlı açılış sonu: bekleyen değişikliği olmayan defterde yerel = bulut → imza tohumlanır (tam çekimde imzalar bulut satırlarından gelir)
+function _kvTohumla(){
+  Object.keys(_KV_DIZI).concat(Object.keys(_KV_NESNE)).forEach(kind=>{
+    try{ if(_sigKvA.has(kind)||_kvKirliMi(kind)) return; const v=_kvCache(kind); if(v==null) return;
+      _kvTabanKoy(kind,JSON.stringify(v),_kvAnlam(kind,v)); }catch(e){ console.warn('kv tohum',kind,e); }
+  });
+}
+// buluttan gelen kv bloğu (çekim ya da realtime). Kendi yazdığımızın yankısı ve yalnız sıra/damga farkı hiçbir şey yapmaz;
+// yerelde gönderilmemiş değişiklik varsa ezilmez, birleştirilir; yalnız birleşim buluttan GERÇEKTEN farklıysa geri gönderilir.
+function _kvGelen(kind,bulut){
+  const yerel=_kvCache(kind); const A=_kvAnlam(kind,bulut), B=_sigKvA.get(kind);
+  let L=null; try{ if(yerel!=null) L=_kvAnlam(kind,yerel); }catch(e){}
+  if(L!=null&&L===A){ _kvTabanKoy(kind,JSON.stringify(bulut),A); return yerel; }  // yerel zaten aynı içerik (yankı)
+  if(yerel!=null&&B!=null&&B===A) return yerel;                                    // bulutta yeni bir şey yok (yerelde bekleyen değişiklik duruyor)
+  // yerelde gönderilmemiş değişiklik: taban biliniyorsa yerel ≠ taban; bilinmiyorsa (yeni oturum) kalıcı kirli işareti. Yazamayan rolde bekleyen olmaz.
+  const bekleyen=yerel!=null&&_kvYazabilir(kind)&&(B!=null?L!==B:_kvKirliMi(kind));
+  let sonuc=bulut;
+  if(bekleyen){
+    try{
+      let base=null; const bs=_sigKv.get(kind); if(B!=null&&bs!=null) base=JSON.parse(bs);
+      const h=_kvHizala(kind,base,yerel,bulut);
+      sonuc=_kvBirlestir(kind,h[0],yerel,h[1]);
+      if(_kvAnlam(kind,sonuc)!==A){ _hataKaydet('BULUT/koruma',kind+': bulut + yerel değişiklik birleştirildi'); }
+    }catch(e){ console.warn('kv birleştir',kind,e); sonuc=bulut; }
+  }
+  _kvTabanKoy(kind,JSON.stringify(bulut),A);
   const v=_kvCacheSet(kind,sonuc);
-  if(J(v)!==bulutSig){ try{ _cloudQueue(kind); }catch(e){} }
+  if(bekleyen&&_kvAnlam(kind,v)!==A){ try{ _cloudQueue(kind,'birleştirme'); }catch(e){} }
   return v;
+}
+// gönderim: yerel içerik bulutta bilinen son içerikle anlamca aynıysa YAZILMAZ; gerçek değişiklik her zaman yazılır.
+async function _kvGonder(kind){
+  const nesil=_kvNesil[kind]||0; const neden=_kvNeden[kind]||'kullanıcı'; delete _kvNeden[kind];
+  if(neden!=='kullanıcı'&&!_kvYazabilir(kind)){ _kvKirliTemizle(kind,nesil); return; } // salt-okunur rol kendiliğinden yazmaz
+  let val=kind==='tanimlar'?(_tanimCache||{}):(kind==='gorevler'?(_gorevCache||[]):(kind==='duyurular'?(_duyuruCache||[]):(kind==='magmuh'?(getMagMuh()):(kind==='ekipek'?(getEkipEk()):(kind==='rehbildirim'?(getRehBildirim()):(_ekipCache||[]))))));
+  if(kind==='magmuh') _kvDamga(kind,val);
+  const B=_sigKvA.get(kind);
+  if(B!=null&&_kvAnlam(kind,val)===B){ _kvKirliTemizle(kind,nesil); return; }
+  // v840: bayat cihaz koruması — bulut bizim son gördüğümüzden farklıysa komple üstüne yazma, kayıt bazında birleştir
+  try{
+    const cur=await sb.from('kv_store').select('data').eq('key',kind).maybeSingle();
+    if(!cur.error&&cur.data&&cur.data.data!=null){
+      const bulut=cur.data.data, C=_kvAnlam(kind,bulut);
+      if(C===_kvAnlam(kind,val)){ _kvTabanKoy(kind,JSON.stringify(bulut),C); _kvKirliTemizle(kind,nesil); return; } // bulut zaten aynı içerikte
+      if(B==null||C!==B){
+        let base=null; const bs=_sigKv.get(kind); if(B!=null&&bs!=null) base=JSON.parse(bs);
+        const h=_kvHizala(kind,base,val,bulut);
+        val=_kvCacheSet(kind,_kvBirlestir(kind,h[0],val,h[1]));
+        _hataKaydet('BULUT/koruma',kind+': bulutta yeni veri vardı, üstüne yazılmadı — birleştirildi');
+        if(_kvAnlam(kind,val)===C){ _kvTabanKoy(kind,JSON.stringify(bulut),C); _kvKirliTemizle(kind,nesil); return; }
+      }
+    }
+  }catch(e){ console.warn('kv koruma',kind,e); }
+  const metin=JSON.stringify(val), anlam=_kvAnlam(kind,val);
+  const r=await sb.from('kv_store').upsert({key:kind,data:val,updated_at:new Date().toISOString(),updated_by:sbUser.id});
+  if(r.error){ if(!_kvNeden[kind]) _kvNeden[kind]=neden; throw r.error; }
+  _kvTabanKoy(kind,metin,anlam);
+  _kvYazildi(kind,neden);
+  _kvKirliTemizle(kind,nesil);
 }
 
 // ═══ BULUT YARDIMCILARI (bulut başlatma) — G-007: motor/180-motor-sefer-surum-duzeltme dosyasından taşındı ═══
@@ -14240,12 +14350,13 @@ async function _cloudStart(session){
     window._bootT&&(window._bootT.pullBit=performance.now());
     window._cloudEsitlendi=true; // v835
     ['packages','operators'].forEach(k=>{ if(_kirliMi(k)) _cloudQueue(k); }); // G-010 (C): önceki oturumdan kalan gönderilmemiş değişiklik/silme şimdi gider
+    Object.keys(_syncKirli.kv||{}).forEach(k=>{ if(_kvKirliMi(k)&&_kvDefterMi(k)) _cloudQueue(k,'açılış'); }); // G-014: kv defterleri için aynısı (değişiklik yoksa hiçbir şey yazılmaz)
     _cloudSubscribe();
     renderPano&&renderPano();
     _setCloud('ok','Bulut: eşitlendi');
     try{ _rehbOtoRol(); }catch(e){}
     if(sbRol==='yonetici'){
-      sb.from('profiles').select('email,ad,rol').then(pr=>{ if(!pr.error&&Array.isArray(pr.data)){ _ekipCache=pr.data; idbSet('ekip',_ekipCache); _cloudQueue('ekip'); renderPano&&renderPano(); } }).catch(()=>{});
+      sb.from('profiles').select('email,ad,rol').then(pr=>{ if(!pr.error&&Array.isArray(pr.data)){ if(Array.isArray(_ekipCache)&&_kvAnlam('ekip',pr.data)===_kvAnlam('ekip',_ekipCache)) return; /* G-014: profiller önbellekle aynı → kuyruk yok */ _ekipCache=pr.data; idbSet('ekip',_ekipCache); _cloudQueue('ekip','açılış'); renderPano&&renderPano(); } }).catch(()=>{});
     }
     _dailyBackup();
   }catch(e){
@@ -15881,6 +15992,7 @@ window.dioOps.esitleme=function(){
   let kirli={}; try{ kirli=JSON.parse(JSON.stringify(_syncKirli)); }catch(e){}
   let onayBekleyenSilme=0; try{ Object.keys(_silOnay).forEach(k=>{ onayBekleyenSilme+=(_silOnay[k].bekleyen||[]).length; }); }catch(e){} // G-010b
   return {esitlendi:!!window._cloudEsitlendi,bekleyen:[...(window._cloudBekleyen||[])],hata:[...(window._cloudHata||[])],sonGonderim:window._sonGonderim||null,kirli,onayBekleyenSilme,
+    kvYazma:{toplam:_kvYazmaGunluk.toplam,son:_kvYazmaGunluk.son.map(x=>({defter:x.defter,zaman:x.zaman,neden:x.neden}))}, // G-014: bu oturumda kv_store'a yapılan yazmalar (son 20)
     surum:{yerel:_SURUM_NO,uzak:_surum.uzak,sonKontrol:_surum.sonKontrol}}; // G-011
 };
 // ═══ G-013: window.dioOps.magazaRapor(tarih) — SALT-OKUNUR: seçili mağaza GİRİŞ tarihi için Telegram rapor metni (gönderim YOK, veri DEĞİŞTİRMEZ) ═══
@@ -17595,7 +17707,7 @@ function _trExcelSecili(){
 }
 /* ───────── Ören Yeri / Müzekart (v863 — sayı odaklı; ücret/bakiye YOK) ───────── */
 // Ören yeri tanım listesi: {id, ad, kod(CatalogNo)} — ilk açılışta Göreme+Zelve tohumlanır
-function _orenTanim(){ const t=getTanimlar(); let d=false; if(!t.orenSeed && (!Array.isArray(t.orenYerleri)||!t.orenYerleri.length)){ t.orenYerleri=[{id:'oy_grm',ad:'Göreme Örenyeri',kod:'ACC-GRM01-03-008'},{id:'oy_zpo',ad:'Zelve-Paşabağlar Örenyeri',kod:'ACC-ZPO01-03-008'}]; t.orenSeed=true; d=true; } if(!Array.isArray(t.orenYerleri)) t.orenYerleri=[]; if('orenKural' in t){ delete t.orenKural; d=true; } if('orenBakiye' in t){ delete t.orenBakiye; d=true; } if(d) setTanimlar(t); return t; }
+function _orenTanim(){ const t=getTanimlar(); let d=false; if(!t.orenSeed && (!Array.isArray(t.orenYerleri)||!t.orenYerleri.length)){ t.orenYerleri=[{id:'oy_grm',ad:'Göreme Örenyeri',kod:'ACC-GRM01-03-008'},{id:'oy_zpo',ad:'Zelve-Paşabağlar Örenyeri',kod:'ACC-ZPO01-03-008'}]; t.orenSeed=true; d=true; } if(!Array.isArray(t.orenYerleri)) t.orenYerleri=[]; if('orenKural' in t){ delete t.orenKural; d=true; } if('orenBakiye' in t){ delete t.orenBakiye; d=true; } if(d&&_kvYazabilir('tanimlar')) _kvNedenle('onarım',()=>setTanimlar(t)); return t; }
 function orenYeriAdd(){ const t=_orenTanim(); t.orenYerleri.push({id:genId(),ad:'',kod:''}); setTanimlar(t); renderOrenYeri(); }
 function orenYeriSet(id,f,v){ const t=_orenTanim(); const s=t.orenYerleri.find(x=>x.id===id); if(!s)return; s[f]=v; setTanimlar(t); }
 function orenYeriDel(id){ const t=_orenTanim(); t.orenYerleri=t.orenYerleri.filter(x=>x.id!==id); setTanimlar(t); renderOrenYeri(); }
@@ -17774,7 +17886,7 @@ function _afList(){
     if(f.kapasite&&!f.not){ f.not=f.kapasite; delete f.kapasite; dirty=true; }
     if(!Array.isArray(f.aracTipleri)){ f.aracTipleri=(t.aracTipleri||[]).map(x=>({id:genId(),kod:x.kod,ad:x.ad,koltuk:x.koltuk})); dirty=true; }
   });
-  if(dirty) setTanimlar(t);
+  if(dirty&&_kvYazabilir('tanimlar')) _kvNedenle('onarım',()=>setTanimlar(t)); // G-014: onarım BİR KEZ yazar; salt-okunur rolde yalnız bellekte
   return t.aracFirmalari;
 }
 function _afKod(ad,haric){
