@@ -3004,7 +3004,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v881 · 11.12.2026';
+const APP_VER='v882 · 11.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -10875,6 +10875,7 @@ function sjkKSet(ki,f,v){ const r=_sjkR(); if(!r||!r.kartlar[ki]) return; const 
   else if(f==='konfirme'){ k.konfirme=v; const bugun=new Date().toISOString().slice(0,10); if(v==='Gönderildi'&&!k.gonderimTarih) k.gonderimTarih=bugun; if(v==='Evet'){ if(!k.konfirmeTarih) k.konfirmeTarih=bugun; if(!k.gonderimTarih) k.gonderimTarih=bugun; if(!k.konfirmeNo) showToast('Konfirme işaretlendi — otelin konfirme numarasını da gir','success',3500); } }
   else if(f==='odendi') k.odendi=!!v;
   else k[f]=(typeof v==='string')?v.trim():v;
+  if(f==='pansiyon') k.pansKaynak='elle'; // G-017: pansiyonu kullanıcı seçti (Sejour düzeltmesi bu kartı kendiliğinden seçmez)
   rzSave(); _sjkRefresh(); }
 function sjkKUye(ki,mid){ const r=_sjkR(); if(!r||!r.kartlar[ki]) return; const k=r.kartlar[ki]; k.uyeler=k.uyeler||[]; const i=k.uyeler.indexOf(mid); if(i>=0) k.uyeler.splice(i,1); else k.uyeler.push(mid); rzSave(); _sjkRefresh(false); }
 function sjkYeniOda(){ const r=_sjkR(); if(!r) return; const hk=_sjkHK(r); const son=hk.length?hk[hk.length-1].k:null; (r.kartlar=r.kartlar||[]).push({id:genId(),otel:'',sehir:'',yildiz:'',pansiyon:son?son.pansiyon:'HB',baslangic:son&&son.baslangic?_rzGun(son.baslangic,parseInt(son.gece)||0):(r.kalkis||new Date().toISOString().slice(0,10)),gece:1,oda:son?son.oda:(_rzKompOzet(r)||'1×DBL'),otip:son?son.otip:'',uyeler:(r.musteriler||[]).map(m=>m.id),konfirme:'Gönderilmedi',not:'',masraf:son?son.masraf:''}); rzSave(); _sjkRefresh(); }
@@ -10901,14 +10902,14 @@ function _sjkHtml(r){
   const musT=(r.musteriler||[]).map((m,i)=>{ const sira=hk.map((x,ki)=>(x.k.uyeler||[]).includes(m.id)?ki+1:null).filter(x=>x).join('-');
     return `<tr${m.iptal?' style="background:#fef2f2"':''}><td>${i+1}</td><td><input value="${esc(m.unvan||'')}" style="width:46px" title="1=Mr. 2=Mrs. 3=Chd. 4=Inf." onchange="sjkMSet(${i},'unvan',this.value)"${dis}></td><td><input value="${esc(m.soyad||'')}" placeholder="SOYAD" style="width:120px;font-weight:700" onchange="sjkMSet(${i},'soyad',this.value)"${dis}> <input value="${esc(m.ad||'')}" placeholder="Ad" style="width:110px" onchange="sjkMSet(${i},'ad',this.value)"${dis}></td><td><input type="date" value="${esc(m.dogum||'')}" onchange="sjkMSet(${i},'dogum',this.value)"${dis}></td><td><input value="${esc(m.gelis||'')}" style="width:70px" placeholder="VIEAYT" onchange="sjkMSet(${i},'gelis',this.value)"${dis}></td><td><input value="${esc(m.milliyet||'')}" style="width:40px" onchange="sjkMSet(${i},'milliyet',this.value)"${dis}></td><td><input value="${esc(m.donus||'')}" style="width:70px" onchange="sjkMSet(${i},'donus',this.value)"${dis}></td><td>${_rzYas(m.dogum,g)||''}</td><td>${sira}</td><td><input value="${esc(m.pasaport||'')}" style="width:90px" onchange="sjkMSet(${i},'pasaport',this.value)"${dis}></td><td style="white-space:nowrap"><label style="font-size:.66rem;color:#b91c1c;cursor:pointer"><input type="checkbox" ${m.iptal?'checked':''} onchange="sjkMIptal(${i},this.checked)"${dis}> iptal</label> <button style="background:none;border:none;color:#b91c1c;cursor:pointer" onclick="sjkMSil(${i})" title="Sil"${dis}>✕</button></td></tr>`; }).join('');
   const sel=(ops,cur,on,st)=>`<select class="v" onchange="${on}" style="${st||''}"${dis}>${ops.map(o=>`<option value="${esc(o[0])}" ${String(cur||'')===String(o[0])?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
-  const odaH=hk.map(({k,i},n)=>{ const uy=(r.musteriler||[]).filter(m=>(k.uyeler||[]).includes(m.id)); const kp=_sjmPax(uy); const a=fy?_rzKartAlis(k):null; const ops=_rzKartOpsiyon(k); const ms=_sjkMasrafK(r,k); const ot=_rzKartOtel(k); const tl=(ot&&Array.isArray(ot.odaTipleri)?ot.odaTipleri:[]).filter(x=>x&&x.kod); const pl=(ot&&Array.isArray(ot.pansiyonlar)&&ot.pansiyonlar.length)?ot.pansiyonlar:OTL_PANS_TUM;
+  const odaH=hk.map(({k,i},n)=>{ const uy=(r.musteriler||[]).filter(m=>(k.uyeler||[]).includes(m.id)); const kp=_sjmPax(uy); const a=fy?_rzKartAlis(k):null; const ops=_rzKartOpsiyon(k); const ms=_sjkMasrafK(r,k); const ot=_rzKartOtel(k); const tl=(ot&&Array.isArray(ot.odaTipleri)?ot.odaTipleri:[]).filter(x=>x&&x.kod); const pl0=(ot&&Array.isArray(ot.pansiyonlar)&&ot.pansiyonlar.length)?ot.pansiyonlar:OTL_PANS_TUM; const pl=(k.pansiyon&&!pl0.includes(k.pansiyon))?[k.pansiyon].concat(pl0):pl0; /* G-017: kartın kodu otelde tanımlı değilse de kutuda kendi kodu görünür */
     const statu=r.durum==='iptal'?['İptal','k']:(k.konfirme==='Evet'?['Ok','y']:['Sor-Sat','k']);
     return `<div class="oda ${r.tip==='urun'?'urun':''} ${r.durum==='iptal'?'ipt':''}"><div><div class="no">${n+1}</div><div style="display:flex;flex-direction:column;gap:3px;margin-top:6px"><button class="btn btn-outline btn-sm" style="padding:3px 4px;font-size:.62rem" onclick="sjkOdaKopyala(${i})" title="Odayı kopyala (F7)"${dis}>⧉</button><button class="btn btn-outline btn-sm" style="padding:3px 4px;font-size:.62rem;color:#b91c1c" onclick="sjkOdaSil(${i})" title="Oda sil (F6)"${dis}>✕</button></div></div><div>
       <div class="og">
         <div class="c" style="grid-column:span 2"><label>Otel</label>${I(k.otel||'',`sjkKSet(${i},'otel',this.value)`,`list="sjkOtelL" placeholder="${esc(k.sehir?'şablon: '+k.sehir+' — oteli seç':'otel adı')}" style="${k.otel?'':'border-color:#f59e0b;background:#fffbeb'}"`)}</div>
         <div class="c"><label>Oda</label>${I(k.oda||'',`sjkKSet(${i},'oda',this.value)`,'placeholder="1×DBL"')}</div><div class="c"><label>Yetişkin</label><div class="v">${kp.yet}</div></div><div class="c"><label>Oda Sayısı</label><div class="v">${_rzOdaParse(k.oda).reduce((t,x)=>t+x.adet,0)||1}</div></div><div class="c"><label>Konfirme</label>${sel([['Gönderilmedi','Gönderilmedi'],['Gönderildi','Gönderildi'],['Evet','Evet']],k.konfirme||'Gönderilmedi',`sjkKSet(${i},'konfirme',this.value)`,'font-weight:800;color:'+(k.konfirme==='Evet'?'#166534':k.konfirme==='Gönderildi'?'#92400e':'#b91c1c'))}</div>
         <div class="c" style="grid-column:span 2"><label>Tarih</label><span style="display:flex;gap:4px;align-items:center;flex:1">${D(k.baslangic,`sjkKSet(${i},'baslangic',this.value)`)}<span>~</span><div class="v" style="color:var(--muted)">${k.baslangic?_rzTrT(_rzGun(k.baslangic,parseInt(k.gece)||0)):''}</div></span></div>
-        <div class="c"><label>Tipi</label>${tl.length?sel(tl.map(t=>[t.kod,t.kod]),k.otip||tl[0].kod,`sjkKSet(${i},'otip',this.value)`):I(k.otip||'',`sjkKSet(${i},'otip',this.value)`,'placeholder="STD"')}</div><div class="c"><label>Çocuk</label><div class="v">${kp.coc}</div></div><div class="c"><label>Statüsü</label><div class="v ${statu[1]}">${statu[0]}</div></div><div class="c"><label>Konf. No</label>${I(k.konfirmeNo||'',`sjkKSet(${i},'konfirmeNo',this.value)`,'style="color:#166534"')}</div>
+        <div class="c"><label>Tipi</label>${tl.length?(()=>{ const gor=_kntKartOtipGor(ot,k), yok=!!gor&&!tl.some(t=>t.kod===gor); /* G-017: kutu hesabın kullandığı tipi gösterir ("DBL/MNT" → MNT) */ return sel((yok?[[gor,gor+' · tanımsız']]:[]).concat(tl.map(t=>[t.kod,t.kod])),gor,`sjkKSet(${i},'otip',this.value)`); })():I(k.otip||'',`sjkKSet(${i},'otip',this.value)`,'placeholder="STD"')}</div><div class="c"><label>Çocuk</label><div class="v">${kp.coc}</div></div><div class="c"><label>Statüsü</label><div class="v ${statu[1]}">${statu[0]}</div></div><div class="c"><label>Konf. No</label>${I(k.konfirmeNo||'',`sjkKSet(${i},'konfirmeNo',this.value)`,'style="color:#166534"')}</div>
         <div class="c"><label>Gece</label>${I(k.gece||1,`sjkKSet(${i},'gece',this.value)`,'type="number" min="1"')}</div><div class="c"><label>Pansiyon</label>${sel(pl.map(x=>[x,x]),k.pansiyon||pl[0],`sjkKSet(${i},'pansiyon',this.value)`)}</div>
         <div class="c"><label>Satış Tarihi</label><div class="v">${_rzTrT(r.satisTarihi)}</div></div><div class="c"><label>Bebek</label><div class="v">${kp.beb}</div></div><div class="c"><label>Tipi</label><div class="v k">${_rzRezTip(r)==='iptal'?'İptal':_rzRezTip(r)==='degisiklik'?'Değişiklik':'Yeni'}</div></div><div class="c"><label>Konf. Tar.</label>${D(k.konfirmeTarih,`sjkKSet(${i},'konfirmeTarih',this.value)`)}</div>
         <div class="c"><label>Opsiyon</label>${D(k.opsiyon,`sjkKSet(${i},'opsiyon',this.value)`,(!k.opsiyon&&ops)?`title="Kontrattan: ${_rzTrT(ops)}" style="border-style:dashed;${ops<=_isoAdd(_opsToday(),1)?'color:#b91c1c':''}"`:'')}</div><div class="c"><label>Max İpt.</label>${D(k.maxIptal,`sjkKSet(${i},'maxIptal',this.value)`)}</div><div class="c"><label>Ödeme</label><span style="display:flex;gap:4px;align-items:center;flex:1">${D(k.odeme,`sjkKSet(${i},'odeme',this.value)`)}<label style="font-size:.6rem;color:${k.odendi?'#166534':'var(--muted)'};white-space:nowrap;min-width:0"><input type="checkbox" ${k.odendi?'checked':''} onchange="sjkKSet(${i},'odendi',this.checked)"${dis}> ödendi</label></span></div><div class="c"><label>Gönderim</label>${D(k.gonderimTarih,`sjkKSet(${i},'gonderimTarih',this.value)`)}</div>
@@ -11057,6 +11058,7 @@ function _rzKartOtel(k){ const n=t=>String(t||'').toLocaleLowerCase('tr'); retur
 // "giriş bazlı" kontratta giriş gününün dönemi bütün konaklamaya uygulanır. Üstüne indirim ve zorunlu ekstralar; kurallar yalnız UYARI üretir (kaydı engellemez).
 // Oda metni "ADET×KOD/TİP" kalıbıyla çözülür (_kntKartOdalar): her oda parçası KENDİ oda tipinin fiyatını / havuzunu kullanır; tanımsız oda tipi → eksik + açık mesaj.
 // Pansiyon: kartınki kontratta yoksa tek pansiyonlu kontratta kontratınki (+ uyarı), çok pansiyonluda eksik ("Pansiyon seçilmeli").
+// Oda kodu (G-017): kartınki otelde tanımlı değilse ve Sejour eşlemesindeki karşılığı (TWI→DBL …) otelde tanımlıysa o kodun fiyatı (+ uyarı); karşılığı da yoksa eksik.
 // Sonuç geriye uyumlu (durum, toplam, para, satir, eksik, opsGun, otel, otip) + kontratId, kontratAd, brut, indirim[], ekstra[], uyari[].
 // r verilmezse kartın rezervasyonu aranır; bugun yalnız "release içinde" uyarısı içindir (varsayılan: bugün).
 function _rzKartAlisHesap(k,r,bugun){
@@ -11081,6 +11083,8 @@ function _rzKartAlisHesap(k,r,bugun){
   res.kontratId=K.id; res.kontratAd=K.sezonAd||''; res.para=K.para||'EUR';
   if(sec.esit>1) res.uyari.push({tur:'cakisma',metin:sec.esit+' kontrat uyuyor — en son güncellenen kullanıldı'+(K.sezonAd?' ('+K.sezonAd+')':'')});
   if(pansUyari) res.uyari.push(pansUyari);
+  { const es=[]; odalar.forEach(od=>{ if(od.kodAsil){ const m=od.kodAsil+' → '+od.kod; if(!es.includes(m)) es.push(m); } }); // G-017: oda kodu eşlemesi (Sejour tablosu) kullanıldıysa söylenir
+    if(es.length) res.uyari.push({tur:'odakod',metin:'Kartta '+es.map(x=>x.split(' → ')[0]).join(', ')+' yazıyor; otelde tanımlı değil — '+es.join(', ')+' fiyatı kullanıldı'}); }
   if(pansEksik) res.eksik.push(pansEksik);
   odalar.forEach(od=>{ if(od.otipYok){ const m='Oda tipi '+od.otip+' bu otelde tanımlı değil'; if(!res.eksik.includes(m)) res.eksik.push(m); } });
   const d0=_kntGunDnm(K,k.baslangic), girisTipli=K.fiyatTipi==='giris', tipYaz=tipSay.length>1; // karışık oda tipli kartta dökümde parçanın yanında tipi de yazar ("SGL/SEA 60")
@@ -11474,14 +11478,26 @@ function _kntOdaCoz(o,metin){
   });
   return out;
 }
-// Kartın oda parçaları, her biri KENDİ oda tipiyle: [{adet,kod,otip,otipYok}] (en az bir parça; oda yazılmamışsa 1×DBL)
+// Kartın oda parçaları, her biri KENDİ oda tipiyle: [{adet,kod,otip,otipYok[,kodAsil]}] (en az bir parça; oda yazılmamışsa 1×DBL)
 //   otip    = kartın `otip` alanı (varsa bütün parçalarda o geçerli) > metindeki "/" sağı > otelin ilk oda tipi
 //   otipYok = "/" sağındaki kod otelin oda tiplerinde yok → alış "eksik" sayılır ("Oda tipi MNT bu otelde tanımlı değil")
+//   kodAsil = (G-017) kartta yazan oda kodu otelde tanımlı değildi, Sejour eşlemesindeki karşılığı (TWI→DBL …) otelde tanımlı → kod = karşılık, kodAsil = kartta yazan
 function _kntKartOdalar(o,kart){
   const L=_kntOtipL(o), ilk=L[0]?L[0].kod:'', alan=(kart&&kart.otip)||'';
   let P=_kntOdaCoz(o,kart&&kart.oda); if(!P.length) P=[{adet:1,kod:'DBL'}];
-  return P.map(p=>({adet:p.adet,kod:p.kod,otip:alan||p.tip||ilk,otipYok:!alan&&!!p.tip&&!L.some(x=>x.kod===p.tip)}));
+  const T=new Map(_kntOdaL(o).map(x=>[_kntKodNorm(x.kod),String(x.kod)]));
+  return P.map(p=>{ const y={adet:p.adet,kod:p.kod,otip:alan||p.tip||ilk,otipYok:!alan&&!!p.tip&&!L.some(x=>x.kod===p.tip)};
+    const es=_kntOdaEsle(T,p.kod); if(es){ y.kodAsil=p.kod; y.kod=es; } return y; });
 }
+// G-017: kartın oda kodu otelde tanımlı DEĞİLSE Sejour aktarımının eşleme tablosundaki (_SJ_ODA: TWI→DBL, SNG→SGL, TPL→TRP …) karşılığı.
+// Yalnız karşılık OTELDE tanımlıysa döner (otelde yazıldığı gibi); değilse '' → bugünkü gibi "eksik". T = Map(normKod → oteldeki kod).
+function _kntOdaEsle(T,kod){
+  const n=_kntKodNorm(kod); if(!n||T.has(n)) return '';
+  const h=(typeof _SJ_ODA!=='undefined'&&_SJ_ODA)?_SJ_ODA[n]:''; if(!h||_kntKodNorm(h)===n) return '';
+  return T.get(_kntKodNorm(h))||'';
+}
+// G-017: kart ekranındaki "Oda tipi / Tipi" kutusunda görünecek tip = hesabın kullandığı tip (ilk oda parçasınınki): otip alanı > "/" sağı > otelin ilk tipi
+function _kntKartOtipGor(o,kart){ try{ return _kntKartOdalar(o,kart)[0].otip||''; }catch(e){ return (kart&&kart.otip)||''; } }
 function _kntOdaTipleri(odalar,otip){ const T=[]; (odalar||[]).forEach(x=>{ const t=x.otip!=null?x.otip:otip; if(!T.includes(t)) T.push(t); }); if(!T.length) T.push(otip); return T; } // parçaların ayrı oda tipleri (sırayla)
 function _kntKartOtip(o,kart){ return _kntKartOdalar(o,kart)[0].otip; }
 function _kntKartOdaSay(o,kart){ const L=_kntOdaCoz(o,kart&&kart.oda); return L.length?L.reduce((t,x)=>t+(+x.adet||1),0):1; }
@@ -13296,7 +13312,7 @@ function renderRezvListe(opt){
     document.getElementById('rzLst').innerHTML=h+g+'</tbody>';
     if(aid){ const el=document.getElementById(aid); if(el){ el.focus(); try{ if(pos!=null&&el.setSelectionRange) el.setSelectionRange(pos,pos); }catch(e){} } }
   }
-  try{ const ub=document.getElementById('rzUyariBand'); if(ub) ub.innerHTML=_rzDeadlinePanelHTML()+_rzPersonelBant()+_rzYanlisUrunBant()+_rzIptalUyariHTML(); }catch(e){}
+  try{ const ub=document.getElementById('rzUyariBand'); if(ub) ub.innerHTML=_rzDeadlinePanelHTML()+_rzPersonelBant()+_rzYanlisUrunBant()+_sjPansBant()+_rzIptalUyariHTML(); }catch(e){}
   rzTopluBarGuncel();
   const bugun=new Date().toISOString().slice(0,10);
   const filtreliMi=list.length!==rez.length;
@@ -13310,14 +13326,17 @@ function renderRezvListe(opt){
     (()=>{ let L=[]; try{ L=_rzDeadlineler(7); }catch(e){} const kN=L.filter(x=>x.tip==='konf').length, dN=L.length-kN; return `<div class="rzmet" style="cursor:pointer" onclick="window._rzDlAcik=true;renderRezvListe()" title="Deadline panelini aç"><div class="n" style="color:${kN?'#dc2626':'#065f46'}">${kN}</div><div class="l">Konf. yok ≤7g</div></div><div class="rzmet" style="cursor:pointer" onclick="window._rzDlAcik=true;renderRezvListe()" title="Deadline panelini aç"><div class="n" style="color:${dN?'#b45309':'var(--text)'}">${dN}</div><div class="l">Deadline 7g</div></div>`; })();
 }
 const _SJ_ODA={DBL:'DBL',TWI:'DBL','1/2W':'DBL','1/2M':'DBL',SGL:'SGL',SNG:'SGL',TRP:'TRP',TPL:'TRP',QUAD:'QUAD',FAM:'FAM'};
+// G-017: Sejour "Pans" hücresi → pansiyon kodu (büyük harf, boşluksuz). Boş / "?" / TRF (ulaşım satırı) = pansiyon yok.
+function _sjPans(v){ v=String(v==null?'':v).toUpperCase().replace(/\s+/g,''); return (v==='?'||v==='??'||v==='TRF')?'':v; }
 function _sjKartlar(satirlar,IX,musteriler,otelAdCoz,uyeYokCb){
-  const {iOtel,iGir,iCik,iOda,iOdaT,iAd,iKartNo,iDogum}=IX;
+  const {iOtel,iGir,iCik,iOda,iOdaT,iAd,iKartNo,iDogum,iPans}=IX;
   const kmap={};
   satirlar.forEach(r=>{
     const otel=String(r[iOtel]||'').trim(); if(!otel) return;
     const gir=_sjTarih(r[iGir]), cik=_sjTarih(r[iCik]);
     const kk=(iKartNo>=0&&r[iKartNo]!=null&&r[iKartNo]!=='')?('no:'+r[iKartNo]):(otel+'|'+gir+'|'+cik);
     (kmap[kk]=kmap[kk]||{otel,gir,cik,no:(iKartNo>=0?r[iKartNo]:''),kisiler:[],oda:String(r[iOda]||'').trim(),odaT:String(r[iOdaT]||'').trim()}).kisiler.push({p:_sjIsim(r[iAd]),dogum:(iDogum!=null&&iDogum>=0&&r[iDogum])?_sjTarih(r[iDogum]):''});
+    if(iPans!=null&&iPans>=0&&!kmap[kk].pans) kmap[kk].pans=_sjPans(r[iPans]); // G-017: kartın pansiyonu listedeki "Pans" sütunundan (kartın ilk dolu satırı)
   });
   const out=[];
   Object.values(kmap).sort((a,b)=>String(a.gir).localeCompare(String(b.gir))).forEach(k=>{
@@ -13331,7 +13350,9 @@ function _sjKartlar(satirlar,IX,musteriler,otelAdCoz,uyeYokCb){
       out.push({id:genId(),tip:'ulasim',utip:utip,guzergah:otelAdCoz(k.otel),saat:'',pnr:'',durum:'Alınacak',baslangic:k.gir,gece:0,uyeler:uy,not:'Sejour açılımı'+(k.no?' · kart #'+parseInt(k.no):'')});
     } else {
       const gece=(k.gir&&k.cik)?Math.max(1,Math.round((Date.parse(k.cik)-Date.parse(k.gir))/86400000)):1;
-      out.push({id:genId(),otel:otelAdCoz(k.otel),sehir:'',yildiz:'',pansiyon:'BB',baslangic:k.gir,gece:gece,oda:(k.oda||'')+(k.odaT?('/'+k.odaT):''),uyeler:uy,konfirme:'Gönderilmedi',not:'Sejour açılımı'+(k.no?' · kart #'+parseInt(k.no):'')});
+      const kart={id:genId(),otel:otelAdCoz(k.otel),sehir:'',yildiz:'',pansiyon:k.pans||'BB',baslangic:k.gir,gece:gece,oda:(k.oda||'')+(k.odaT?('/'+k.odaT):''),uyeler:uy,konfirme:'Gönderilmedi',not:'Sejour açılımı'+(k.no?' · kart #'+parseInt(k.no):'')};
+      if(k.pans) kart.pansKaynak='sejour'; // G-017: sütun yoksa / hücre boşsa eski davranış ('BB', kaynak işareti yok)
+      out.push(kart);
     }
   });
   return out;
@@ -13457,7 +13478,7 @@ function _rzSejourOku(f){
           iGir=H('Giriş Tarihi'), iCik=H('Çıkış Tarihi'), iG1=H('Grup1'), iG2=H('Grup2'), iG3=H('Grup3'), iOpAd=H('Operatör Adı'), iOda=H('Oda'), iOdaT=H('Oda Tipi'),
           iSira=H('Müşt.Sıra'), iGelis=H('Geliş Yeri'), iDonus=H('Dönüş Yeri'), iDogum=H('Doğum Tarihi'), iKartNo=hdr.findIndex(h=>String(h).trim()==='#'), iKayit=H('İlk Kayıt Tarihi'),
           iKod2=(H('Otel')>=0&&H('Otel Adı')>=0)?H('Otel'):-1, iUnvan=H('Ünvanı'), iMilliyet=H('Milliyet'), iPas=H('Pasaport No'),
-          iStat=H('Rez.Statüs'), iG5=H('Grup5'),
+          iStat=H('Rez.Statüs'), iG5=H('Grup5'), iPans=H('Pans'),
           iAsil=H('Asıl Voucher'),
           iGelUcNo=H('Geliş Ucuş No'), iGelFrom=H('Geliş From'), iGelTo=H('Geliş To'),
           iDonUcNo=H('Dönüş Uçuş No'), iDonFrom=H('Dönüş From'), iDonTo=H('Dönüş To'),
@@ -13541,6 +13562,12 @@ function _rzSejourOku(f){
     } }catch(e){ console.warn('açılım böl',e); }
     let yeni=0, atla=0, kartN=0, kartVoucher=0, uyeYok=0, iptalRez=0; const kodYok=new Set(), opYok=new Set();
     const otelAdCoz=ad=>{ const t=getTanimlar()||{}; const o=(t.oteller||[]).find(x=>_norm(x.ad||'')===_norm(ad)); return o?o.ad:ad; };
+    // G-017: Sejour'dan gelen pansiyon kodu otelin pansiyon listesinde yoksa kart yine o kodu taşır (otel tanımına EKLENMEZ); özet için sayılır
+    const pansAday=[]; // G-017 Bölüm 2: mevcut kart ↔ listedeki pansiyon (yalnız bilgi — karta YAZILMAZ; _sjPansFark önizlemesi bunu kullanır)
+    const pansYok=new Map(); let pansYokN=0;
+    const pansSay=k=>{ if(!k||k.pansKaynak!=='sejour') return; const o=_rzKartOtel(k); const PL=(o&&Array.isArray(o.pansiyonlar))?o.pansiyonlar.filter(Boolean):[];
+      if(!PL.length||PL.some(p=>_sjPans(p)===k.pansiyon)) return; const a=(o.ad||k.otel)+': '+k.pansiyon; pansYok.set(a,(pansYok.get(a)||0)+1); pansYokN++; };
+    const pansYeni=(rezId,k)=>{ pansSay(k); if(k&&k.id&&k.pansKaynak==='sejour') pansAday.push({rezId,kartId:k.id,yeni:k.pansiyon}); }; // yeni açılan kart: sayım + (sonradan elle değişirse fark listesinde görünsün diye) aday
     const _isleG=(g)=>{
       // VOUCHER SİSTEMDE VARSA: bu dosya açılım (rooming) dosyası → konaklama kartlarını bağla
       const adaylarV=rezv.filter(x=>x.voucher&&_norm(x.voucher||'')===_norm(g.voucher));
@@ -13635,7 +13662,7 @@ function _rzSejourOku(f){
         // konaklama kartları (ortak kurucu; kart no # öncelikli)
         mevcut.kartlar=mevcut.kartlar||[];
         let eklendi=0;
-        const yeniK=_sjKartlar(g.satirlar,{iOtel,iGir,iCik,iOda,iOdaT,iAd,iKartNo,iDogum},mevcut.musteriler||[],otelAdCoz,()=>{uyeYok++;});
+        const yeniK=_sjKartlar(g.satirlar,{iOtel,iGir,iCik,iOda,iOdaT,iAd,iKartNo,iDogum,iPans},mevcut.musteriler||[],otelAdCoz,()=>{uyeYok++;});
         // DOSYADA ARTIK OLMAYAN eski Sejour kartları silinir (otel değişimi vb.) — elle eklenen kartlara dokunulmaz
         if(g.satirlar.length){
           const yeniSet=new Set(yeniK.map(k=>_norm((k.otel||k.guzergah)||'')+'|'+String(k.baslangic||'')));
@@ -13647,13 +13674,18 @@ function _rzSejourOku(f){
           window._sjKartSil=(window._sjKartSil||0)+(once-mevcut.kartlar.length);
         }
         let guncel=0;
+        const pansEsli=new Set();
         yeniK.forEach(k=>{
           const ayni=mevcut.kartlar.find(x=>_norm((x.otel||x.guzergah)||'')===_norm((k.otel||k.guzergah)||'')&&String(x.baslangic||'')===String(k.baslangic||''));
+          if(ayni&&k.pansKaynak==='sejour'){ // G-017 Bölüm 2: aynı otel + girişte birden çok kart varsa önce kart no'su (not) tutan, yoksa sıradaki eşleşmemiş kart
+            const PL=mevcut.kartlar.filter(x=>x&&x.id&&x.tip!=='ulasim'&&!pansEsli.has(x.id)&&_norm(x.otel||'')===_norm(k.otel||'')&&String(x.baslangic||'')===String(k.baslangic||''));
+            const px=PL.find(x=>String(x.not||'')===String(k.not||''))||PL[0];
+            if(px){ pansEsli.add(px.id); pansAday.push({rezId:mevcut.id,kartId:px.id,yeni:k.pansiyon}); } }
           if(ayni){ // v824: mevcut Sejour kartının üyeleri / oda / gece dosyadaki hale güncellenir (biri turdan erken ayrıldıysa karttan düşer)
             if(/^Sejour açılımı/.test(String(ayni.not||''))){ const eU=JSON.stringify((ayni.uyeler||[]).slice().sort()), yU=JSON.stringify((k.uyeler||[]).slice().sort());
               if(eU!==yU||String(ayni.oda||'')!==String(k.oda||'')||(+ayni.gece||0)!==(+k.gece||0)){ ayni.uyeler=k.uyeler; ayni.oda=k.oda; ayni.gece=k.gece; if(k.not) ayni.not=k.not; guncel++; } }
             return; }
-          mevcut.kartlar.push(k); eklendi++; kartN++;
+          mevcut.kartlar.push(k); eklendi++; kartN++; pansYeni(mevcut.id,k);
         });
         if(guncel){ window._sjKartGuncel=(window._sjKartGuncel||0)+guncel; eklendi+=guncel; }
         if(eklendi||window._sjKartSil){ kartVoucher++; mevcut.kartlar.sort((a,b)=>String(a.baslangic||'').localeCompare(String(b.baslangic||''))); }
@@ -13735,7 +13767,7 @@ function _rzSejourOku(f){
       if(iStat>=0&&kaynak.some(r=>String(r[iStat]||'').trim()==='Sor-Sat')) rec.sorSat=true;
       { const tOteller2=(getTanimlar()||{}).oteller||[];
         const gercek2=kaynak.some(r2=>{ const oa=String(r2[iOtel]||'').trim(); return oa&&tOteller2.some(o=>_norm(o.ad||'')===_norm(oa)); });
-        if(gercek2){ rec.kartlar=_sjKartlar(kaynak,{iOtel,iGir,iCik,iOda,iOdaT,iAd,iKartNo,iDogum},musteriler,otelAdCoz,()=>{uyeYok++;}); if(rec.kartlar.length){ kartN+=rec.kartlar.length; kartVoucher++; } } }
+        if(gercek2){ rec.kartlar=_sjKartlar(kaynak,{iOtel,iGir,iCik,iOda,iOdaT,iAd,iKartNo,iDogum,iPans},musteriler,otelAdCoz,()=>{uyeYok++;}); if(rec.kartlar.length){ kartN+=rec.kartlar.length; kartVoucher++; rec.kartlar.forEach(k=>pansYeni(rec.id,k)); } } }
       if(iptalIsim.length) rec.not=((rec.not||'')+' · İPTAL edilenler: '+[...new Set(iptalIsim)].join(', ')).trim();
       if(tumIptal){ rec.not=('İPTAL REZERVASYON'+(rec.not?' · '+rec.not:'')); iptalRez++; }
       rezv.push(rec); yeni++;
@@ -13749,6 +13781,7 @@ function _rzSejourOku(f){
       Object.values(vG).forEach(list=>{ if(list.length<2) return; if(!list.some(r=>r.tip==='urun')) return;
         list.forEach(r=>{ if(r.tip!=='urun') silId.add(r.id); }); });
       if(silId.size){ onarim=silId.size; for(let i=rezv.length-1;i>=0;i--) if(silId.has(rezv[i].id)) rezv.splice(i,1); } }
+    window._sjPansSon={zaman:new Date().toISOString(),dosya:String((f&&f.name)||''),pansSutunu:iPans>=0,aday:pansAday}; // G-017 Bölüm 2 (oturumluk; kaydedilmez)
     setRezv(rezv); rzSave&&rzSave(); try{rzListeGoster&&rzListeGoster();}catch(_e){}
     // yerel disk doğrulaması: 2 sn sonra idb'den geri oku, tutmuyorsa BÜYÜK uyarı
     setTimeout(async()=>{ try{ // v783: güncel bellekle kıyasla (bulut çekimi/dedupe araya girebilir), tutmazsa 2 sn sonra bir kez daha dene
@@ -13771,7 +13804,12 @@ function _rzSejourOku(f){
     if(window._sjKartGuncel){ msg+=' · ✎ '+window._sjKartGuncel+' otel kartı güncellendi (üye/oda/gece)'; window._sjKartGuncel=0; }
     if(iptalRez) msg+=' · '+iptalRez+' İPTAL rezervasyon (fatura/iptal şartı için) işaretlendi';
     else if(iptal) msg+=' · '+iptal+' iptal satırı not edildi';
+    const pansYokL=[...pansYok.entries()].map(([a,n])=>a+(n>1?' ×'+n:''));
+    if(pansYokN) msg+=' · '+pansYokN+' kartın pansiyonu otelde tanımlı değil ('+pansYokL.slice(0,6).join(', ')+(pansYokL.length>6?' … +'+(pansYokL.length-6):'')+')';
+    let pansFarkN=0; try{ pansFarkN=_sjPansFark().length; }catch(e){}
+    if(pansFarkN) msg+=' · '+pansFarkN+' mevcut kartın pansiyonu Sejour\'dan farklı (kendiliğinden değişmedi — onayla düzeltilir)';
     showToast(msg,'success');
+    if(pansFarkN&&!_sjPansRO()) setTimeout(()=>{ try{ sjPansAc(); }catch(e){ console.warn('pansiyon önizleme',e); } },450); // önizleme penceresi (onay pencereleri bunun ÜSTÜNDE açılır)
     // v760: DOSYADA OLMAYAN rezervasyonlar — Sejour'da ürün kartı iptal edilip kartlar silinince voucher listeden tamamen düşer;
     // dosyanın kapsadığı operatör + tarih aralığındaki Sejour kökenli aktif kayıtlar dosyada yoksa iptal adayı olarak sorulur.
     try{
@@ -13792,8 +13830,9 @@ function _rzSejourOku(f){
       }
     }catch(e){ console.warn('eksik voucher kontrolü',e); }
     const kopyaU=window._sjKopyaUrun||new Set(); window._sjKopyaUrun=null;
-    if(kodYok.size||opYok.size||kopyaU.size){
+    if(kodYok.size||opYok.size||kopyaU.size||pansYokN){
       const parca=[];
+      if(pansYokN) parca.push(pansYokN+' kartın pansiyonu otelde tanımlı değil — kart Sejour\'daki kodu taşıyor, otel tanımına eklenmedi (otel: kod): '+pansYokL.join(', '));
       if(kopyaU.size) parca.push('Operatöre özel ürün kopyası açıldı (operatörler ayrı dosyada kalır): '+[...kopyaU].join(', '));
       if(kodYok.size) parca.push('Üründe eşleşmeyen kodlar (rezervasyon OTEL tipiyle alındı): '+[...kodYok].join(', '));
       if(opYok.size) parca.push('Eşleşmeyen operatörler (ad olduğu gibi yazıldı): '+[...opYok].join(', '));
@@ -13801,6 +13840,123 @@ function _rzSejourOku(f){
     }
   }catch(err){ showToast('Dosya okunamadı: '+((err&&err.message)||err),'error'); }finally{ _ilerleme.set(100,'Tamamlandı'); setTimeout(()=>_ilerleme.kapat(),350); } };
   rd.readAsArrayBuffer(f);
+}
+// ═══ G-017 (v882) BÖLÜM 2 — mevcut kartların pansiyonunu SON YÜKLENEN Sejour listesine göre düzelt (ONAYLI toplu işlem) ═══
+// Aktarım mevcut kartın pansiyonunu KENDİLİĞİNDEN yazmaz: yalnız "listede bu kartın pansiyonu şu" bilgisini tutar (window._sjPansSon — oturumluk).
+// _sjPansFark() her çağrıda GÜNCEL rezervasyonlarla karşılaştırır → ÖNİZLEME, hiçbir şey yazmaz.
+// _sjPansYaz() yalnız seçilen kartların `pansiyon` + `pansKaynak:'sejour'` alanını yazar (başka hiçbir alan değişmez) — yalnız yazma yetkili rol.
+// Kartın durumu: 'sabit' = kaynak işareti yok + BB (aktarımın eski sabit değeri) · 'sejour' = Sejour'dan gelmişti, listede değişmiş
+//                'belirsiz' = kaynak yok + BB dışı (elle girilmiş olabilir) · 'elle' = kullanıcı kartta değiştirdi.  Varsayılan seçim: sabit + sejour.
+const SJ_PANS_SATIR=300; // pencerede çizilen satır sınırı ("Tümünü göster"); seçim ve sayılar HER ZAMAN tüm listeyi kapsar
+function _sjPansRO(){ return !!(_cloudOn&&sbRol&&_acl('rezervasyon')!=='e'); }
+function _sjPansAnahtar(x){ return x.rezId+'|'+x.kartId; }
+function _sjPansGecis(x){ return (x.eski||'—')+' → '+x.yeni; }
+function _sjPansFark(){
+  const S=window._sjPansSon, out=[]; if(!S||!Array.isArray(S.aday)||!S.aday.length) return out;
+  const R=new Map(); (getRezv()||[]).forEach(r=>{ if(r&&r.id) R.set(r.id,r); });
+  const OT=new Map(), otelPL=k=>{ const ad=String(k.otel||''); if(!OT.has(ad)){ const o=_rzKartOtel(k); OT.set(ad,(o&&Array.isArray(o.pansiyonlar))?o.pansiyonlar.filter(Boolean).map(_sjPans):[]); } return OT.get(ad); }; // otel başına bir kez
+  S.aday.forEach(a=>{
+    const r=R.get(a.rezId), k=r&&(r.kartlar||[]).find(x=>x&&x.id===a.kartId); if(!k||k.tip==='ulasim'||!a.yeni) return;
+    const eski=_sjPans(k.pansiyon); if(eski===a.yeni) return;
+    const kay=k.pansKaynak||'', durum=kay==='elle'?'elle':(kay==='sejour'?'sejour':((!eski||eski==='BB')?'sabit':'belirsiz'));
+    const PL=otelPL(k);
+    out.push({rezId:r.id,kartId:k.id,voucher:r.voucher||'',operator:r.operator||'',rezDurum:r.durum||'',otel:k.otel||'',giris:k.baslangic||'',gece:+k.gece||0,
+      eski:k.pansiyon||'',yeni:a.yeni,durum,secili:durum==='sabit'||durum==='sejour',konfirmeli:k.konfirme==='Evet',otelde:!PL.length||PL.includes(a.yeni)});
+  });
+  out.sort((a,b)=>String(a.giris).localeCompare(String(b.giris))||String(a.voucher).localeCompare(String(b.voucher))||String(a.otel).localeCompare(String(b.otel)));
+  return out;
+}
+function _sjPansDagilim(F){ const m=new Map(); (F||[]).forEach(x=>{ const g=_sjPansGecis(x); m.set(g,(m.get(g)||0)+1); }); return [...m.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])); }
+// YAZMA — anahtarlar=['rezId|kartId']. Yalnız ŞU AN önizlemede görünen (pansiyonu listeden farklı) kartlar yazılır.
+function _sjPansYaz(anahtarlar){
+  if(_sjPansRO()){ showToast('Bu bölümde yalnızca görüntüleme yetkiniz var','error'); return 0; }
+  const sec=new Set(anahtarlar||[]), F=_sjPansFark().filter(x=>sec.has(_sjPansAnahtar(x))); if(!F.length) return 0;
+  const L=getRezv(), R=new Map(); L.forEach(r=>{ if(r&&r.id) R.set(r.id,r); });
+  const yazilan=[];
+  F.forEach(x=>{ const r=R.get(x.rezId), k=r&&(r.kartlar||[]).find(y=>y&&y.id===x.kartId); if(!k) return; k.pansiyon=x.yeni; k.pansKaynak='sejour'; yazilan.push(x); });
+  if(yazilan.length){ setRezv(L);
+    const konf=yazilan.filter(x=>x.konfirmeli).length;
+    _hataKaydet('SEJOUR/pansiyon','bilgi: '+yazilan.length+' kartın pansiyonu Sejour listesinden düzeltildi ('+_sjPansDagilim(yazilan).map(d=>d[0]+' '+d[1]).join(', ')+')'+(konf?' · '+konf+' konfirmeli':'')); }
+  return yazilan.length;
+}
+function _sjPansBant(){
+  if(_sjPansRO()) return ''; let n=0; try{ n=_sjPansFark().length; }catch(e){} if(!n) return '';
+  return `<div style="background:#ecfeff;border:1.5px solid #67e8f9;border-radius:12px;padding:10px 16px;margin-bottom:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <b style="font-size:.8rem;color:#0e7490">Pansiyonu değişecek kartlar: ${n}</b>
+    <span style="font-size:.72rem;color:#0e7490">son yüklenen Sejour listesine göre — onaylamadan hiçbir kart değişmez</span>
+    <button class="btn btn-outline btn-sm" style="margin-left:auto;color:#0e7490;border-color:#67e8f9" onclick="sjPansAc()">İncele</button>
+  </div>`;
+}
+function sjPansKapat(){ const m=document.getElementById('sjPansModal'); if(m) m.remove(); window._sjPansUI=null; }
+function sjPansAc(){
+  if(_sjPansRO()){ showToast('Bu bölümde yalnızca görüntüleme yetkiniz var','error'); return false; }
+  const F=_sjPansFark(); if(!F.length){ sjPansKapat(); showToast('Son yüklenen Sejour listesine göre pansiyonu farklı kart yok','success'); return false; }
+  window._sjPansUI={sec:new Set(F.filter(x=>x.secili).map(_sjPansAnahtar)),tumu:false};
+  _sjPansCiz(); return true;
+}
+function _sjPansSecili(){ const U=window._sjPansUI; return U?_sjPansFark().filter(x=>U.sec.has(_sjPansAnahtar(x))):[]; }
+function sjPansSec(a,v){ const U=window._sjPansUI; if(!U) return; if(v) U.sec.add(a); else U.sec.delete(a); _sjPansCiz(); }
+function sjPansHepsi(v){ const U=window._sjPansUI; if(!U) return; U.sec=new Set(v?_sjPansFark().map(_sjPansAnahtar):[]); _sjPansCiz(); }
+function sjPansVarsayilan(){ const U=window._sjPansUI; if(!U) return; U.sec=new Set(_sjPansFark().filter(x=>x.secili).map(_sjPansAnahtar)); _sjPansCiz(); }
+function sjPansGrup(gecis){ const U=window._sjPansUI; if(!U) return; // özet çipi: o geçişin (BB → HB) tümünü seç / kaldır
+  const G=_sjPansFark().filter(x=>_sjPansGecis(x)===gecis).map(_sjPansAnahtar), hepsi=G.length&&G.every(a=>U.sec.has(a));
+  G.forEach(a=>{ if(hepsi) U.sec.delete(a); else U.sec.add(a); }); _sjPansCiz(); }
+function sjPansTumu(){ const U=window._sjPansUI; if(!U) return; U.tumu=true; _sjPansCiz(); }
+function sjPansUygula(){
+  if(!window._sjPansUI) return;
+  if(_sjPansRO()){ showToast('Bu bölümde yalnızca görüntüleme yetkiniz var','error'); return; }
+  const S=_sjPansSecili(); if(!S.length){ showToast('Düzeltilecek kart seçilmedi','error'); return; }
+  const D=_sjPansDagilim(S), konf=S.filter(x=>x.konfirmeli).length, elle=S.filter(x=>x.durum==='elle'||x.durum==='belirsiz').length;
+  showConfirm('⚠️','Kartların pansiyonunu düzelt',S.length+' kartın pansiyonu değişecek ('+D.slice(0,8).map(d=>d[0]+' '+d[1]).join(', ')+(D.length>8?' …':'')+'). Belgelerdeki pansiyon da değişir.'
+    +(konf?'\n\n'+konf+' kart konfirmeli — otele bildirilen pansiyonu kontrol edin.':'')
+    +(elle?'\n\n'+elle+' kartta pansiyon elle girilmiş olabilir — seçtiğiniz için onlar da değişecek.':''),'Düzelt',()=>{
+    const n=_sjPansYaz(S.map(_sjPansAnahtar));
+    sjPansKapat(); try{ renderRezvListe(); }catch(e){}
+    showToast(n?(n+' kartın pansiyonu düzeltildi ('+D.slice(0,4).map(d=>d[0]+' '+d[1]).join(', ')+(D.length>4?' …':'')+')'):'Hiçbir kart değişmedi',n?'success':'error',7000);
+  });
+}
+function _sjPansCiz(){
+  const U=window._sjPansUI; if(!U) return;
+  const F=_sjPansFark(); if(!F.length){ sjPansKapat(); return; }
+  { const var_=new Set(F.map(_sjPansAnahtar)); [...U.sec].forEach(a=>{ if(!var_.has(a)) U.sec.delete(a); }); } // artık farkı kalmayan kart seçimden düşer
+  let ov=document.getElementById('sjPansModal');
+  if(!ov){ ov=document.createElement('div'); ov.id='sjPansModal';
+    ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:4000;display:flex;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto';
+    ov.addEventListener('click',e=>{ if(e.target===ov) sjPansKapat(); });
+    document.body.appendChild(ov); }
+  const S=window._sjPansSon||{}, sec=F.filter(x=>U.sec.has(_sjPansAnahtar(x)));
+  const th='background:var(--navy);color:#fff;padding:5px 8px;font-size:.62rem;text-align:left;white-space:nowrap;position:sticky;top:0';
+  const td='padding:4px 8px;font-size:.74rem;border-bottom:1px solid var(--border);white-space:nowrap';
+  const rz=(renk,yazi,ipucu)=>'<span style="'+renk+';font-weight:800;font-size:.58rem;padding:1px 7px;border-radius:7px;margin-right:4px" title="'+esc(ipucu)+'">'+yazi+'</span>';
+  const rozet=x=>(x.durum==='belirsiz'?rz('background:#fef3c7;color:#92400e','elle girilmiş olabilir','Kartta BB dışında bir pansiyon var ve nereden geldiği kayıtlı değil — varsayılan olarak seçilmez'):'')
+    +(x.durum==='elle'?rz('background:#fef3c7;color:#92400e','elle değiştirilmiş','Pansiyonu kullanıcı kartta değiştirdi — varsayılan olarak seçilmez'):'')
+    +(x.durum==='sejour'?rz('background:#dbeafe;color:#1d4ed8','Sejour\'da değişmiş','Bu kartın pansiyonu Sejour\'dan gelmişti; listede artık farklı'):'')
+    +(x.konfirmeli?rz('background:#fee2e2;color:#b91c1c','konfirmeli — otele bildirilen pansiyonu kontrol et','Otel konfirmesi verilmiş kart'):'')
+    +(x.otelde?'':rz('background:#e2e8f0;color:#475569','otelde tanımlı değil','Bu pansiyon kodu otelin pansiyon listesinde yok — kart yine Sejour\'daki kodu taşır'))
+    +(x.rezDurum==='iptal'?rz('background:#e2e8f0;color:#475569','iptal rez.','Rezervasyon iptal'):'');
+  const goster=(U.tumu||F.length<=SJ_PANS_SATIR)?F:F.slice(0,SJ_PANS_SATIR);
+  const cip=_sjPansDagilim(F).map(d=>{ const sN=sec.filter(x=>_sjPansGecis(x)===d[0]).length;
+    return '<span class="sj-pans-cip" data-g="'+esc(d[0])+'" onclick="sjPansGrup(this.dataset.g)" title="Bu gruptakilerin tümünü seç / kaldır" style="cursor:pointer;display:inline-flex;gap:6px;align-items:center;border:1.5px solid '+(sN?'#16a34a':'var(--border)')+';background:'+(sN?'#f0fdf4':'#fff')+';border-radius:999px;padding:3px 11px;font-size:.74rem;font-weight:700">'+esc(d[0])+' <b>'+d[1]+'</b>'+(sN!==d[1]?'<span style="font-weight:500;color:var(--muted);font-size:.66rem">'+sN+' seçili</span>':'')+'</span>'; }).join(' ');
+  const konfN=F.filter(x=>x.konfirmeli).length, elleN=F.filter(x=>x.durum==='elle'||x.durum==='belirsiz').length;
+  ov.innerHTML='<div style="background:var(--card,#fff);border-radius:16px;max-width:1000px;width:100%;padding:18px 20px" onclick="event.stopPropagation()">'
+    +'<div style="display:flex;align-items:center;gap:10px"><div style="font-weight:800;font-size:1rem">Pansiyonu değişecek kartlar: <span id="sjPansN">'+F.length+'</span></div>'
+    +'<button onclick="sjPansKapat()" style="margin-left:auto;background:none;border:none;font-size:1.1rem;cursor:pointer;color:var(--muted)" title="Kapat">✕</button></div>'
+    +'<div style="font-size:.76rem;color:var(--muted);margin:4px 0 10px">Son yüklenen Sejour listesinde'+(S.dosya?' ('+esc(S.dosya)+')':'')+' bu kartların pansiyonu farklı. <b style="color:var(--text)">Hiçbir kart kendiliğinden değişmedi</b> — yalnız seçtiklerin, onayından sonra değişir; kartın yalnız pansiyonu yazılır.'
+    +((konfN||elleN)?'<br>'+(elleN?elleN+' kartta pansiyon elle girilmiş olabilir (seçilmedi). ':'')+(konfN?konfN+' kart konfirmeli (otele bildirilen pansiyonu kontrol et).':''):'')+'</div>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'+cip+'</div>'
+    +'<div style="max-height:52vh;overflow:auto;border:1px solid var(--border);border-radius:10px"><table style="border-collapse:collapse;width:100%"><tr>'
+    +'<th style="'+th+'"><input type="checkbox" id="sjPansHepsiCb" title="Tümünü seç / kaldır" '+(sec.length===F.length?'checked':'')+' onchange="sjPansHepsi(this.checked)"></th>'
+    +'<th style="'+th+'">Voucher</th><th style="'+th+'">Operatör</th><th style="'+th+'">Otel</th><th style="'+th+'">Giriş</th><th style="'+th+'">Gece</th><th style="'+th+'">Eski → Yeni</th><th style="'+th+'"></th></tr>'
+    +goster.map(x=>{ const a=_sjPansAnahtar(x), on=U.sec.has(a);
+      return '<tr style="'+(on?'background:#f0fdf4':'')+'"><td style="'+td+'"><input type="checkbox" class="sj-pans-sec" data-a="'+esc(a)+'" '+(on?'checked ':'')+'onchange="sjPansSec(this.dataset.a,this.checked)"></td>'
+        +'<td style="'+td+'"><b>'+esc(x.voucher||'—')+'</b></td><td style="'+td+'">'+esc(x.operator)+'</td><td style="'+td+'">'+esc(x.otel)+'</td><td style="'+td+'">'+_rzTrT(x.giris)+'</td><td style="'+td+'">'+(x.gece||'')+'</td>'
+        +'<td style="'+td+'">'+esc(x.eski||'—')+' → <b>'+esc(x.yeni)+'</b></td><td style="'+td+';white-space:normal">'+rozet(x)+'</td></tr>'; }).join('')
+    +(goster.length<F.length?'<tr><td colspan="8" style="'+td+';text-align:center;background:#f8fafc;color:var(--muted)">'+F.length+' karttan '+goster.length+'\'ü gösteriliyor (seçim ve sayılar hepsini kapsar) — <button class="btn btn-outline btn-sm" onclick="sjPansTumu()">Tümünü göster</button></td></tr>':'')
+    +'</table></div>'
+    +'<div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap"><span style="font-size:.8rem">Seçili: <b id="sjPansSecN">'+sec.length+'</b> / '+F.length+'</span>'
+    +'<button class="btn btn-outline btn-sm" onclick="sjPansVarsayilan()" title="Varsayılan seçime dön: kaynağı belli olmayan BB kartlar + Sejour\'da değişenler">Varsayılan seçim</button>'
+    +'<span style="margin-left:auto"></span><button class="btn btn-outline" onclick="sjPansKapat()">Şimdi değil</button>'
+    +'<button class="btn btn-primary" id="sjPansUygulaBtn" onclick="sjPansUygula()"'+(sec.length?'':' disabled style="opacity:.5"')+'>Seçili '+sec.length+' kartı düzelt…</button></div></div>';
 }
 function rzYeni(){ document.getElementById('rzYeniAdim1').style.display=''; document.getElementById('rzYeniAdim2').style.display='none'; window._rzYeniK=''; document.getElementById('rzTipModal').classList.add('open'); }
 
@@ -14377,7 +14533,7 @@ function rzKartlar(){
         <div class="field"><label>Bitiş</label><input value="${_rzTrT(bitis)}" disabled style="background:var(--light);width:96px"></div>
         <div class="field" style="min-width:120px"><label>Oda(lar)</label><input value="${String(k.oda||'').replace(/"/g,'&quot;')}" placeholder="1×DBL" list="rzOdaTipL_${i}" onchange="rzKSet(${i},'oda',this.value)"><datalist id="rzOdaTipL_${i}">${odaTL.map(x=>`<option value="1×${esc(x.kod)}">${esc(x.ad||'')}${(x.maxPax||x.kap)?' (max '+(x.maxPax||x.kap)+' pax)':''}</option>`).join('')}</datalist></div>
         <div class="field"><label>Pansiyon</label><select onchange="rzKSet(${i},'pansiyon',this.value)">${pansL.map(o=>`<option ${k.pansiyon===o?'selected':''}>${o}</option>`).join('')}</select></div>
-        ${(()=>{ const tl=(otKT&&Array.isArray(otKT.odaTipleri)?otKT.odaTipleri:[]).filter(x=>x&&x.kod); if(!tl.length) return ''; return `<div class="field"><label>Oda tipi</label><select onchange="rzKSet(${i},'otip',this.value)">${tl.map(t=>`<option value="${esc(t.kod)}" ${(k.otip||tl[0].kod)===t.kod?'selected':''}>${esc(t.kod)}${t.ad?' · '+esc(t.ad):''}</option>`).join('')}</select></div>`; })()}
+        ${(()=>{ const tl=(otKT&&Array.isArray(otKT.odaTipleri)?otKT.odaTipleri:[]).filter(x=>x&&x.kod); if(!tl.length) return ''; const gor=_kntKartOtipGor(otKT,k), yok=!!gor&&!tl.some(t=>t.kod===gor); /* G-017: kutu hesabın kullandığı tipi gösterir ("DBL/MNT" → MNT); seçim bugünkü gibi otip'i doldurur */ return `<div class="field"><label>Oda tipi</label><select onchange="rzKSet(${i},'otip',this.value)">${yok?`<option value="${esc(gor)}" selected>${esc(gor)} · tanımsız</option>`:''}${tl.map(t=>`<option value="${esc(t.kod)}" ${gor===t.kod?'selected':''}>${esc(t.kod)}${t.ad?' · '+esc(t.ad):''}</option>`).join('')}</select></div>`; })()}
         <div class="field" style="min-width:250px"><label>Otel konfirmesi</label><div class="rzkz">${(()=>{ const st=_rzKonfSira(k); return [['Gönderilmedi','Gönderilmedi'],['Gönderildi','Gönderildi'],['Evet','Konfirme']].map((o,oi)=>`<span class="rzkz-ad${oi<st?' ok':''}${oi===st?' on':''}${oi<st?' ok':''}" onclick="rzKonfAdim(${i},'${o[0]}')">${o[1]}</span>`).join(''); })()}</div></div>
         <div class="field"><label>Konfirme No</label><input value="${esc(k.konfirmeNo||'')}" placeholder="otelin no'su" style="width:110px;font-weight:700" onchange="rzKSet(${i},'konfirmeNo',this.value.trim())"></div>
         <div class="field"><label>Konf. tarihi</label><input type="date" value="${esc(k.konfirmeTarih||'')}" onchange="rzKSet(${i},'konfirmeTarih',this.value)"></div>
@@ -14517,7 +14673,7 @@ function rzKOtel(i,el){
     showToast('"'+v+'" otel tanımlarında yok — Rezervasyon › Oteller listesine eklersen seçimlerde çıkar',null,4500);
   rzKSet(i,'otel',v);
 }
-function rzKSet(i,f,v){ const r=rzR(); if(!r||!r.kartlar[i])return; r.kartlar[i][f]=f==='odaSayisi'?(parseInt(v)||1):v; rzSave(); rzKartlar(); rzMusteriler(); renderRzUrunKarti(); try{ rzParaOzet(); }catch(e){} }
+function rzKSet(i,f,v){ const r=rzR(); if(!r||!r.kartlar[i])return; r.kartlar[i][f]=f==='odaSayisi'?(parseInt(v)||1):v; if(f==='pansiyon') r.kartlar[i].pansKaynak='elle'; rzSave(); rzKartlar(); rzMusteriler(); renderRzUrunKarti(); try{ rzParaOzet(); }catch(e){} }
 function rzKGece(i,v){
   const r=rzR(); if(!r||!r.kartlar[i])return;
   r.kartlar[i].gece=parseInt(v)||1;
@@ -17825,6 +17981,18 @@ window.dioOps.alis=function(voucher){
         kartAlis:{tutar:a.tutar,para:a.para,kaynak:a.kaynak}});
     }); });
     return {voucher:v,rezervasyon:L.length,kartlar};
+  }catch(e){ return {hata:String(e&&e.message||e)}; }
+};
+// ═══ G-017: window.dioOps.pansiyonFark() — SALT-OKUNUR: SON YÜKLENEN Sejour listesine göre pansiyonu farklı mevcut kartların özeti
+// (rezervasyon/220 › _sjPansFark; liste bu oturumda yüklenmediyse liste:null, toplam:0). Kart durumu: sabit | sejour | belirsiz | elle;
+// `secili` = düzeltme penceresinde varsayılan olarak seçili gelir. Veri DEĞİŞTİRMEZ. ═══
+window.dioOps.pansiyonFark=function(){
+  try{
+    const S=window._sjPansSon||null, F=_sjPansFark();
+    return {liste:S?{yuklendi:S.zaman||'',dosya:S.dosya||'',pansSutunu:!!S.pansSutunu,eslesenKart:(S.aday||[]).length}:null,
+      toplam:F.length,secili:F.filter(x=>x.secili).length,konfirmeli:F.filter(x=>x.konfirmeli).length,elle:F.filter(x=>x.durum==='elle'||x.durum==='belirsiz').length,
+      dagilim:_sjPansDagilim(F).map(d=>({gecis:d[0],kart:d[1]})),
+      kartlar:F.map(x=>({voucher:x.voucher,operator:x.operator,rezDurum:x.rezDurum,otel:x.otel,giris:x.giris,gece:x.gece,eski:x.eski,yeni:x.yeni,durum:x.durum,secili:x.secili,konfirmeli:x.konfirmeli,oteldeTanimli:x.otelde}))};
   }catch(e){ return {hata:String(e&&e.message||e)}; }
 };
 /* ══ REHBER TAKVİMİ (sürekli kayan şerit — aylar otomatik eklenir) ══ */
