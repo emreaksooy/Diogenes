@@ -1715,6 +1715,7 @@ body.dark .otl-f input,body.dark .otl-f select{background:var(--card)}
 /* G-016a: çevrilmiş tablo — satır = dönem, sütun = oda. 9'dan az odada kutuya sığar (yatay kaydırma yok); dönem çoksa dikey kayar, başlık + ilk sütun sabit */
 .fyt-cev{table-layout:fixed;width:100%}
 .fyt-cev.fyt-cok{min-width:calc(172px + var(--n,9)*88px)}
+@media(min-width:2000px){ .knt-fyt .fyt-cev{max-width:calc(172px + var(--n,9)*140px)} .knt-fyt .fyt-cev:not(.fyt-cok){min-width:0} } /* G-016b: çok geniş ekranda tablo boydan boya gerilmez — sütun başına en çok 140 px, sola yaslı */
 .fyt-cev th{min-width:0;white-space:normal;vertical-align:bottom;padding:7px 8px 6px}
 .fyt-cev th span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fyt-cev th i{font-style:normal;font-size:.54rem;font-weight:700;color:var(--muted);margin-left:4px;text-transform:uppercase;letter-spacing:.4px}
@@ -3003,7 +3004,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v880 · 11.12.2026';
+const APP_VER='v881 · 11.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -11054,35 +11055,48 @@ function _rzKartOtel(k){ const n=t=>String(t||'').toLocaleLowerCase('tr'); retur
 // G-016: Kontrattan alış. Kontrat = kartın oteli (ada göre, bugünkü gibi → otel kodu) + rezervasyonun operatörü + GİRİŞ günü → durumu "geçerli" olan,
 // kapsamı uyan kontrat (operatöre özel > operatörün ülkesini içeren en dar pazar > pazarsız; _kntSec). Gecelik fiyat: günün dönemi → fiyat[donem|oda|odaTipi|pansiyon] × birim × oda adedi;
 // "giriş bazlı" kontratta giriş gününün dönemi bütün konaklamaya uygulanır. Üstüne indirim ve zorunlu ekstralar; kurallar yalnız UYARI üretir (kaydı engellemez).
+// Oda metni "ADET×KOD/TİP" kalıbıyla çözülür (_kntKartOdalar): her oda parçası KENDİ oda tipinin fiyatını / havuzunu kullanır; tanımsız oda tipi → eksik + açık mesaj.
+// Pansiyon: kartınki kontratta yoksa tek pansiyonlu kontratta kontratınki (+ uyarı), çok pansiyonluda eksik ("Pansiyon seçilmeli").
 // Sonuç geriye uyumlu (durum, toplam, para, satir, eksik, opsGun, otel, otip) + kontratId, kontratAd, brut, indirim[], ekstra[], uyari[].
 // r verilmezse kartın rezervasyonu aranır; bugun yalnız "release içinde" uyarısı içindir (varsayılan: bugün).
 function _rzKartAlisHesap(k,r,bugun){
   const res={durum:'yok',toplam:0,para:'EUR',satir:[],eksik:[],opsGun:null,otel:null,otip:'',kontratId:'',kontratAd:'',brut:0,indirim:[],ekstra:[],uyari:[]};
   const o=_rzKartOtel(k); if(!o||!k.baslangic||!/^\d{4}-\d{2}-\d{2}$/.test(k.baslangic)) return res;
   res.otel=o;
-  const otipL=(o.odaTipleri||[]).filter(x=>x&&x.kod), otip=k.otip||(otipL[0]?otipL[0].kod:''); res.otip=otip;
+  const odalar=_kntKartOdalar(o,k), otip=odalar[0].otip; res.otip=otip; // her oda parçası kendi oda tipiyle ("DBL/STD" → DBL + STD); otip = ilk parçanınki
+  const tipSay=_kntOdaTipleri(odalar,otip);
   if(r===undefined) r=_kntKartRez(k);
   const opId=_kntOpIdAd(r&&r.operator), gece=Math.max(1,parseInt(k.gece)||1);
-  let odalar=_kntOdaCoz(o,k.oda); if(!odalar.length) odalar=[{adet:1,kod:'DBL'}];
   const sec=o.kod?_kntSec(o.kod,opId,k.baslangic):{k:null,esit:0}, K=sec.k?_kntTamam(sec.k):null;
-  const pans=k.pansiyon||(K?_kntPansL(K,o)[0]:((o.pansiyonlar||[])[0]))||'';
+  let pans=k.pansiyon||(K?_kntPansL(K,o)[0]:((o.pansiyonlar||[])[0]))||'', pansUyari=null, pansEksik='';
+  if(K&&k.pansiyon){ // G-016b: kartın pansiyonu kontratta yoksa — tek pansiyonlu kontratta o kullanılır (+ uyarı); çok pansiyonluda seçilmeden fiyat verilmez
+    const PL=_kntPansL(K,o), es=PL.find(p=>_kntKodNorm(p)===_kntKodNorm(k.pansiyon));
+    if(es) pans=es;
+    else if(PL.length===1){ pans=PL[0]; pansUyari={tur:'pansiyon',metin:'Kartta '+k.pansiyon+' yazıyor; kontrat '+pans+' — '+pans+' fiyatı kullanıldı'}; }
+    else pansEksik='Pansiyon seçilmeli (kontrat: '+PL.join(', ')+')';
+  }
   res.uyari=_kntStopUyari(o,{giris:k.baslangic,gece,otip,pans,odalar,opId}); // stop sale otel düzeyindedir: kontrat olmasa da uyarır
   if(sec.pazarAtlandi) res.uyari.push({tur:'pazar',metin:KNT_PAZAR_UYARI}); // operatörün ülkesi boş → pazar kontratlarına bakılmadı (kontrat bulunmasa da söylenir)
   if(!K) return res;
   res.kontratId=K.id; res.kontratAd=K.sezonAd||''; res.para=K.para||'EUR';
   if(sec.esit>1) res.uyari.push({tur:'cakisma',metin:sec.esit+' kontrat uyuyor — en son güncellenen kullanıldı'+(K.sezonAd?' ('+K.sezonAd+')':'')});
-  const d0=_kntGunDnm(K,k.baslangic), girisTipli=K.fiyatTipi==='giris';
-  for(let i=0;i<gece;i++){
+  if(pansUyari) res.uyari.push(pansUyari);
+  if(pansEksik) res.eksik.push(pansEksik);
+  odalar.forEach(od=>{ if(od.otipYok){ const m='Oda tipi '+od.otip+' bu otelde tanımlı değil'; if(!res.eksik.includes(m)) res.eksik.push(m); } });
+  const d0=_kntGunDnm(K,k.baslangic), girisTipli=K.fiyatTipi==='giris', tipYaz=tipSay.length>1; // karışık oda tipli kartta dökümde parçanın yanında tipi de yazar ("SGL/SEA 60")
+  for(let i=0;i<(pansEksik?0:gece);i++){
     const t=_rzGun(k.baslangic,i);
     let d=_kntGunDnm(K,t); if(d0&&girisTipli) d=d0;
     if(!d){ res.eksik.push(_rzTrT(t)); continue; }
     let gun=0, tamam=true; const parca=[];
-    odalar.forEach(od=>{ const f=+K.fiyat[_kntFK(d.id,od.kod,otip,pans)]; if(!f){ tamam=false; res.eksik.push(_rzTrT(t)+' '+od.kod+(otip?'/'+otip:'')+' '+pans); return; }
-      if(_kntBirim(K,otip,od.kod)==='kisi'){ // satırın birimi kişi → gecelik oda tutarı = fiyat × odanın standart yetişkin sayısı
+    odalar.forEach(od=>{ if(od.otipYok){ tamam=false; return; } // tanımsız oda tipi: fiyat aranmaz (mesajı yukarıda bir kez yazıldı)
+      const ot=od.otip, ad=(od.adet>1?od.adet+'×':'')+od.kod+(tipYaz&&ot?'/'+ot:'');
+      const f=+K.fiyat[_kntFK(d.id,od.kod,ot,pans)]; if(!f){ tamam=false; res.eksik.push(_rzTrT(t)+' '+od.kod+(ot?'/'+ot:'')+' '+pans); return; }
+      if(_kntBirim(K,ot,od.kod)==='kisi'){ // satırın birimi kişi → gecelik oda tutarı = fiyat × odanın standart yetişkin sayısı
         const n=_fytStdYet(o,od.kod); if(!n){ tamam=false; res.eksik.push(_rzTrT(t)+' '+od.kod+' (kişi başı fiyat — odanın std. yetişkin sayısı tanımsız)'); return; }
-        gun+=f*n*od.adet; parca.push((od.adet>1?od.adet+'×':'')+od.kod+' '+f+' × '+n+' kişi'); return;
+        gun+=f*n*od.adet; parca.push(ad+' '+f+' × '+n+' kişi'); return;
       }
-      gun+=f*od.adet; parca.push((od.adet>1?od.adet+'×':'')+od.kod+' '+f); });
+      gun+=f*od.adet; parca.push(ad+' '+f); });
     if(!tamam) continue;
     res.satir.push({tarih:t,kod:d.kod||'?',tutar:gun,parca:parca.join(' + ')});
     res.brut+=gun;
@@ -11092,7 +11106,7 @@ function _rzKartAlisHesap(k,r,bugun){
   const ind=_kntIndirimHesap(K,k.baslangic,gece,kayit,res.brut); res.indirim=ind.liste;
   res.ekstra=_kntEkstraHesap(o,K,k.baslangic,gece,otip,odalar,res.eksik);
   res.toplam=Math.round((res.brut-res.indirim.reduce((t,x)=>t+x.tutar,0)+res.ekstra.reduce((t,x)=>t+x.tutar,0))*100)/100;
-  res.opsGun=_kntRelGun(K,k.baslangic,otip);
+  res.opsGun=tipSay.map(tp=>_kntRelGun(K,k.baslangic,tp)).reduce((m,g)=>g==null?m:(m==null?g:Math.max(m,g)),null); // karışık oda tipinde en uzun release
   res.uyari=res.uyari.concat(ind.uyari,_kntKuralUyari(K,k,r,{giris:k.baslangic,gece,otip,odalar,bugun:bugun||_opsToday(),opsGun:res.opsGun}));
   res.durum=res.eksik.length?(res.satir.length?'kismi':'yok'):'tam';
   return res;
@@ -11429,26 +11443,51 @@ function _kntSecNeden(s){
     return 'pazar kontratı: '+((pz&&pz.ad)||'?')+' ('+s.dar+' ülke) — operatörün ülkesi '+_kntUlkeAd(s.ulke); }
   return 'pazarsız genel kontrat (tüm operatörler)';
 }
-// Oda metni → [{adet,kod}]. Otelde TANIMLI bir oda kodu "+" içeriyorsa bölünmez (en uzun eşleşme: "DBL+CHD" tek oda);
-// tanımlı değilse eskisi gibi "+" ile bölünür ("DBL + SGL" = iki oda). "2×DBL" = 2 oda.
+// Oda metni → [{adet,kod[,tip]}]. Her parça "ADET×KOD/TİP" kalıbındadır (G-016b: gerçek kartlar "DBL/STD" — oda / oda tipi — biçiminde yazılı).
+//   · Otelde TANIMLI bir oda kodu "+" ya da "/" içeriyorsa bölünmez (en uzun eşleşme: "DBL+CHD" tek oda; "DBL/STD" diye oda kodu varsa o).
+//   · Değilse "/" solu oda kodu, sağı oda tipi kodudur (tip); "+" iki ayrı oda demektir ("2×DBL/STD + SGL/SEA" = iki parça, her birinin kendi tipi).
+//   · Büyük-küçük harf / boşluk duyarsız: tanımlı kod bulunursa otelde YAZILDIĞI gibi döner. "/" yoksa parçada `tip` alanı olmaz (eski biçim).
+function _kntKodNorm(x){ return String(x||'').toUpperCase().replace(/\s+/g,''); }
 function _kntOdaCoz(o,metin){
-  const tanimli=new Set(_kntOdaL(o).map(x=>String(x.kod).toUpperCase().replace(/\s+/g,''))), out=[];
+  const tanimli=new Map(_kntOdaL(o).map(x=>[_kntKodNorm(x.kod),String(x.kod)])), tipler=new Map(_kntOtipL(o).map(x=>[_kntKodNorm(x.kod),String(x.kod)])), out=[];
+  const bol=(aday,zorla)=>{ // aday (boşluksuz, büyük harf) → {kod,tip} | null
+    if(tanimli.has(aday)) return {kod:tanimli.get(aday),tip:''};
+    const ix=[]; for(let p=aday.lastIndexOf('/');p>0;p=aday.lastIndexOf('/',p-1)){ if(p<aday.length-1&&!aday.slice(p+1).includes('+')) ix.push(p); } // sağdan sola: en uzun sol taraf önce; tip içinde "+" olamaz (o başka bir oda)
+    const tip=t=>tipler.get(t)||t;
+    for(const p of ix){ const sol=aday.slice(0,p); if(tanimli.has(sol)) return {kod:tanimli.get(sol),tip:tip(aday.slice(p+1))}; }
+    if(!zorla) return null;
+    for(const p of ix){ const sag=aday.slice(p+1); if(tipler.has(sag)) return {kod:aday.slice(0,p),tip:tipler.get(sag)}; }
+    if(ix.length) return {kod:aday.slice(0,ix[0]),tip:aday.slice(ix[0]+1)};
+    return null;
+  };
   String(metin||'').split(',').forEach(blok=>{
     const tok=blok.split('+').map(x=>x.trim()).filter(Boolean);
     let i=0;
     while(i<tok.length){
       const m=tok[i].match(/^(\d+)\s*[x×\*]\s*(.+)$/i), adet=m?(+m[1]||1):1, ilk=(m?m[2]:tok[i]).trim().toUpperCase();
-      let son=i, kod=ilk;
-      for(let j=tok.length-1;j>i;j--){ const aday=[ilk].concat(tok.slice(i+1,j+1).map(x=>x.toUpperCase())).join('+').replace(/\s+/g,''); if(tanimli.has(aday)){ son=j; kod=aday; break; } }
-      out.push({adet,kod}); i=son+1;
+      let son=i, c=null;
+      for(let j=tok.length-1;j>i;j--){ c=bol(_kntKodNorm([ilk].concat(tok.slice(i+1,j+1)).join('+')),false); if(c){ son=j; break; } }
+      if(!c) c=bol(_kntKodNorm(ilk),true)||{kod:ilk,tip:''};
+      const parca={adet,kod:c.kod}; if(c.tip) parca.tip=c.tip;
+      out.push(parca); i=son+1;
     }
   });
   return out;
 }
-function _kntKartOtip(o,kart){ const L=_kntOtipL(o); return (kart&&kart.otip)||(L[0]?L[0].kod:''); }
+// Kartın oda parçaları, her biri KENDİ oda tipiyle: [{adet,kod,otip,otipYok}] (en az bir parça; oda yazılmamışsa 1×DBL)
+//   otip    = kartın `otip` alanı (varsa bütün parçalarda o geçerli) > metindeki "/" sağı > otelin ilk oda tipi
+//   otipYok = "/" sağındaki kod otelin oda tiplerinde yok → alış "eksik" sayılır ("Oda tipi MNT bu otelde tanımlı değil")
+function _kntKartOdalar(o,kart){
+  const L=_kntOtipL(o), ilk=L[0]?L[0].kod:'', alan=(kart&&kart.otip)||'';
+  let P=_kntOdaCoz(o,kart&&kart.oda); if(!P.length) P=[{adet:1,kod:'DBL'}];
+  return P.map(p=>({adet:p.adet,kod:p.kod,otip:alan||p.tip||ilk,otipYok:!alan&&!!p.tip&&!L.some(x=>x.kod===p.tip)}));
+}
+function _kntOdaTipleri(odalar,otip){ const T=[]; (odalar||[]).forEach(x=>{ const t=x.otip!=null?x.otip:otip; if(!T.includes(t)) T.push(t); }); if(!T.length) T.push(otip); return T; } // parçaların ayrı oda tipleri (sırayla)
+function _kntKartOtip(o,kart){ return _kntKartOdalar(o,kart)[0].otip; }
 function _kntKartOdaSay(o,kart){ const L=_kntOdaCoz(o,kart&&kart.oda); return L.length?L.reduce((t,x)=>t+(+x.adet||1),0):1; }
 // Kullanım: bu kontratın havuzlarından gün gün düşen oda sayısı. Bir kart, o kart için SEÇİLECEK kontrattan düşer
 // (aynı otelde operatöre özel kontratı olan operatörün odası "tüm operatörler" kontratının havuzundan düşmez).
+// Çok odalı kartta her parça kendi oda tipinin bağlı olduğu havuzdan düşer ("2×DBL/STD + SGL/SEA": 2 oda STD havuzundan, 1 oda SEA havuzundan).
 // İptal rezervasyonlar sayılmaz. Aynı çizim turunda (tek tık) bir kez hesaplanır; sonraki turda yeniden.
 let _kntKulOn=null;
 function _kntKulSifirla(){ _kntKulOn=null; }
@@ -11471,10 +11510,11 @@ function _kntKullanim(k){
       if(kart.baslangic<k.bas||kart.baslangic>k.bit) return;
       if(opId===null) opId=_kntOpIdAd(r.operator);
       const s=_kntSec(o.kod,opId,kart.baslangic); if(!s.k||s.k.id!==k.id) return;
-      const hid=bag[_kntKartOtip(o,kart)]; if(!hid) return;
-      const n=_kntKartOdaSay(o,kart), gece=Math.max(1,parseInt(kart.gece)||1), G=(out.gun[hid]=out.gun[hid]||{});
-      for(let i=0;i<gece;i++){ const g=_isoAdd(kart.baslangic,i); G[g]=(G[g]||0)+n; }
-      out.kart.set(kart,{hid,n});
+      const H={}; _kntKartOdalar(o,kart).forEach(p=>{ const hid=bag[p.otip]; if(hid) H[hid]=(H[hid]||0)+(+p.adet||1); }); // her oda parçası KENDİ oda tipinin havuzundan düşer
+      const hids=Object.keys(H); if(!hids.length) return;
+      const gece=Math.max(1,parseInt(kart.gece)||1);
+      hids.forEach(hid=>{ const G=(out.gun[hid]=out.gun[hid]||{}); for(let i=0;i<gece;i++){ const g=_isoAdd(kart.baslangic,i); G[g]=(G[g]||0)+H[hid]; } });
+      out.kart.set(kart,{hid:hids[0],n:H[hids[0]],h:H});
     });
   });
   return out;
@@ -11539,13 +11579,16 @@ function _kntIndirimHesap(K,giris,gece,kayit,brut){
   return out;
 }
 // Zorunlu ekstralar: tarihi ve oda tipi uyanlar alışa eklenir. Gece birimleri = aralığa düşen geceler; konaklama birimleri = aralığa değen konaklamada bir kez.
-// kişi = odaların standart yetişkin sayısı (tanımsızsa eksik sayılır).
+// kişi = odaların standart yetişkin sayısı (tanımsızsa eksik sayılır). odalar = [{adet,kod,otip}] — parçanın otip'i yoksa `otip` geçerli.
 function _kntEkstraHesap(o,K,giris,gece,otip,odalar,eksik){
-  const out=[], odaN=odalar.reduce((t,x)=>t+(+x.adet||1),0), son=_isoAdd(giris,gece-1);
-  let kisi=0, kisiTam=true; odalar.forEach(x=>{ const n=_fytStdYet(o,x.kod); if(!n) kisiTam=false; kisi+=n*(+x.adet||1); });
+  const out=[], son=_isoAdd(giris,gece-1);
+  const say=L=>{ let odaN=0, kisi=0, kisiTam=true; L.forEach(x=>{ const a=+x.adet||1, n=_fytStdYet(o,x.kod); odaN+=a; if(!n) kisiTam=false; kisi+=n*a; }); return {odaN,kisi,kisiTam}; };
+  const hepsi=say(odalar);
   ((K&&K.ekstralar)||[]).forEach(x=>{
     if(!x||!x.zorunlu||!(+x.tutar>0)) return;
-    if(x.odaTipi&&x.odaTipi!==otip) return;
+    let S=hepsi;
+    if(x.odaTipi){ const L=odalar.filter(p=>(p.otip!=null?p.otip:otip)===x.odaTipi); if(!L.length) return; S=say(L); } // oda tipine özel ekstra: yalnız o tipteki odalar
+    const {odaN,kisi,kisiTam}=S;
     const b=x.birim||'kisi-gece', geceli=/-gece$/.test(b), kisili=/^kisi-/.test(b);
     let n=1;
     if(geceli){ n=0; for(let i=0;i<gece;i++){ if(_kntIcinde(_isoAdd(giris,i),x.bas,x.bit)) n++; } if(!n) return; }
@@ -11561,8 +11604,7 @@ function _kntStopUyari(o,c){
   const U=[], son=_isoAdd(c.giris,c.gece-1);
   ((o&&o.stopSale)||[]).forEach(s=>{
     if(!s||s.aktif===false||!s.bas||!s.bit||s.bas>son||s.bit<c.giris) return;
-    if(s.odaTipi&&s.odaTipi!==c.otip) return;
-    if(s.odaKodu&&!c.odalar.some(x=>x.kod===s.odaKodu)) return;
+    if((s.odaTipi||s.odaKodu)&&!c.odalar.some(x=>(!s.odaTipi||(x.otip!=null?x.otip:c.otip)===s.odaTipi)&&(!s.odaKodu||x.kod===s.odaKodu))) return; // kartın bir oda parçası uyuyorsa
     if(s.pansiyon&&s.pansiyon!==c.pans) return;
     const ops=(s.operatorler||[]).filter(Boolean); if(ops.length&&!(c.opId&&ops.includes(c.opId))) return;
     const kapsam=[s.odaTipi,s.odaKodu,s.pansiyon].filter(Boolean).join(' · ');
@@ -11571,12 +11613,15 @@ function _kntStopUyari(o,c){
   return U;
 }
 // Kontrat kuralları — hiçbiri kaydı ENGELLEMEZ: en az / en çok gece ve giriş günü (GİRİŞ gününe göre), release, kontenjan.
-// c = {giris,gece,otip,odalar,bugun,opsGun}
+// c = {giris,gece,otip,odalar:[{adet,kod,otip}],bugun,opsGun} — oda tipine bağlı kurallar (en az / en çok gece, kontenjan) parçanın KENDİ oda tipine bakar
 function _kntKuralUyari(K,kart,r,c){
   const U=[];
-  _kntOtipKural((K.konaklama||[]).filter(x=>x&&x.bas&&x.bit&&x.bas<=c.giris&&c.giris<=x.bit),c.otip).forEach(x=>{
-    if(+x.minGece>0&&c.gece<+x.minGece) U.push({tur:'min',metin:'En az konaklama '+(+x.minGece)+' gece — bu konaklama '+c.gece+' gece'});
-    if(+x.maxGece>0&&c.gece>+x.maxGece) U.push({tur:'max',metin:'En çok konaklama '+(+x.maxGece)+' gece — bu konaklama '+c.gece+' gece'});
+  _kntOdaTipleri(c.odalar,c.otip).forEach((tp,ti)=>{ // karışık oda tipli kartta her tipin kuralı; aynı uyarı yinelenmez
+    const ekle=u=>{ if(ti===0||!U.some(y=>y.metin===u.metin)) U.push(u); };
+    _kntOtipKural((K.konaklama||[]).filter(x=>x&&x.bas&&x.bit&&x.bas<=c.giris&&c.giris<=x.bit),tp).forEach(x=>{
+      if(+x.minGece>0&&c.gece<+x.minGece) ekle({tur:'min',metin:'En az konaklama '+(+x.minGece)+' gece — bu konaklama '+c.gece+' gece'});
+      if(+x.maxGece>0&&c.gece>+x.maxGece) ekle({tur:'max',metin:'En çok konaklama '+(+x.maxGece)+' gece — bu konaklama '+c.gece+' gece'});
+    });
   });
   const hg=_kntHaftaGun(c.giris);
   (K.girisGunleri||[]).forEach(x=>{
@@ -11584,12 +11629,14 @@ function _kntKuralUyari(K,kart,r,c){
     U.push({tur:'giris',metin:'Giriş günü uygun değil: '+KNT_GUN_AD[hg-1]+' (uygun günler: '+x.gunler.map(n=>KNT_GUN_AD[n-1]).join(', ')+')'});
   });
   if(c.opsGun!=null){ const kalan=_isoDiff(c.bugun,c.giris); if(kalan>=0&&kalan<c.opsGun) U.push({tur:'release',metin:'Release içinde: girişe '+kalan+' gün kaldı, release '+c.opsGun+' gün'}); }
-  const hid=K.kontenjan.bag[c.otip], h=hid?K.kontenjan.havuzlar.find(x=>x&&x.id===hid):null;
-  if(h&&!(r&&r.durum==='iptal')){
-    const kul=_kntKullanim(K).kart.get(kart), kendi=(kul&&kul.hid===hid)?kul.n:0, ist=c.odalar.reduce((t,x)=>t+(+x.adet||1),0), dolu=[]; let enAz=null;
+  const istH={}; c.odalar.forEach(x=>{ const hid=K.kontenjan.bag[x.otip!=null?x.otip:c.otip]; if(hid) istH[hid]=(istH[hid]||0)+(+x.adet||1); }); // havuz → bu kartın istediği oda
+  const kul=(r&&r.durum==='iptal')?null:_kntKullanim(K).kart.get(kart);
+  if(!(r&&r.durum==='iptal')) Object.keys(istH).forEach(hid=>{
+    const h=K.kontenjan.havuzlar.find(x=>x&&x.id===hid); if(!h) return;
+    const kendi=(kul&&kul.h&&kul.h[hid])||0, ist=istH[hid], dolu=[]; let enAz=null;
     for(let i=0;i<c.gece;i++){ const g=_isoAdd(c.giris,i), x=_kntHavuzGun(K,h,g); if(x.kalan==null) continue; const kal=x.kalan+kendi; if(kal<ist){ dolu.push(g); enAz=enAz==null?kal:Math.min(enAz,kal); } }
     if(dolu.length) U.push({tur:'kontenjan',sorSat:true,gunler:dolu,metin:'Kontenjan bitti: '+(dolu.length===1?_fytTarFmt(dolu[0]):(_kntKisa(dolu[0])+' – '+_kntKisa(dolu[dolu.length-1])+' arası '+dolu.length+' gece'))+' ('+(h.ad||'havuz')+' · kalan '+Math.max(0,enAz)+', istenen '+ist+') — statü Sor-Sat önerilir'});
-  }
+  });
   return U;
 }
 function rzOtelGoster(){ _rzCur=null; _otlPopAcik=null; _kntAcik=null; _kntKgor=false; _rzViewShow('rzVOtel'); rzOtelRender(); }
@@ -17751,6 +17798,33 @@ window.dioOps.kontratSec=function(otelKod,operator,tarih){
       operator:{id:op?op.id:'',ad:op?(op.ad||''):aranan,ulke:s.ulke,ulkeAd:s.ulke?_kntUlkeAd(s.ulke):''},
       kontrat:k?{kontratId:k.id,sezonAd:k.sezonAd||'',bas:k.bas,bit:k.bit,kime:_kntKimeYazi(k),pazarlar:_kntKimePazar(k).map(_kntPazarAd)}:null,
       basamak:s.basamak,neden:_kntSecNeden(s),esit:s.esit,uyarilar};
+  }catch(e){ return {hata:String(e&&e.message||e)}; }
+};
+
+// ═══ G-016b: window.dioOps.alis(voucher) — SALT-OKUNUR: rezervasyonun OTEL kartları için kontrat alış dökümü (Sejour karşılaştırması için).
+// Kart başına: otel, oda (kartta yazılan) + çözülen oda parçaları, gece, seçilen kontrat, brüt, indirim, ekstra, toplam, eksikler, uyarılar ve
+// kartta fiilen kullanılan alış (elle kilitliyse o). Fiyat görmeyen rolde kart listesi BOŞ döner. Veri DEĞİŞTİRMEZ. ═══
+window.dioOps.alis=function(voucher){
+  try{
+    const v=String(voucher||'').trim(); if(!v) return {hata:'voucher gerekli'};
+    if(!_rzFiyatGorur()) return {voucher:v,kartlar:[],not:'bu rol alış fiyatını göremez'};
+    const tum=getRezv()||[], n=x=>String(x||'').trim().toLocaleLowerCase('tr');
+    let L=tum.filter(r=>r&&String(r.voucher||'').trim()===v); if(!L.length) L=tum.filter(r=>r&&n(r.voucher)===n(v));
+    if(!L.length) return {hata:'rezervasyon bulunamadı: '+v};
+    const yuv=x=>Math.round((+x||0)*100)/100, kartlar=[];
+    L.forEach(r=>{ (r.kartlar||[]).forEach((k,i)=>{
+      if(!k||k.tip==='ulasim') return;
+      const h=_rzKartAlisHesap(k,r), a=_rzKartAlis(k), o=h.otel;
+      kartlar.push({rezId:r.id||'',kartNo:i+1,operator:r.operator||'',rezDurum:r.durum||'',otel:k.otel||'',otelKod:o?(o.kod||''):'',otelTanimli:!!o,
+        giris:k.baslangic||'',gece:Math.max(1,parseInt(k.gece)||1),oda:k.oda||'',pansiyon:k.pansiyon||'',
+        odalar:o?_kntKartOdalar(o,k).map(p=>({adet:p.adet,oda:p.kod,odaTipi:p.otip,tanimsizTip:!!p.otipYok})):[],
+        kontrat:h.kontratId?{kontratId:h.kontratId,sezonAd:h.kontratAd}:null,durum:h.durum,para:h.para,
+        brut:h.brut,indirim:yuv(h.indirim.reduce((t,x)=>t+x.tutar,0)),ekstra:yuv(h.ekstra.reduce((t,x)=>t+x.tutar,0)),toplam:h.toplam,
+        geceler:h.satir.map(x=>({tarih:x.tarih,donem:x.kod,tutar:x.tutar,parca:x.parca})),
+        indirimler:h.indirim.map(x=>x.metin),ekstralar:h.ekstra.map(x=>x.metin),eksik:h.eksik.slice(),uyarilar:h.uyari.map(x=>x.metin),
+        kartAlis:{tutar:a.tutar,para:a.para,kaynak:a.kaynak}});
+    }); });
+    return {voucher:v,rezervasyon:L.length,kartlar};
   }catch(e){ return {hata:String(e&&e.message||e)}; }
 };
 /* ══ REHBER TAKVİMİ (sürekli kayan şerit — aylar otomatik eklenir) ══ */
