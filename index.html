@@ -2037,6 +2037,10 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
       <div class="card-title">🔁 Yanlış ürün sürümüne bağlı seferler <span style="font-weight:500;color:var(--muted);font-size:.7rem;margin-left:10px">Kalkış yılı ürünün sefer tarihlerine uymuyor ama aynı kodlu/operatörlü başka sürüm o yılı kapsıyor (ör. 2026 seferi 2027 ürününde)</span></div>
       <div id="ynSeferTasi" style="font-size:.78rem"></div>
     </div>
+    <div class="card" id="ynMagSilKart">
+      <div class="card-title">🏬 Silinmiş mağaza kayıtları <span style="font-weight:500;color:var(--muted);font-size:.7rem;margin-left:10px">Elle ya da kendiliğinden (kalıntı temizliği, birleşme) silinmiş mağaza muhasebe kayıtları — seçip geri getirebilirsiniz</span></div>
+      <div id="ynMagSilinen" style="font-size:.78rem"></div>
+    </div>
     <div class="card">
       <div class="card-title"><svg class="ic"><use href="#i-file"/></svg> Yedekleme</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -3050,7 +3054,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v884 · 13.12.2026';
+const APP_VER='v885 · 13.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -10187,6 +10191,7 @@ function renderYonetim(){
   const L=window._hataLog||[];
   if(hb) hb.innerHTML=L.length?('<table class="rzmg"><tr><th style="width:70px">Saat</th><th style="width:150px">Kaynak</th><th>Mesaj</th></tr>'+L.map(x=>`<tr><td>${esc(x.t)}</td><td>${esc(x.kaynak)}</td><td>${esc(x.msg)}</td></tr>`).join('')+'</table>'):'<p style="color:var(--muted)">Bu oturumda hata yok.</p>';
   try{ renderYnSefer(); }catch(e){}
+  try{ renderYnMagSilinen(); }catch(e){} // G-022
 }
 // ═══ v710: Sefer ↔ ürün sürümü düzeltme ═══
 // Aynı kod + aynı operatörün sezon sürümleri (2025/26, 2027…) arasında yanlış ürüne bağlanmış seferleri bulur.
@@ -10366,6 +10371,72 @@ function ynSeferTasiHepsi(){
     let n=0; L.forEach(e=>{ try{ ynSeferTasi(e.pkgId,e.kalkis,e.hedef.id); n++; }catch(x){ console.warn('sefer taşı',e,x); } });
     showToast(n+' sefer taşındı','success',6000);
     renderYnSefer(); try{renderYonetim();}catch(x){}
+  });
+}
+// ═══ G-022 (v885) BÖLÜM 2 — YÖNETİM PANELİ › Silinmiş mağaza kayıtları (yalnız yönetici) ═══
+// Liste ve geri getirme mantığı: magaza/415 (_mmSilinenListe, _mmGeriGetirPlan, _mmGeriGetir). Burası yalnız ekran.
+function _ynMsDurum(){ const S=window._ynMs=window._ynMs||{tab:'ziyaret',iz:true,bas:'',bit:'',sec:new Set()}; if(!(S.sec instanceof Set)) S.sec=new Set(S.sec||[]); return S; }
+function _ynMsZaman(x){ if(!x.zaman) return '—'; let s=''; try{ s=new Date(x.zaman).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }catch(e){ return '—'; }
+  return esc(s)+(x.zamanKesin?'':' <span title="Silinme anı kayıtlı değil (v885 öncesi) — kaydın SON DEĞİŞİKLİK zamanı gösteriliyor" style="color:var(--muted)">(son değişiklik)</span>'); }
+function ynMagSilTab(t){ const S=_ynMsDurum(); S.tab=(t==='tahsilat')?'tahsilat':'ziyaret'; renderYnMagSilinen(); }
+function ynMagSilIz(v){ const S=_ynMsDurum(); S.iz=!!v; S.sec=new Set(); renderYnMagSilinen(); }
+function ynMagSilTarih(alan,v){ const S=_ynMsDurum(); S[alan==='bit'?'bit':'bas']=String(v||'').slice(0,10); S.sec=new Set(); renderYnMagSilinen(); }
+function ynMagSilSec(id,v){ const S=_ynMsDurum(); if(v) S.sec.add(id); else S.sec.delete(id); renderYnMagSilinen(); }
+function ynMagSilHepsi(v){ const S=_ynMsDurum(); S.sec=new Set(v?(window._ynMsL||[]).filter(x=>!x.engel).map(x=>x.id):[]); renderYnMagSilinen(); }
+function renderYnMagSilinen(){
+  const el=document.getElementById('ynMagSilinen'); if(!el) return;
+  if(!_mgYonetici()||_acl('magmuh')!=='e'){ el.innerHTML='<p style="color:var(--muted)">Bu bölümü yalnız yönetici kullanabilir.</p>'; return; }
+  const S=_ynMsDurum(); let L=[], T=[];
+  try{ L=_mmSilinenListe({bas:S.bas,bit:S.bit,iz:S.iz?true:undefined}); T=_mmSilinenTahsilat(); }catch(e){ el.innerHTML='<p style="color:#b91c1c">Liste oluşturulamadı: '+esc(e.message||e)+'</p>'; return; }
+  window._ynMsL=L; const gor=new Set(L.map(x=>x.id)); [...S.sec].forEach(id=>{ if(!gor.has(id)) S.sec.delete(id); }); // süzgeç dışında kalan seçim düşer
+  let tum=0; try{ tum=_mmSilinenListe({bas:S.bas,bit:S.bit}).length; }catch(e){}
+  const inp='padding:3px 6px;border:1.5px solid var(--border);border-radius:7px;font-family:inherit;font-size:.74rem';
+  const sek=(t,ad,n)=>`<button class="btn btn-sm ${S.tab===t?'btn-primary':'btn-outline'}" onclick="ynMagSilTab('${t}')">${ad} (${n})</button>`;
+  let h=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">${sek('ziyaret','Ziyaret kayıtları',tum)}${sek('tahsilat','Tahsilatlar',T.length)}</div>`;
+  if(S.tab==='tahsilat'){
+    h+=T.length?`<div style="overflow-x:auto"><table class="rzmg"><tr><th>Tarih</th><th>Mağaza grubu</th><th style="text-align:right">Tutar</th><th>Tür</th><th>Açıklama</th><th>Silinme zamanı</th></tr>
+      ${T.map(x=>`<tr><td><b>${_fmtDateTR(x.tarih)}</b></td><td>${esc(x.firma||'—')}</td><td style="text-align:right">${(Math.round(x.tutar*100)/100).toLocaleString('tr-TR')} ${esc(x.para)}</td><td>${esc(x.tur||'—')}</td><td>${esc(x.aciklama||'')}</td><td>${_ynMsZaman(x)}</td></tr>`).join('')}</table></div>`
+      :'<p style="color:#166534;font-weight:700">Silinmiş tahsilat kaydı yok.</p>';
+    h+='<div style="font-size:.68rem;color:var(--muted);margin-top:6px">Tahsilat kayıtları buradan geri getirilmez (mağaza bakiyesini değiştirir). Gerekirse Mağazalar › Tahsilat ekranından yeniden girilir.</div>';
+    el.innerHTML=h; return;
+  }
+  const secN=S.sec.size, secilebilir=L.filter(x=>!x.engel);
+  h+=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+    <label style="display:flex;gap:5px;align-items:center;cursor:pointer" title="Mağaza bildirimi kaydedilmiş, rehber cirosu / kalem / not girilmiş kayıtlar. Kapatınca hiç dokunulmamış (boş) silinmiş kayıtlar da listelenir."><input type="checkbox" ${S.iz?'checked':''} onchange="ynMagSilIz(this.checked)"> <b>bildirim izi olanlar</b></label>
+    <span style="color:var(--muted)">ziyaret tarihi</span>
+    <input type="date" value="${esc(S.bas)}" onchange="ynMagSilTarih('bas',this.value)" style="${inp}"><span style="color:var(--muted)">~</span><input type="date" value="${esc(S.bit)}" onchange="ynMagSilTarih('bit',this.value)" style="${inp}">
+    <span style="color:var(--muted)">${L.length} kayıt${S.iz&&tum>L.length?' (süzgeç dışında '+(tum-L.length)+')':''}</span>
+    <button class="btn btn-primary btn-sm" style="margin-left:auto" ${secN?'':'disabled'} onclick="ynMagSilGeriGetir()">↩ Geri getir (${secN})</button>
+  </div>`;
+  if(!L.length){ el.innerHTML=h+'<p style="color:#166534;font-weight:700">'+(tum?'Bildirim izi olan silinmiş kayıt yok.':'Silinmiş mağaza kaydı yok.')+'</p>'; return; }
+  h+=`<div style="overflow-x:auto"><table class="rzmg"><tr><th style="width:26px"><input type="checkbox" title="Tümünü seç" ${secilebilir.length&&secilebilir.every(x=>S.sec.has(x.id))?'checked':''} onchange="ynMagSilHepsi(this.checked)"></th><th>Ziyaret</th><th>Mağaza</th><th>Tur / kalkış</th><th>Operatör</th><th style="text-align:right">Pax</th><th>Bildirim izi</th><th>Silinme zamanı</th><th>Kaynak</th></tr>
+    ${L.map(x=>`<tr data-ynms="${esc(x.id)}"${x.engel?' style="opacity:.6"':''}>
+      <td><input type="checkbox" ${S.sec.has(x.id)?'checked':''} ${x.engel?'disabled title="Aynı ziyaret için aktif kayıt var"':''} onchange="ynMagSilSec('${esc(x.id)}',this.checked)"></td>
+      <td><b>${_fmtDateTR(x.tarih)}</b></td>
+      <td>${esc(x.firma||'mağaza seçilmedi')}${x.magaza&&x.magaza!==x.firma?` <span style="color:var(--muted)">${esc(x.magaza)}</span>`:''}</td>
+      <td>${esc(x.kod||'—')}${x.kalkis?` <span style="color:var(--muted)">${_fmtDateTR(x.kalkis)}</span>`:''}${x.rehber?`<div style="font-size:.66rem;color:var(--muted)">${esc(x.rehber)}</div>`:''}</td>
+      <td>${esc(x.op||'—')}</td><td style="text-align:right">${x.pax||'—'}</td>
+      <td>${x.iz.length?x.iz.map(z=>`<span style="display:inline-block;background:#dcfce7;color:#166534;font-weight:700;font-size:.64rem;padding:1px 7px;border-radius:7px;margin:1px 3px 1px 0;white-space:nowrap">${esc(z)}</span>`).join(''):'<span style="color:var(--muted)">yok (boş kayıt)</span>'}</td>
+      <td style="white-space:nowrap">${_ynMsZaman(x)}</td>
+      <td>${esc(_MM_SIL_KAYNAK[x.kaynak]||x.kaynak)}${x.neden==='eski'?' <span style="color:var(--muted)">(60 günden eski)</span>':''}${x.engel?'<div style="font-size:.66rem;color:#b91c1c;font-weight:700">aynı ziyaret için aktif kayıt var — geri getirilemez</div>':''}${(!x.engel&&x.yerine.length)?'<div style="font-size:.66rem;color:#b45309">yerinde boş otomatik kayıt var — geri gelince onun yerine geçer</div>':''}</td></tr>`).join('')}</table></div>
+    <div style="font-size:.68rem;color:var(--muted);margin-top:6px">Geri getirilen kayıt aynen döner (kalemler, onay, tarih, tutarlar değişmez) ve Mağaza Muhasebesi ile ekstrede yeniden sayılır. Tur programında karşılığı yoksa "programda karşılığı yok" rozetiyle görünür; kendiliğinden yeniden silinmez.</div>`;
+  el.innerHTML=h;
+}
+function ynMagSilGeriGetir(){
+  if(!_mgYonetici()||_acl('magmuh')!=='e'){ showToast('Bu işlemi yalnız yönetici yapabilir','error'); return; }
+  const S=_ynMsDurum(); const ids=(window._ynMsL||[]).filter(x=>S.sec.has(x.id)).map(x=>x.id);
+  if(!ids.length){ showToast('Önce kayıt seç','error'); return; }
+  let P; try{ P=_mmGeriGetirPlan(ids); }catch(e){ showToast('Plan çıkarılamadı: '+(e.message||e),'error'); return; }
+  if(!P.geri.length){ showToast('Seçili kayıtlar geri getirilemiyor — aynı ziyaret için aktif kayıt var','error',6000); return; }
+  const mesaj=P.geri.length+' kayıt geri gelecek. Kayıtlar aynen döner (kalemler, onay, tarih değişmez) ve muhasebe / ekstre toplamlarına yeniden girer.'
+    +(P.dusen.length?' Bu ziyaretler için sonradan açılmış '+P.dusen.length+' BOŞ otomatik kayıt bunların yerine düşer.':'')
+    +(P.engel.length?' '+P.engel.length+' kayıt geri GELMEYECEK: aynı ziyaret için aktif kayıt var.':'');
+  showConfirm('↩','Silinmiş Mağaza Kayıtlarını Geri Getir',mesaj,'Geri getir',()=>{
+    const R=_mmGeriGetir(ids);
+    if(R.hata){ showToast(R.hata,'error'); return; }
+    S.sec=new Set();
+    showToast(R.geri.length+' kayıt geri getirildi'+(R.engel.length?' · '+R.engel.length+' kayıt getirilemedi (aktif kayıt var)':''),R.engel.length?'error':'success',6000);
+    renderYnMagSilinen(); try{ renderYonetim(); }catch(e){}
   });
 }
 // ═══════════════ REZERVASYON INTAKE ═══════════════
@@ -18394,6 +18465,14 @@ window.dioOps.esitleme=function(){
 window.dioOps.magazaRapor=function(tarih){
   try{ return _mmRaporMetin(tarih||_opsToday()).metin; }catch(e){ return ''; }
 };
+// ═══ G-022: window.dioOps.magazaSilinen({bas?, bit?, iz?}) — SALT-OKUNUR: silinmiş (silindi:true) mağaza ZİYARET kayıtları (tahsilat hariç); veri DEĞİŞTİRMEZ.
+// bas / bit = ziyaret tarihi aralığı (YYYY-AA-GG) · iz:true → yalnız bildirim izi olanlar, iz:false → yalnız izsizler, verilmezse hepsi.
+// Satır: {id, tarih, firma, magaza, kod, kalkis, op, pax, rehber, iz[], izVar, zaman (ms; zamanKesin:false → son değişiklik damgası), kaynak
+// (elle | kalinti | birlesme | yerine | tarih | bilinmiyor), neden, birlesti, engel (aynı ziyaretin AKTİF dolu kaydı — geri getirilemez), yerine[]}.
+// Mağaza bölümüne erişimi olmayan rolde boş liste döner. Geri getirme buradan YAPILMAZ (Yönetim Paneli › Silinmiş mağaza kayıtları).
+window.dioOps.magazaSilinen=function(f){
+  try{ if(_cloudOn&&sbRol&&_acl('magmuh')==='-') return []; return JSON.parse(JSON.stringify(_mmSilinenListe(f||{}))); }catch(e){ return []; }
+};
 function _opsVeriDok(pkgId,kalkis){
   let box=document.getElementById('opsVdModal');
   if(!box){ box=document.createElement('div'); box.id='opsVdModal';
@@ -23961,7 +24040,38 @@ function _mmKayitGecerli(k,map){ if(!k||!map) return false;
   if(!map.has(k.seferKey)) return false; if(!k.sefer) return true; return map.get(k.seferKey).has(k.sefer.pkgId+'|'+k.sefer.kalkis); }
 function _mmKodTemel(kod){ return String(kod||'').split('+').map(x=>_norm(x.replace(/×\d+$/,'').replace(/\s+G\d+$/,'').trim())).filter(Boolean); }
 function _mmKodUyar(kayitKod,satirKod){ const a=_mmKodTemel(kayitKod), b=_mmKodTemel(satirKod); return a.some(x=>b.includes(x)); } // CAP7×2 ↔ CAP7 ✓, LYK7 ↔ CAP7 ✗
-function _mmDokunuldu(k){ return (k.magKalemler||[]).some(x=>_tdN(x.ciro))||_tdN(k.rehCiro)>0||!!String(k.not||'').trim()||!!k.magOnay; }
+// G-022: "DOKUNULMUŞ KAYIT" ölçütü TEK yerde. Bir kaydı düşüren / boş sayan / başkasının yerine geçiren HER yol bunu sorar
+// (kalıntı temizliği, boş şablon → dolu kayıt, birleştirme, atama devri, tarih takibi). Dokunulmuş kayıt kendiliğinden SİLİNMEZ.
+// Dokunulmuş = mağaza bildirimi kaydedilmiş (magOnay; "satış yok" dahil) · kalemde elle giriş izi (ciro yazılmış — '0' dahil —, durum, ödeme tarihi)
+//   · rehber cirosu alanı DOLU ('0' dahil) · not · acente kalemi · kayıt durumu 'bekliyor' dışında (mutabık / bekleme / tahsil) · mağazaya giren pax
+//   · elle açılmış kayıt (program kimliği yok) · yöneticinin silinmişlerden geri getirdiği kayıt · rehberin uygulamadan gönderdiği bildirim bu ziyarete bağlı.
+// Şablondan hazır gelmiş, hiç doldurulmamış kalem (yalnız ad + oran) iz SAYILMAZ.
+function _mmDolu(v){ return String(v==null?'':v).trim()!==''; }
+function _mmKalemIzli(x){ return !!x&&(_mmDolu(x.ciro)||!!x.durum||_mmDolu(x.bekTarih)||!!(x.payGecmis&&x.payGecmis.length)); }
+// rehber bildirimi bağı: _rehbBildEsle (rehber + mağaza adı + tarih ±3 gün). Kayıtta şube adı yoksa _rehbBildEsle mağazaya bakmaz →
+// burada bildirimin mağaza adı kaydın mağaza GRUBU adıyla karşılaştırılır (aynı rehberin başka mağaza bildirimi bu kaydı "dokunulmuş" yapmasın).
+function _mmBildirimBagli(k){ try{ if(!_mmDolu(k.rehberAd)) return false;
+    const fad=_mmDolu(k.magaza)?'':_rehbNrm(((_moFirmalar().find(f=>f.id===k.firmaId)||{}).ad)||'');
+    return (getRehBildirim()||[]).some(b=>{ if(!b||!_mmDolu(b.rehberAd)||!_rehbBildEsle(b,k)) return false;
+      if(!fad) return true; const bm=_rehbNrm(b.magaza||''); return !bm||bm.includes(fad)||fad.includes(bm); });
+  }catch(e){ return false; } }
+function _mmDokunuldu(k){
+  if(!k) return false;
+  if(k.magOnay) return true;
+  if((k.magKalemler||[]).some(_mmKalemIzli)) return true;
+  if(_mmDolu(k.rehCiro)||_mmDolu(k.not)||_mmDolu(k.rehPax)) return true;
+  if((k.kalemler||[]).length) return true;
+  if(_mmDolu(k.durum)&&k.durum!=='bekliyor') return true;
+  if(k.tip!=='tahsilat'&&!k.otoKey&&!k.seferKey) return true; // elle açılmış
+  if(k.geriGetirildi) return true; // yönetici silinmişlerden bilerek geri getirdi (Yönetim Paneli)
+  return _mmBildirimBagli(k);
+}
+// kendiliğinden düşürülen kayda İZ: kaynak ('kalinti' programda karşılığı kalmadı · 'yerine' boş şablonun yerine dolu kayıt geçti · 'birlesme' · 'tarih' tarih takibi · 'elle') + zaman
+function _mmSilIz(k,kaynak,neden){ k.silindi=true; k.silKaynak=kaynak; k.silZaman=Date.now(); if(neden) k.silNeden=neden; else delete k.silNeden; }
+function _mmSilIzTemizle(k){ delete k.silindi; delete k.silKaynak; delete k.silZaman; delete k.silNeden; }
+function _mmKayitEtiket(k){ let ad=''; try{ ad=((_moFirmalar().find(f=>f.id===k.firmaId)||{}).ad)||''; }catch(e){}
+  const mag=[ad,(k.magaza&&k.magaza!==ad)?k.magaza:''].filter(Boolean).join(' · ')||'mağaza seçilmedi';
+  return mag+', '+_fmtDateTR(_pdate(k.tarih)||'')+', '+(String(k.kod||'').trim()||'—')+(k.kalkis?' ('+_fmtDateTR(k.kalkis)+' kalkış)':''); }
 function _mmKayitDamgala(k,r){
   _mmRowNorm(r); if(!r||!r.sefer) return;
   const fRaw=String(r.firmaId);
@@ -23979,9 +24089,12 @@ function _mmKayitBirlestir(ana,digerler){
     ana.magKalemler=ana.magKalemler||[];
     (d.magKalemler||[]).forEach(x=>ana.magKalemler.push(Object.assign({},x)));
     if(_tdN(d.rehCiro)>0) ana.rehCiro=String(_tdN(ana.rehCiro)+_tdN(d.rehCiro));
+    else if(!_mmDolu(ana.rehCiro)&&_mmDolu(d.rehCiro)) ana.rehCiro=String(d.rehCiro); // G-022: rehberin '0' (satış yok) bildirimi birleşmede kaybolmasın
     if(String(d.not||'').trim()) ana.not=(String(ana.not||'')+(ana.not?' | ':'')+d.not).trim();
     if(d.magOnay) ana.magOnay=true;
-    d.silindi=true; d.birlesti=ana.id;
+    if(!_mmDolu(ana.rehPax)&&_mmDolu(d.rehPax)) ana.rehPax=String(d.rehPax); // G-022: mağazaya giren pax
+    if((d.kalemler||[]).length) ana.kalemler=(ana.kalemler||[]).concat(JSON.parse(JSON.stringify(d.kalemler))); // G-022: acente kalemleri
+    _mmSilIz(d,'birlesme'); d.birlesti=ana.id;
   });
 }
 function _mmYeniKayit(r){
@@ -24035,7 +24148,7 @@ function _mmZiyaretSenk(){
       const gecerliS0=_mmGecerliMap(tumRows.filter(r=>r.firmaId));
       const bos=tumRows.filter(r=>!r.firmaId&&r.parts&&r.parts[0]&&r.parts[0].pkgId);
       const atanmis=new Set(tumRows.filter(r=>r.firmaId).map(r=>r.tarih+'|'+r.firmaId+'|'+((r.parts&&r.parts[0]&&r.parts[0].kalkis)||''))); // v843: aynı gün başka turun ataması engellemesin (tarih+mağaza+kalkış)
-      const dok=k=>(k.magKalemler||[]).some(x=>_tdN(x.ciro))||_tdN(k.rehCiro)>0||(k.not||'').trim()||!!k.magOnay;
+      const dok=_mmDokunuldu; // G-022: tek ölçüt
       let dev=0;
       if(bos.length){
         const all=getOperasyon();
@@ -24067,14 +24180,14 @@ function _mmZiyaretSenk(){
       const es=_mmKayitEsle(L,r,gecerliKeys);
       if(es){
         let mev=es.k; const once=JSON.stringify([mev.seferKey,mev.otoKey,mev.kod,mev.op,mev.kalkis,!!mev.silindi]);
-        if(es.sil&&es.sil!==mev&&!_mmDokunuldu(es.sil)){ es.sil.silindi=true; } // boş şablon → dolu kayıt yerine geçti
+        if(es.sil&&es.sil!==mev&&!_mmDokunuldu(es.sil)){ _mmSilIz(es.sil,'yerine'); } // boş şablon → dolu kayıt yerine geçti
         if(es.digerler&&es.digerler.length){ // birden çok dolu kayıt → en dolu olan ana kayıt, diğerleri ona katılır
           const hepsi=[mev].concat(es.digerler).sort((a,b)=>_mmHesap(b).mag-_mmHesap(a).mag); mev=hepsi[0];
           _mmKayitBirlestir(mev,hepsi.slice(1)); _hataKaydet('MAĞAZA/birleşme',r.tarih+' '+(mev.magaza||'')+': '+hepsi.length+' kayıt tek satırda toplandı ('+r.kod+')'); }
         _mmKayitDamgala(mev,r);
         if(es.yol==='uye'){ _hataKaydet('MAĞAZA/taşıma',r.tarih+' '+(mev.magaza||'')+': kayıt '+r.kod+' turuna bağlandı'); }
         // temizlikte düşmüş DOKUNULMAMIŞ kayıt: atama geri geldiyse dirilt
-        if(mev.silindi&&!_mmDokunuldu(mev)) delete mev.silindi;
+        if(mev.silindi&&!_mmDokunuldu(mev)) _mmSilIzTemizle(mev);
         if(once!==JSON.stringify([mev.seferKey,mev.otoKey,mev.kod,mev.op,mev.kalkis,!!mev.silindi])||(es.digerler&&es.digerler.length)) n++;
         return;
       }
@@ -24088,16 +24201,25 @@ function _mmZiyaretSenk(){
       if((k.magKalemler||[]).length&&!k.magOnay&&k.magKalemler.every(x=>!String(x.ciro||'').trim()&&!x.durum)) k.magKalemler=[];
     }); }catch(e){}
     // KALINTI TEMİZLİĞİ: mağaza programı değişince (örn. birleşik grupta tek yürüyüş seçildi)
-    // artık programda karşılığı olmayan, DOKUNULMAMIŞ otomatik kayıtlar düşer.
-    let temiz=0;
+    // artık programda karşılığı olmayan, HİÇ DOKUNULMAMIŞ otomatik kayıtlar düşer.
+    // G-022: ölçüt _mmDokunuldu ("satış yok" bildirimi de korur). Dokunulmuş ama programda karşılığı kalmamış kayıt SİLİNMEZ:
+    // "programda karşılığı yok" işareti alır (k.progDisi; Mağaza Muhasebesi'nde rozet + "program dışı N" süzgeci), karşılığı geri gelince işaret kalkar.
+    // Düşen her kayıt iz bırakır (silKaynak:'kalinti', silZaman, hata günlüğü satırı). Program penceresi bugün−60 gün: daha eski ziyaretin
+    // programda olup olmadığı bilinemez → dokunulmuş kayıt işaretlenmez; dokunulmamış olan eskisi gibi düşer (silNeden:'eski').
+    let temiz=0, disi=0, disiYeni=0;
     try{
-      const _tum=(_moSatirlar(_isoAdd(bugun,-60))||[]).filter(r=>r.firmaId);
+      const pencBas=_isoAdd(bugun,-60);
+      const _tum=(_moSatirlar(pencBas)||[]).filter(r=>r.firmaId);
       const gecerli=new Set(_tum.map(r=>r.tarih+'|'+r.firmaId+'|'+r.kod)); const gecerliS=_mmGecerliMap(_tum);
       L.forEach(k=>{
         if(k.silindi||k.tip==='tahsilat'||(!k.otoKey&&!k.seferKey)) return;
-        if(k.seferKey?_mmKayitGecerli(k,gecerliS):gecerli.has(k.otoKey)) return;
-        if((k.magKalemler||[]).some(x=>_tdN(x.ciro))||_tdN(k.rehCiro)>0||(k.not||'').trim()) return; // bildirim girilmiş — dokunma
-        k.silindi=true; temiz++;
+        if(k.seferKey?_mmKayitGecerli(k,gecerliS):gecerli.has(k.otoKey)){ if(k.progDisi){ delete k.progDisi; disi++; } return; }
+        const eski=String(k.seferKey||k.otoKey).split('|')[0]<pencBas; // ziyaret günü program penceresinin dışında
+        if(_mmDokunuldu(k)){ // bildirim / giriş izi var — SİLİNMEZ
+          if(!eski&&!k.progDisi){ k.progDisi=bugun; disi++; disiYeni++; try{ _hataKaydet('MAĞAZA/program dışı',_mmKayitEtiket(k)+' — tur programında karşılığı kalmadı; kayıt KORUNDU'); }catch(e2){} }
+          return; }
+        _mmSilIz(k,'kalinti',eski?'eski':'program'); delete k.progDisi; temiz++;
+        try{ _hataKaydet('MAĞAZA/kalıntı temizliği',_mmKayitEtiket(k)+(eski?' — 60 günden eski, bildirimsiz':' — programda karşılığı yok, bildirimsiz')); }catch(e2){}
       });
     }catch(e){}
     // REHBER BİLDİRİMİ OTOMATİK İŞLENİR: eşleşen kayıtta rehber cirosu boşsa elle 'kayda yaz' gerekmez
@@ -24109,11 +24231,12 @@ function _mmZiyaretSenk(){
         if(k2&&!String(k2.rehPax||'').trim()&&_tdN(b.pax)){ k2.rehPax=String(_tdN(b.pax)); oto++; } // v737: mağazaya giren pax
       });
     }catch(e){}
-    if(n||temiz||oto||tak){ setMagMuh(L);
+    if(n||temiz||oto||tak||disi){ setMagMuh(L);
       if(tak) showToast(tak+' mağaza kaydı düzeltilen ziyaret tarihine taşındı','success',4500);
       if(oto) showToast(oto+' rehber bildirimi kayda otomatik işlendi','success',4500);
       if(n) showToast(n+' geçmiş ziyaret muhasebeye taşındı — bildirimleri gir','success',5000);
       if(temiz) showToast(temiz+' kalıntı ziyaret düşürüldü (mağaza programı değişmiş)',null,4500);
+      if(disiYeni) showToast(disiYeni+' mağaza kaydının tur programında karşılığı kalmadı — kayıt silinmedi ("program dışı" süzgecinden bakın)',null,7000);
     }
   }catch(e){}
 }
@@ -24185,7 +24308,7 @@ function mmSet(id,f,v){ const k=getMagMuh().find(x=>x.id===id); if(!k) return; k
 
   setMagMuh(getMagMuh()); renderMagMuh(); }
 function _mmYazYetki(){ if(_acl('magmuh')!=='e'){ showToast('Bu bölümde yalnızca görüntüleme yetkiniz var','error'); return false; } return true; }
-function mmSil(id){ if(!_mmYazYetki()) return; showConfirm('🗑️','Kaydı Sil','Bildirim kaydı silinecek (otomatik ziyaret senkronu geri getirmez).','Sil',()=>{ const k=getMagMuh().find(x=>x.id===id); if(k){ k.silindi=true; setMagMuh(getMagMuh()); } renderMagMuh(); showToast('Kayıt silindi','success'); }); }
+function mmSil(id){ if(!_mmYazYetki()) return; showConfirm('🗑️','Kaydı Sil','Bildirim kaydı silinecek (otomatik ziyaret senkronu geri getirmez).','Sil',()=>{ const k=getMagMuh().find(x=>x.id===id); if(k){ _mmSilIz(k,'elle'); setMagMuh(getMagMuh()); } renderMagMuh(); showToast('Kayıt silindi','success'); }); }
 function mmKalemAdd(id){ const k=getMagMuh().find(x=>x.id===id); if(!k) return; (k.magKalemler=k.magKalemler||[]).push({ad:'',ciro:'',oran:''}); setMagMuh(getMagMuh()); renderMagMuh(); }
 function mmKalemSet(id,i,f,v){ const k=getMagMuh().find(x=>x.id===id); if(!k||!k.magKalemler[i]) return; k.magKalemler[i][f]=String(v).trim();
   if(f==='ciro'){ _mmKalemSablonTamamla(k,i);
@@ -24226,7 +24349,10 @@ function renderMagMuh(){
   const firmalar=_moFirmalar();
   window._mmBasF=window._mmBasF||''; window._mmBitF=window._mmBitF||'';
   const _mmAralik=!!(window._mmBasF||window._mmBitF);
-  let L=getMagMuhAktif().filter(k=>{ const t=_mmDonemTarih(k); // v830: ölçüt (tur kalkışı / mağaza girişi)
+  // G-022: "program dışı" = bildirimi / girişi olan ama tur programında karşılığı kalmamış kayıt (silinmez; _mmZiyaretSenk işaretler)
+  const _pdN=getMagMuhAktif().filter(k=>k.progDisi).length; if(!_pdN) window._mmProgDisiF=false; const _pdF=!!window._mmProgDisiF;
+  let L=getMagMuhAktif().filter(k=>{ if(_pdF) return !!k.progDisi; // süzgeç açıkken ay / tarih aralığından bağımsız
+    const t=_mmDonemTarih(k); // v830: ölçüt (tur kalkışı / mağaza girişi)
     if(_mmAralik) return (!window._mmBasF||t>=window._mmBasF)&&(!window._mmBitF||t<=window._mmBitF);
     return t.slice(0,7)===_mmAy; });
   if(_mmFirmaF) L=L.filter(k=>k.firmaId===_mmFirmaF);
@@ -24244,6 +24370,7 @@ function renderMagMuh(){
         return {plan:true,planKey:r.tarih+'|'+r.firmaId+'|'+r.kod,tarih:r.tarih,kalkis:(r.sefer&&r.sefer.kalkis)||(r.parts&&r.parts[0]&&r.parts[0].kalkis)||'',kod:r.kod,op:r.op||'',sefer:r.sefer||null,rehberAd:r.rehber||'',pax:r.pax||'',firmaAd:ad,magaza:sube,para:'EUR'}; });
     if(_mmFirmaF) planL=planL.filter(r=>{ try{ const cz=_moAtaCoz(r.planKey.split('|')[1]); return cz.f&&cz.f.id===_mmFirmaF; }catch(e){ return false; } });
     if(_mmDurumF&&_mmDurumF!=='bekliyor') planL=[];
+    if(_pdF) planL=[];
   }catch(e){}
   L.sort((a,b)=>String(a.tarih).localeCompare(String(b.tarih)));
   const th='background:var(--navy);color:#fff;padding:4px 8px;font-size:.62rem;text-align:left;white-space:nowrap';
@@ -24260,6 +24387,7 @@ function renderMagMuh(){
       ${_mmAralik?`<button class="btn btn-outline btn-sm" onclick="window._mmBasF='';window._mmBitF='';renderMagMuh()">✕</button>`:''}
       <select onchange="_mmFirmaF=this.value;renderMagMuh()" style="${inp}"><option value="">Tüm mağazalar</option>${firmalar.map(f=>`<option value="${f.id}" ${_mmFirmaF===f.id?'selected':''}>${esc(f.ad)}</option>`).join('')}</select>
       <select onchange="_mmDurumF=this.value;renderMagMuh()" style="${inp}"><option value="">Tüm durumlar</option><option value="bekliyor" ${_mmDurumF==='bekliyor'?'selected':''}>Bekliyor</option><option value="mutabik" ${_mmDurumF==='mutabik'?'selected':''}>Mutabık</option><option value="bekleme" ${_mmDurumF==='bekleme'?'selected':''}>Bekleme Satış</option><option value="tahsil" ${_mmDurumF==='tahsil'?'selected':''}>Tahsil edildi</option></select>
+      ${_pdN?`<button class="btn btn-sm" onclick="mmProgDisiTog()" title="Bildirimi / girişi olan ama tur programında artık karşılığı bulunmayan kayıtlar (program, mağaza ataması ya da grup değişmiş). Kayıtlar silinmez; gerekmeyeni ✕ ile siz silersiniz. Tıkla: yalnız bunları göster." style="font-weight:700;${_pdF?'background:#b45309;color:#fff;border:1.5px solid #b45309':'background:#fff7ed;color:#b45309;border:1.5px solid #fdba74'}">program dışı ${_pdN}</button>`:''}
       <span style="color:var(--muted);font-size:.74rem">· ${L.length} kayıt${planL.length?` · <b style="color:#0369a1">${planL.length} planlı</b>`:''}</span>
       ${_acl('magmuh')==='e'?`<button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="mmYeniAc()">+ Bildirim Kaydı</button>`:''}
       <button class="btn btn-outline btn-sm" onclick="mmExcel()">📥 Excel</button>
@@ -24299,7 +24427,7 @@ function renderMagMuh(){
     window._mmOzetT=T;
   }
   GL.forEach(g=>{
-    const acik=window._mmTurAcik.has(g.key);
+    const acik=_pdF||window._mmTurAcik.has(g.key);
     const ppax=g.pax>0?F(g.mag/g.pax):'—';
     g2h+=`<div style="border:1.5px solid ${acik?'var(--primary)':'var(--border)'};border-radius:16px;margin-bottom:10px;overflow:hidden;background:#fff">
       <div class="mmkart" onclick="mmTurTog('${encodeURIComponent(g.key)}')">
@@ -24341,7 +24469,7 @@ function renderMagMuh(){
         const _gp=_mmGirenPax(k), _grp=_tdN(k.pax), _bk=_mmKalemBol(k).bek.ciro; // G-013: yalnız gösterim
         g2h+=`<div data-mmkid="${k.id}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px dashed #e2e8f0;font-size:.76rem">
           <b style="min-width:78px" title="Ziyaret (mağazaya giriş) tarihi — 📝 Bildirim penceresinden düzeltilir">${_fmtDateTR(_pdate(k.tarih)||'')}</b>
-          <span style="min-width:170px">🏬 <b>${esc((fm&&fm.ad)||'mağaza seçilmedi')}</b>${k.magaza?` <span style="color:var(--muted);font-size:.68rem">${esc(k.magaza)}</span>`:''}${(_gp>0&&_grp>0&&_gp!==_grp)?` <span title="Mağazaya giren pax / grup pax" style="background:#eef2f7;color:var(--navy);font-weight:700;font-size:.62rem;padding:1px 7px;border-radius:7px;white-space:nowrap">giren ${_gp} / grup ${_grp}</span>`:''}</span>
+          <span style="min-width:170px">🏬 <b>${esc((fm&&fm.ad)||'mağaza seçilmedi')}</b>${k.magaza?` <span style="color:var(--muted);font-size:.68rem">${esc(k.magaza)}</span>`:''}${(_gp>0&&_grp>0&&_gp!==_grp)?` <span title="Mağazaya giren pax / grup pax" style="background:#eef2f7;color:var(--navy);font-weight:700;font-size:.62rem;padding:1px 7px;border-radius:7px;white-space:nowrap">giren ${_gp} / grup ${_grp}</span>`:''}${k.progDisi?` <span title="Bu ziyaret tur programında artık yok (program, mağaza ataması ya da grup değişmiş). Kayıt silinmedi; gerekmiyorsa ✕ ile silebilirsiniz." style="background:#ffedd5;color:#b45309;font-weight:800;font-size:.6rem;padding:1px 7px;border-radius:7px;white-space:nowrap">programda karşılığı yok</span>`:''}</span>
           <span style="font-size:.72rem;white-space:nowrap">M: <b>${F(c.mag)}</b>${_bk>0?` <span title="Toplamın beklemedeki kısmı (ödeme/havale bekleniyor)" style="color:#6d28d9;font-weight:700">(bekleme ${F(_bk)})</span>`:''} · R: <b>${F(c.reh)}</b> · ${farkHtml}</span>
           <span style="font-size:.72rem;white-space:nowrap">${(()=>{try{
             const p=_mmPaylar(k); const F2=v=>(Math.round(v*100)/100).toLocaleString('tr-TR');
@@ -24404,6 +24532,7 @@ function renderMagMuh(){
   box.innerHTML=h;
   try{ if(window._mmBildId&&document.getElementById('mmBildModal')) mmBildDoldur(window._mmBildId); }catch(e){}
 }
+function mmProgDisiTog(){ window._mmProgDisiF=!window._mmProgDisiF; renderMagMuh(); } // G-022
 function mmTurTog(enc){ const k=decodeURIComponent(enc); const S=window._mmTurAcik=window._mmTurAcik||new Set(); S.has(k)?S.delete(k):S.add(k); renderMagMuh(); }
 function mmPlanKayitAc(enc){ if(!_mmYazYetki()) return;
   try{
@@ -24687,7 +24816,7 @@ function _mmTarihTakip(L,rows){
     const k=ad.find(x=>x.kod===r.kod)||ad[0]; if(!k) return;
     const yeni=L.filter(x=>x!==k&&!x.silindi&&x.tip!=='tahsilat'&&x.seferKey===sk);
     if(yeni.some(_mmDokunuldu)) return; // iki dolu kayıt → kullanıcı karar verir
-    yeni.forEach(x=>{ x.silindi=true; }); // yeni günde açılmış BOŞ otomatik kayıt, dolu kaydın yerine geçmesin
+    yeni.forEach(x=>{ _mmSilIz(x,'tarih'); }); // yeni günde açılmış BOŞ otomatik kayıt, dolu kaydın yerine geçmesin
     k.tarih=r.tarih; _mmKayitDamgala(k,r); n++;
     try{ _hataKaydet('MAĞAZA/tarih takibi',(k.magaza||'')+': kayıt '+oto+' → '+r.tarih+' ('+r.kod+')'); }catch(e){}
   });
@@ -24803,6 +24932,80 @@ function mmRaporKopyala(){
   const ok=()=>showToast(uyari?(uyari+' · '+R.sayi+' mağaza kopyalandı'):('Rapor kopyalandı — '+R.sayi+' mağaza ('+_fmtDateTR(tarih)+')'),uyari?'error':'success',uyari?7000:3000);
   const fallback=()=>{ try{ const ta=document.createElement('textarea'); ta.value=R.metin; ta.style.cssText='position:fixed;left:-9999px;top:0'; document.body.appendChild(ta); ta.focus(); ta.select(); const b=document.execCommand('copy'); ta.remove(); if(b) ok(); else throw new Error('x'); }catch(e){ showToast('Kopyalanamadı — tarayıcı panoya izin vermedi','error'); } };
   try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(R.metin).then(ok,fallback); } else fallback(); }catch(e){ fallback(); }
+}
+// ═══ G-022 (v885) BÖLÜM 2 — SİLİNMİŞ MAĞAZA KAYITLARI: liste + onaylı geri getirme (ekran: yonetim/187; köprü: dioOps.magazaSilinen) ═══
+// Kayıtlar hiçbir zaman fiziksel silinmez (silindi:true). Buradaki liste SALT-OKUNUR; yazan tek yol _mmGeriGetir (yalnız yönetici).
+// Pay / hakediş hesabına dokunmaz: geri gelen kayıt aynen döner, hesaplar kaydın kendi kalemlerinden yeniden okunur.
+const _MM_SIL_KAYNAK={elle:'elle',kalinti:'kalıntı temizliği',birlesme:'birleşme',yerine:'boş şablon (yerine dolu kayıt geçti)',tarih:'tarih takibi',bilinmiyor:'bilinmiyor'};
+// kayıttaki BİLDİRİM izleri (etiket listesi; boşsa kayıtta bildirim izi yok)
+function _mmBildirimIzi(k){
+  const out=[]; if(!k) return out; const F=n=>(Math.round(n*100)/100).toLocaleString('tr-TR');
+  const akt=(k.magKalemler||[]).filter(x=>x&&x.durum!=='iptal'); const top=akt.reduce((t,x)=>t+_tdN(x.ciro),0);
+  if(k.magOnay) out.push(top>0?'onay':'onay (satış yok)');
+  if(_mmDolu(k.rehCiro)) out.push('rehber '+F(_tdN(k.rehCiro)));
+  const izK=(k.magKalemler||[]).filter(x=>x&&(_mmKalemIzli(x)||(k.magOnay&&_mmDolu(x.ad))));
+  if(izK.length) out.push(izK.length+' kalem'+(top>0?' · '+F(top):(izK.some(x=>_mmDolu(x.ciro))?' · 0':' (ciro boş)')));
+  if(_mmDolu(k.not)) out.push('not');
+  if(_mmDolu(k.rehPax)) out.push('giren pax '+String(k.rehPax).trim());
+  if(_mmDolu(k.durum)&&k.durum!=='bekliyor') out.push('durum: '+k.durum);
+  if((k.kalemler||[]).length) out.push('acente kalemi');
+  return out;
+}
+// iki kayıt AYNI ZİYARET mi: aynı gün + aynı mağaza + aynı sefer (birleşik grupta üye seferlerden biri ortaksa; sefer kimliği yoksa kalkış + tur kodu)
+function _mmAyniZiyaret(a,b){
+  if(!a||!b||a===b) return false;
+  if(String(_pdate(a.tarih)||'')!==String(_pdate(b.tarih)||'')) return false;
+  if(String(a.firmaId||'')!==String(b.firmaId||'')||String(a.magaza||'')!==String(b.magaza||'')) return false;
+  const sefSet=k=>{ const s=new Set(); if(k.sefer&&k.sefer.pkgId) s.add(k.sefer.pkgId+'|'+k.sefer.kalkis); else if(k.seferKey) s.add(String(k.seferKey).split('|').slice(-2).join('|'));
+    (k.uyeSeferler||[]).forEach(x=>{ if(x&&x.pkgId) s.add(x.pkgId+'|'+x.kalkis); }); return s; };
+  const sa=sefSet(a), sb2=sefSet(b);
+  if(sa.size&&sb2.size) return [...sa].some(x=>sb2.has(x));
+  return String(a.kalkis||'')===String(b.kalkis||'')&&_mmKodUyar(a.kod,b.kod);
+}
+// PLAN (hiçbir şey yazmaz): ids sırasıyla — geri: geri gelecekler · engel: aynı ziyaret için AKTİF dolu kayıt var (geri getirilmez)
+// · dusen: aynı ziyaret için açılmış BOŞ otomatik kayıtlar (geri gelen kayıt bunların yerine geçer)
+function _mmGeriGetirPlan(ids){
+  const L=getMagMuh(); const out={geri:[],engel:[],dusen:[]};
+  const aktif=L.filter(k=>k&&!k.silindi&&k.tip!=='tahsilat'); const gelecek=[]; const dus=new Set();
+  [...new Set(ids||[])].forEach(id=>{ const k=L.find(x=>x&&x.id===id); if(!k||!k.silindi||k.tip==='tahsilat') return;
+    const g=gelecek.find(a=>_mmAyniZiyaret(a,k)); const cak=aktif.filter(a=>!dus.has(a.id)&&_mmAyniZiyaret(a,k)); const dolu=g||cak.find(_mmDokunuldu);
+    if(dolu){ out.engel.push({id:k.id,aktifId:dolu.id,etiket:_mmKayitEtiket(k)}); return; }
+    cak.forEach(a=>{ dus.add(a.id); out.dusen.push(a.id); });
+    gelecek.push(k); out.geri.push(k.id); });
+  return out;
+}
+// GERİ GETİR (yalnız yönetici): silindi + silme izi kalkar, kayıt AYNEN döner (kimlik, kalemler, onay, tarih değişmez); geri getirme izi eklenir
+// (geriGetirildi / geriKim → _mmDokunuldu: yöneticinin geri getirdiği kayıt kendiliğinden yeniden düşmez). Dönen: plan (+ hata).
+function _mmGeriGetir(ids){
+  if(!_mgYonetici()||_acl('magmuh')!=='e') return {geri:[],engel:[],dusen:[],hata:'Bu işlemi yalnız yönetici yapabilir'};
+  const P=_mmGeriGetirPlan(ids); if(!P.geri.length) return P;
+  const L=getMagMuh(); const now=Date.now(), kim=_mgKim();
+  P.dusen.forEach(id=>{ const a=L.find(x=>x&&x.id===id); if(a) _mmSilIz(a,'yerine'); });
+  P.geri.forEach(id=>{ const k=L.find(x=>x&&x.id===id); if(!k) return; _mmSilIzTemizle(k); k.geriGetirildi=now; k.geriKim=kim;
+    try{ _hataKaydet('MAĞAZA/geri getirme',_mmKayitEtiket(k)+' — silinmiş kayıt geri getirildi'); }catch(e){} });
+  setMagMuh(L);
+  return P;
+}
+// SİLİNMİŞ ZİYARET KAYITLARI (tahsilat hariç) — salt-okunur düz liste. f: {bas?, bit?: ziyaret tarihi aralığı; iz?: true → yalnız bildirim izi olanlar, false → yalnız izsizler}
+function _mmSilinenListe(f){
+  f=f||{}; const firmalar=_moFirmalar(); const bas=String(f.bas||'').slice(0,10), bit=String(f.bit||'').slice(0,10);
+  const out=[];
+  getMagMuh().forEach(k=>{ if(!k||!k.silindi||k.tip==='tahsilat') return;
+    const tarih=String(_pdate(k.tarih)||''); if((bas&&tarih<bas)||(bit&&tarih>bit)) return;
+    const iz=_mmBildirimIzi(k); if(f.iz===true&&!iz.length) return; if(f.iz===false&&iz.length) return;
+    const fm=firmalar.find(x=>x.id===k.firmaId)||{}; const P=_mmGeriGetirPlan([k.id]);
+    out.push({id:k.id,tarih,firma:fm.ad||'',magaza:String(k.magaza||''),kod:String(k.kod||'').trim(),kalkis:String(k.kalkis||''),op:String(k.op||'').trim()||_mmOpAd(k.kod),pax:_tdN(k.pax),rehber:String(k.rehberAd||'').trim(),
+      iz,izVar:iz.length>0,zaman:k.silZaman||k.guncel||null,zamanKesin:!!k.silZaman,
+      kaynak:k.silKaynak||(k.birlesti?'birlesme':'bilinmiyor'),neden:k.silNeden||'',birlesti:k.birlesti||'',
+      engel:P.engel.length?P.engel[0].aktifId:'',yerine:P.dusen}); });
+  out.sort((a,b)=>((b.zaman||0)-(a.zaman||0))||String(b.tarih).localeCompare(String(a.tarih))||String(a.id).localeCompare(String(b.id)));
+  return out;
+}
+// SİLİNMİŞ TAHSİLATLAR — yalnız liste (buradan geri getirilmez: tahsilat mağaza bakiyesini değiştirir)
+function _mmSilinenTahsilat(){
+  const firmalar=_moFirmalar();
+  return getMagMuh().filter(k=>k&&k.silindi&&k.tip==='tahsilat').map(k=>({id:k.id,tarih:String(_pdate(k.tarih)||''),firma:(firmalar.find(x=>x.id===k.firmaId)||{}).ad||'',tutar:_tdN(k.tutar),para:k.para||'EUR',tur:String(k.tur||''),aciklama:String(k.aciklama||''),zaman:k.silZaman||k.guncel||null,zamanKesin:!!k.silZaman}))
+    .sort((a,b)=>((b.zaman||0)-(a.zaman||0))||String(b.tarih).localeCompare(String(a.tarih)));
 }
 // ═══ v813: TUR HESAPLAŞMALARI — açık / kapanan rehber hesapları ═══
 function _ohHesap(g,E){
