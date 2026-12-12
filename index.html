@@ -505,7 +505,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
 .confirm-box .ci{font-size:2.4rem;margin-bottom:10px;color:var(--warning)}
 .confirm-box .ci.danger{color:var(--danger)}
 .confirm-box h3{margin-bottom:7px}
-.confirm-box p{font-size:.87rem;color:var(--muted);margin-bottom:1.3rem}
+.confirm-box p{font-size:.87rem;color:var(--muted);margin-bottom:1.3rem;white-space:pre-line}
+/* G-023: arşivli ürünün seferi / kaydı — küçük gri rozet */
+.arsiv-rozet{display:inline-block;background:#f3f4f6;color:#6b7280;border:1px solid #e5e7eb;border-radius:8px;padding:0 6px;font-size:.6rem;font-weight:700;letter-spacing:.3px;white-space:nowrap;vertical-align:middle;margin-left:5px}
 .confirm-btns{display:flex;gap:9px;justify-content:center}
 
 /* ── PRESENTATION ── */
@@ -3054,7 +3056,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v885 · 13.12.2026';
+const APP_VER='v886 · 13.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -3663,7 +3665,7 @@ function getDashboardStats(){
   const monthEnd = new Date(today); monthEnd.setDate(monthEnd.getDate()+30);
   let buHafta=0, buAy=0, toplamAktif=0;
   pkgs.forEach(p=>{
-    const future = _allPkgDates(p).filter(d=>d>=today);
+    const future = _pkgTarihlerKayitli(p).filter(d=>d>=today); // G-023: arşivli üründe yalnız kayıtlı kalkışlar
     if(future.length) toplamAktif++;
     future.forEach(d=>{
       if(d<weekEnd)  buHafta++;
@@ -3680,7 +3682,7 @@ function getAllDepartureDates(){
   const results = [];
   pkgs.forEach(p=>{
     const op = ops.find(o=>o.id===p.operatorId);
-    _allPkgDates(p).forEach(d=>{
+    _pkgTarihlerKayitli(p).forEach(d=>{
       if(d>=today) results.push({date:d, pkg:p, op, gece:p.gece||0});
     });
   });
@@ -4160,7 +4162,7 @@ function renderOpMainGrid(){
 function _opCardsHTML(){
   const pkgs = getPackages();
   return getOperators().map(op=>{
-      const opPkgs = pkgs.filter(p=>p.operatorId===op.id);
+      const opPkgs = pkgs.filter(p=>p.operatorId===op.id&&pkgSecilebilir(p)); // G-023: arşivli ürün ürün listesinde sayılmaz
       const aktifCount   = opPkgs.filter(p=>isPkgActive(p)).length;
       const inaktifCount = opPkgs.length - aktifCount;
       const initials = (op.ad||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
@@ -4253,7 +4255,11 @@ function _pkgCardHTML(pkg){
 
 function renderOpDetailPkgGrid(){
   const allPkgs = getPackages();
-  const opPkgs = allPkgs.filter(p=>p.operatorId===currentViewOpId);
+  // G-023: arşivli ürün ürün listesinde gösterilmez; alttaki bağlantıyla açılır (arşivden çıkarmanın yolu)
+  const tumOp = allPkgs.filter(p=>p.operatorId===currentViewOpId);
+  const arsN = tumOp.filter(pkgArsivli).length;
+  const opPkgs = window._opArsivGoster ? tumOp : tumOp.filter(pkgSecilebilir);
+  const arsLink = arsN ? `<div style="grid-column:1/-1;margin-top:1rem;text-align:right"><span id="opArsivLink" onclick="window._opArsivGoster=!window._opArsivGoster;renderOpDetailPkgGrid()" style="cursor:pointer;font-size:.76rem;font-weight:700;color:var(--muted);text-decoration:underline">${window._opArsivGoster?'Arşivdeki ürünleri gizle':'Arşivdeki ürünleri göster ('+arsN+')'}</span></div>` : '';
   const grid = document.getElementById('opdetayPkgGrid');
   const yearBar = document.getElementById('opdetayYearFilter');
   if(!grid) return;
@@ -4307,7 +4313,7 @@ function renderOpDetailPkgGrid(){
       <div style="font-size:1.45rem;font-weight:800;color:#fff;line-height:1;padding-top:8px">Tümü</div>
       <div style="margin-top:11px"><span style="background:rgba(255,255,255,.2);color:#fff;border-radius:20px;padding:2px 10px;font-size:.73rem;font-weight:700">${toplamA} aktif${toplamP?' · '+toplamP+' pasif':''}</span></div>
     </div>`;
-    grid.innerHTML=fh;
+    grid.innerHTML=fh+arsLink;
     return;
   }
 
@@ -4321,7 +4327,7 @@ function renderOpDetailPkgGrid(){
     const msg = yilSecili
       ? `<div style="grid-column:1/-1;text-align:center;padding:2.5rem;color:var(--muted)"><div style="font-size:2rem;margin-bottom:8px"><svg class="ic" style="width:32px;height:32px;color:var(--primary)"><use href="#i-calendar"/></svg> </div><p style="font-weight:600">${_opDetayYear} yılında paket yok</p></div>`
       : `<div style="grid-column:1/-1;text-align:center;padding:2.5rem;color:var(--muted)"><div style="font-size:2rem;margin-bottom:8px"><svg class="ic" style="width:32px;height:32px;color:var(--primary)"><use href="#i-box"/></svg> </div><p style="font-weight:600">Bu operatöre ait paket yok</p><p style="font-size:.83rem;margin-top:4px">Sağ üstteki + Yeni Paket butonuna tıklayın.</p></div>`;
-    grid.innerHTML = msg;
+    grid.innerHTML = msg+arsLink;
     return;
   }
 
@@ -4359,7 +4365,7 @@ function renderOpDetailPkgGrid(){
     inaktif.forEach(pkg=>{ html += _pkgCardHTML(pkg); });
   }
 
-  grid.innerHTML = html;
+  grid.innerHTML = html+arsLink;
 }
 
 
@@ -4402,6 +4408,59 @@ function isPkgActive(pkg){
   return !!nextDeparture(pkg);
 }
 
+// ═══ G-023 (v886): ARŞİVLİ ÜRÜN — yalnız YENİ rezervasyona ve ürün seçimine kapalıdır; KAYITLARI her ekranda görünür ve hesaba girer ═══
+// (S) seçim / yeni kayıt yerleri pkgSecilebilir, (K) kayıt gösteren / hesaplayan yerler pkgKayitGoster kullanır. Başka yerde 'arsiv' süzgeci YAZILMAZ.
+function pkgArsivli(p){ return !!p&&pkgDurum(p)==='arsiv'; }
+function pkgSecilebilir(p){ return !!p&&pkgDurum(p)!=='arsiv'; } // yeni rezervasyon / ürün seçimi: arşivli ürün gizli
+function pkgKayitGoster(p){ return !!p; }                         // kayıt gösterimi / hesap: arşivli de olsa görünür
+function arsivRozet(p){ if(typeof p==='string') p=getPackages().find(x=>x.id===p); return pkgArsivli(p)?'<span class="arsiv-rozet" title="Ürün arşivde: yeni rezervasyona kapalı; kayıtları görünmeye devam eder">arşiv</span>':''; }
+function arsivRozetCoklu(ids){ const P=getPackages(); return (ids||[]).some(id=>pkgArsivli(P.find(x=>x.id===id)))?arsivRozet({durum:'arsiv'}):''; }
+// Pano / ürün takvimi: arşivli üründe yalnız kaydı olan kalkışlar (boş gelecek kalkış "yaklaşan sefer" sayılmaz)
+function _pkgTarihlerKayitli(pkg){ const L=_allPkgDates(pkg); if(!pkgArsivli(pkg)) return L; const K=_arsivKayitliKalkislar(pkg.id); const iso=d=>d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); return L.filter(d=>K.has(iso(d))); }
+// Ürünü arşive almadan önce: açık işlerin sayıları (onay metninde gösterilir). Arşivlemek kayıtları GİZLEMEZ; yalnız yeni rezervasyona kapatır.
+function _arsivUyariBilgi(pkgId){
+  const bugun=_opsToday(), alt=_isoAdd(bugun,-60); const o={ileriRezv:0,ileriKalkis:0,son60:0,acikMagaza:0,acikHesap:0};
+  try{ const T=new Set(); (getRezv()||[]).forEach(r=>{ if(!r||r.tip!=='urun'||r.pkgId!==pkgId||r.durum==='iptal') return; const k=_pdate(r.kalkis)||r.kalkis; if(k&&k>=bugun){ o.ileriRezv++; T.add(k); } }); o.ileriKalkis=T.size; }catch(e){}
+  try{ _arsivKayitliKalkislar(pkgId).forEach(k=>{ if(k>=alt&&k<bugun) o.son60++; }); }catch(e){}
+  try{ (getMagMuh()||[]).forEach(k=>{ if(!k||k.silindi||k.tip==='tahsilat') return; const bu=(k.sefer&&k.sefer.pkgId===pkgId)||(k.uyeSeferler||[]).some(u=>u&&u.pkgId===pkgId)||String(k.seferKey||'').split('|').includes(pkgId); if(!bu) return; const d=_mmKayitDurum(k); if(d==='bekliyor'||d==='bekleme') o.acikMagaza++; }); }catch(e){}
+  try{ const acik=new Set(_ohListe().filter(x=>!x.h.kapali).map(x=>x.id)); _ogResolve().forEach(E=>{ if(acik.has(E.id)&&(E.uyeler||[]).some(u=>u.pkgId===pkgId)) o.acikHesap++; }); }catch(e){}
+  return o;
+}
+function _arsivUyariMetin(pkgId){
+  const o=_arsivUyariBilgi(pkgId); const L=[];
+  if(o.ileriRezv) L.push('• İleri tarihli '+o.ileriKalkis+' kalkışta '+o.ileriRezv+' aktif rezervasyon var');
+  if(o.son60) L.push('• Son 60 günde '+o.son60+' kalkışı var');
+  if(o.acikMagaza) L.push('• '+o.acikMagaza+' açık mağaza kaydı var');
+  if(o.acikHesap) L.push('• '+o.acikHesap+' kapanmamış tur hesabı var');
+  return (L.length?'Bu ürünün süren işleri var:\n'+L.join('\n')+'\n\n':'')+'Arşivlemek kayıtları gizlemez; yalnız yeni rezervasyona kapatır. Ürün, ürün listesinde "arşivi göster" ile görünür.';
+}
+function _arsivDolu(v){ if(v==null||v===false||v==='') return false; if(Array.isArray(v)) return v.length>0; if(typeof v==='object') return Object.keys(v).some(k=>_arsivDolu(v[k])); return true; }
+// Bir ürünün KAYDI OLAN kalkışları (YYYY-AA-GG kümesi): aktif rezervasyon · uçak listesi (isimli satır ya da CXX) · operasyon kaydı (rehber, araç, mağaza ataması…)
+// · grup kaydı (üye, tahsis, satış, hesap) · transfer satırı · mağaza kaydı. Arşivli ürünün yalnız bu kalkışları sefer olarak görünür.
+function _arsivKayitliKalkislar(pkgId){
+  const S=new Set(); const ekle=k=>{ const t=_pdate(k)||k; if(t) S.add(t); };
+  try{ (getRezv()||[]).forEach(r=>{ if(r&&r.tip==='urun'&&r.durum!=='iptal'&&r.pkgId===pkgId&&r.kalkis) ekle(r.kalkis); }); }catch(e){}
+  try{ (getReservations()||[]).forEach(g=>{ if(g&&g.pkgId===pkgId&&g.kalkis&&(g.iptal||(g.rows||[]).some(_isim))) ekle(g.kalkis); }); }catch(e){}
+  try{ (getOperasyon()||[]).forEach(o=>{ if(o&&o.pkgId===pkgId&&o.kalkis&&Object.keys(o).some(k=>k!=='pkgId'&&k!=='kalkis'&&_arsivDolu(o[k]))) ekle(o.kalkis); }); }catch(e){}
+  try{ Object.values((getOpsGrup()||{}).gruplar||{}).forEach(g=>{ if(!g) return;
+    if(!((g.rehberId||'').toString().trim()||(g.uyeler||[]).length||(g.tahsisler||[]).length||(g.satislar||[]).length||(g.araclar||[]).length||g.hesapKapali)) return;
+    if(g.sefer&&g.sefer.pkgId===pkgId) ekle(g.sefer.kalkis); (g.uyeler||[]).forEach(u=>{ if(u&&u.pkgId===pkgId) ekle(u.kalkis); }); }); }catch(e){}
+  try{ const T=getTransfer()||{}; [T.sat||{},T.vsat||{}].forEach(M=>Object.keys(M).forEach(k=>{ const p=k.split('|'); if(p[0]===pkgId&&p[1]) ekle(p[1]); })); }catch(e){}
+  try{ getMagMuh().forEach(k=>{ if(!k||k.silindi||k.tip==='tahsilat') return; const L=[]; if(k.sefer) L.push(k.sefer); (k.uyeSeferler||[]).forEach(u=>L.push(u));
+    if(!L.length&&k.seferKey){ const p=String(k.seferKey).split('|'); if(p.length>=2) L.push({pkgId:p[p.length-2],kalkis:p[p.length-1]}); }
+    L.forEach(u=>{ if(u&&u.pkgId===pkgId&&u.kalkis) ekle(u.kalkis); }); }); }catch(e){}
+  return S;
+}
+// Tarih listesini ürünün durumuna göre süzer: arşivli üründe yalnız kaydı olan kalkışlar kalır (boş kalkıştan YENİ sefer üretilmez); diğerlerinde liste aynen döner.
+function _arsivSeferSuz(pkg,tarihler){ if(!pkgArsivli(pkg)) return tarihler; const K=_arsivKayitliKalkislar(pkg.id); return (tarihler||[]).filter(t=>K.has(_pdate(t)||t)); }
+// Yeni rezervasyon engeli: arşivli ürüne elle / kodla yeni bağ kurulamaz (kayıt zaten o üründeyse serbest). true → engellendi (hata gösterildi)
+function _arsivYeniEngel(pkg,mevcutPkgId){ if(!pkgArsivli(pkg)||(mevcutPkgId&&mevcutPkgId===pkg.id)) return false;
+  showToast('"'+(pkg.paketKodu||pkg.paketAdi||'Ürün')+'" arşivde — arşivli ürüne yeni rezervasyon girilemez. Gerekirse önce ürünü arşivden çıkarın.','error',6500); return true; }
+// Aday listesinden ilk SEÇİLEBİLİR (arşivsiz) ürün; hiç yoksa ilk aday (yalnız arşivli sürüm kalmışsa o — çağıran raporlar)
+function _arsivsizOnce(L){ L=L||[]; return L.find(pkgSecilebilir)||L[0]||null; }
+// Kalkış bu ürünün kendi takvimine uyuyor mu (tam tarih ya da aynı yıl) — içe aktarmada sürüm seçimi
+function _pkgTarihUyar(p,kalkis){ try{ const D=(_resDepartureDates(p)||[]).map(t=>_pdate(t)||t); const k=_pdate(kalkis)||kalkis; return D.includes(k)||D.some(t=>String(t).slice(0,4)===String(k).slice(0,4)); }catch(e){ return false; } }
+
 // ── kaynak: cikti/120-cikti-urun-belgeleri ──
 function getActiveOp(){return currentOpId?getOperators().find(o=>o.id===currentOpId):null;}
 
@@ -4427,7 +4486,7 @@ async function geocodePlace(name, country){
 // ── kaynak: rezervasyon/240-rezervasyon-deadline-rooming ──
 function _uzKodBul(kod){
   const k=_norm(kod||''); if(!k) return null;
-  for(const p of getPackages()){
+  const _P=getPackages(); for(const p of _P.filter(pkgSecilebilir).concat(_P.filter(pkgArsivli))){ // G-023: önce arşivsiz ürünler
     const uz=p.uzatma; if(!uz||!uz.aktif||!(uz.sejourKodlar||'').trim()) continue;
     const kodlar=String(uz.sejourKodlar).split(',').map(x=>_norm(x)).filter(Boolean);
     const i=kodlar.indexOf(k);
@@ -5199,6 +5258,13 @@ function onPkgDurumChange(v){
     const el=document.getElementById('pkgDurumSel'); if(el) el.value='taslak';
     return;
   }
+  // G-023: arşive alırken açık işler sayılarıyla sorulur — vazgeçilirse seçim eski değerine döner
+  const p0=getPackages().find(x=>x.id===currentId);
+  if(v==='arsiv'&&p0&&!pkgArsivli(p0)){
+    const id=currentId, el=document.getElementById('pkgDurumSel'); if(el) el.value=pkgDurum(p0);
+    showConfirm('⚠️','Ürün arşive alınsın mı?',_arsivUyariMetin(id),'Arşive al',()=>setPkgDurum(id,'arsiv'));
+    return;
+  }
   setPkgDurum(currentId,v);
 }
 function onKontratTarihiChange(v){
@@ -5536,7 +5602,7 @@ function renderUrunPage(){
 function _urunFltOp(){
   const op=document.getElementById('urunFltOp').value;
   const fp=document.getElementById('urunFltPkg');
-  const pk=getPackages().filter(p=>p.operatorId===op).sort((a,b)=>(a.paketKodu||'').localeCompare(b.paketKodu||''));
+  const pk=getPackages().filter(p=>p.operatorId===op&&pkgSecilebilir(p)).sort((a,b)=>(a.paketKodu||'').localeCompare(b.paketKodu||''));
   fp.innerHTML='<option value="">Ürün kodu…</option>'+pk.map(p=>`<option value="${p.id}">${esc((p.paketKodu?p.paketKodu+' · ':'')+(p.paketAdi||'Adsız'))}</option>`).join('');
 }
 function _urunFltPkg(){ const id=document.getElementById('urunFltPkg').value; if(id) loadPackage(id); }
@@ -5627,7 +5693,7 @@ function importPackages(evt){
           const _kf=x=>String(x||'').toLocaleUpperCase('tr-TR').replace(/İ/g,'I').replace(/\s+/g,'').trim();
           _arr.forEach(g=>{
             let pid=g.pkgId, pkg=pid?_pks.find(p=>p.id===pid):null;
-            if(!pkg && g.kod){ const kf=_kf(g.kod); const c=_pks.filter(p=>_kf(p.paketKodu)===kf); pkg=c.find(p=>(_resDepartureDates(p)||[]).indexOf(g.kalkis)>=0)||c[0]||null; if(pkg) pid=pkg.id; }
+            if(!pkg && g.kod){ const kf=_kf(g.kod); const c=_pks.filter(p=>_kf(p.paketKodu)===kf); pkg=_arsivsizOnce(c.filter(p=>(_resDepartureDates(p)||[]).indexOf(g.kalkis)>=0))||_arsivsizOnce(c); /* G-023 */ if(pkg) pid=pkg.id; }
             if(!pid){ _eksik.push((g.kod||'?')+' — '+_fmtDateTR(g.kalkis)+(g.paketAdi?' ('+g.paketAdi+')':'')); return; }
             const gg=Object.assign({},g,{pkgId:pid});
             const i=allR.findIndex(x=>x.pkgId===pid&&x.kalkis===g.kalkis);
@@ -8311,7 +8377,7 @@ function _uoUrunSayfasiGeri(){
 function renderUrunOzet(){
   const box=document.getElementById('urunOzetWrap'); if(!box) return;
   if(_cloudOn&&sbRol&&_acl('urunozet')==='-'){ box.innerHTML='<div class="card"><b>Bu bölüme erişim yetkiniz yok.</b></div>'; return; }
-  const pkgs=getPackages().filter(p=>{ try{return pkgDurum(p)!=='arsiv';}catch(e){return true;} })
+  const pkgs=getPackages().filter(pkgSecilebilir)
     .sort((a,b)=>String(a.paketKodu||a.paketAdi||'').localeCompare(String(b.paketKodu||b.paketAdi||''),'tr'));
   const q=_norm(window._uoAra||'');
   const list=q?pkgs.filter(p=>_norm((p.paketKodu||'')+' '+(p.paketAdi||'')+' '+(_resOpAd(p)||'')).includes(q)):pkgs;
@@ -8389,7 +8455,7 @@ function _ucakGorSet(m){ _ucakGor=m; try{localStorage.setItem('dmcUcakGor',m);}c
 function _ucakGizleTog(k,el){ _ucakGizle[k]=!!el.checked; try{localStorage.setItem('dmcUcakGizle',JSON.stringify(_ucakGizle));}catch(e){} renderUcakGenel(); }
 function _ucakGo(yil,ay){ _ucakNav={yil:yil||null,ay:(yil?(ay||null):null)}; try{localStorage.setItem('dmc_ucakNav',JSON.stringify(_ucakNav));}catch(e){} renderUcakGenel(); try{const b=document.getElementById('ucakGenel'); if(b&&b.scrollIntoView) b.scrollIntoView({block:'nearest'});}catch(e){} }
 function _ucakBack(){ if(_ucakNav.ay) _ucakGo(_ucakNav.yil,null); else if(_ucakNav.yil) _ucakGo(null,null); }
-function _ucakFilterPkgs(){ return getPackages().filter(p=>pkgDurum(p)!=='arsiv'); }
+function _ucakFilterPkgs(){ return getPackages().filter(pkgSecilebilir); }
 function _ucakFltLive(f,el){
   _ucakFilter[f]=el.value;
   const id=el.id; let pos=null; try{ pos=el.selectionStart; }catch(e){}
@@ -8418,7 +8484,7 @@ function _uylCheck(){
 }
 function _ucYeniListe(){
   const eski=document.getElementById('uylPop'); if(eski) eski.remove();
-  const pkgs=getPackages().filter(p=>pkgDurum(p)!=='arsiv');
+  const pkgs=getPackages().filter(pkgSecilebilir);
   const opt=p=>`<option value="${p.id}">${esc((p.paketKodu?p.paketKodu+' · ':'')+(p.paketAdi||'Adsız'))}</option>`;
   const aktif=pkgs.filter(p=>pkgDurum(p)==='aktif'&&!p.ozelGrup), diger=pkgs.filter(p=>pkgDurum(p)!=='aktif'&&!p.ozelGrup), ozeller=pkgs.filter(p=>p.ozelGrup);
   const d=document.createElement('div'); d.id='uylPop';
@@ -8453,6 +8519,7 @@ function _uylOlustur(){
   const iso=_uylIso();
   if(!sel){ showToast('Ürün seçin ya da özel grup açın','error'); return; }
   if(!iso){ showToast('Kalkış tarihini GG.AA.YYYY olarak girin','error'); return; }
+  if(sel!=='__ozel'&&pkgArsivli(getPackages().find(p=>p.id===sel))&&!getReservations().find(x=>x.pkgId===sel&&x.kalkis===iso)){ showToast('Ürün arşivde — arşivli ürüne yeni uçak listesi açılamaz','error',6000); return; } // G-023
   let pkgId=sel;
   if(sel==='__ozel'){
     const kod=((document.getElementById('uylKod')||{}).value||'').trim().toLocaleUpperCase('tr-TR');
@@ -8572,11 +8639,13 @@ function renderUcakGenel(){
   const resAll=getReservations();
   const _iptalMap={}; try{ (getRezv()||[]).forEach(r=>{ if(r&&r.tip==='urun'&&r.pkgId&&r.kalkis&&r.durum==='iptal'){ const k=r.pkgId+'|'+_pdate(r.kalkis); const a=_iptalMap[k]=_iptalMap[k]||[]; if(r.voucher)a.push(String(r.voucher).trim()); if(r.asilVoucher)a.push(String(r.asilVoucher).trim()); } }); }catch(e){}
   const _rezvIptN=(pid,kal,real)=>{ const iv=_iptalMap[pid+'|'+_pdate(kal)]; return (iv&&iv.length)?real.filter(x=>_rowRezvIptal(x,iv)).length:0; };
-  const pkgs=getPackages().filter(p=>pkgDurum(p)!=='arsiv');
+  const pkgs=getPackages().filter(pkgKayitGoster); // G-023: arşivli ürünün kayıtlı kalkışları da listelenir
+  const _arsK={}; const _arsSet=pkg=>pkgArsivli(pkg)?(_arsK[pkg.id]||(_arsK[pkg.id]=_arsivKayitliKalkislar(pkg.id))):null;
   let items=[];
   pkgs.forEach(pkg=>{
-    const opAd=_resOpAd(pkg)||'';
+    const opAd=_resOpAd(pkg)||''; const arsK=_arsSet(pkg);
     [...new Set((_resDepartureDates(pkg)||[]).map(t=>_pdate(t)).filter(Boolean))].forEach(d=>{
+      if(arsK&&!arsK.has(d)) return; // arşivli ürün: boş kalkıştan yeni satır üretilmez
       const g=resAll.find(x=>x.pkgId===pkg.id && x.kalkis===d);
       const rows=g?g.rows:[];
       const _adli=rows.filter(r=>((r.resno||'').toString().trim()||(r.soyad||'').trim()||(r.ad||'').trim()));
@@ -8597,6 +8666,7 @@ function renderUcakGenel(){
     if(!gr||!gr.pkgId||!gr.kalkis) return;
     if(_itemSet.has(gr.pkgId+'|'+_pdate(gr.kalkis))) return;
     const pkg=pkgs.find(p=>p.id===gr.pkgId); if(!pkg) return;
+    { const arsK=_arsSet(pkg); if(arsK&&!arsK.has(_pdate(gr.kalkis))) return; } // arşivli ürünün boş (isimsiz) liste kabuğu
     const rows=gr.rows||[];
     const _adli=rows.filter(r=>((r.resno||'').toString().trim()||(r.soyad||'').trim()||(r.ad||'').trim()));
     const real=_adli.filter(r=>_durumEff(r)!=='iptal');
@@ -8625,7 +8695,7 @@ function renderUcakGenel(){
   const depRow=(it)=>{ try{window._ucakGorunen.push(it.id+'|'+_pdate(it.kalkis));}catch(e){} const cur=(it.id===_resPkgId && it.kalkis===_resKalkis)?' cur':''; const ekCls=(it.real?'':' ud-bos')+(it.ekstra?' ud-ekstra':'')+(it.ozel?' ud-ozel':'')+(it.iptal?' ud-cxx':''); return `<div class="ucak-dep${cur}${ekCls}" onclick="ucakOpen('${it.id}','${it.kalkis}')">
       <input type="checkbox" ${_ucakSec.has(it.id+'|'+_pdate(it.kalkis))?'checked':''} onclick="_ucakSecTog('${it.id}|${_pdate(it.kalkis)}',event)" title="Toplu silme için seç" style="width:15px;height:15px;flex:0 0 auto;cursor:pointer">
       <div class="ud-date">${fmtGun(it.kalkis)}</div>
-      <div class="ud-main"><div class="ud-name">${esc((it.pkg.paketKodu?it.pkg.paketKodu+' · ':'')+(it.pkg.paketAdi||'Adsız'))}</div><div class="ud-aps">${esc(it.opAd)||'—'}${it.aps.length?' · '+esc(it.aps.join(' · ')):''}</div></div>
+      <div class="ud-main"><div class="ud-name">${esc((it.pkg.paketKodu?it.pkg.paketKodu+' · ':'')+(it.pkg.paketAdi||'Adsız'))}${arsivRozet(it.pkg)}</div><div class="ud-aps">${esc(it.opAd)||'—'}${it.aps.length?' · '+esc(it.aps.join(' · ')):''}</div></div>
       <div class="ud-pax">${it.pax?it.pax+' yolcu':(it.iptalN?'':'—')}${it.iptalN?`<span style="color:#b91c1c;font-weight:700"> ${it.pax?'· ':''}${it.iptalN} iptal</span>`:''}${it.rezvIptalN?`<span style="color:#b91c1c;font-weight:700" title="Rezervasyonu iptal ama uçak listesinde duran yolcu"> · ${it.rezvIptalN} rez-iptal</span>`:''}</div>
       ${it.ozel?'<div class="ud-status ozelg">özel grup</div>':(it.ekstra?`<div class="ud-status urunyok">üründe yok</div><button title="Bu eski/yanlış listeyi kalıcı sil — üründe bu tarih tanımlı değil" style="background:#fee2e2;color:#dc2626;border:none;border-radius:8px;padding:3px 8px;cursor:pointer;font-size:.72rem" onclick="event.stopPropagation();ucakSeferSil('${it.id}','${it.kalkis}')">🗑</button>`:'')}
       ${it.pkg.ucakOperatorde?'<div class="ud-status" style="background:#dbeafe;color:#1d4ed8;white-space:nowrap">✈ Uçakları Operatör Alıyor</div>':''}
@@ -8732,14 +8802,17 @@ function ucakOpen(pkgId,kalkis){
   _resPkgId=pkgId; _resKalkis=kalkis;
   try{localStorage.setItem('dmc_lastUcak',pkgId+'|'+kalkis);}catch(e){}
   _resHighlight=(typeof _ucakFilter!=='undefined' && _ucakFilter && _ucakFilter.voucher)?_ucakFilter.voucher:'';
-  const ps=document.getElementById('resPkgSel'); if(ps) ps.value=pkgId;
+  const ps=document.getElementById('resPkgSel');
+  if(ps){ // G-023: arşivli ürün seçim listesinde yoktur; kayıtlı listesi açılınca kutuda görünsün diye o an eklenir
+    if(pkgId&&![...ps.options].some(o=>o.value===pkgId)){ const pk0=getPackages().find(p=>p.id===pkgId); if(pkgArsivli(pk0)){ const o=document.createElement('option'); o.value=pkgId; o.textContent=(pk0.paketKodu?pk0.paketKodu+' · ':'')+(pk0.paketAdi||'Adsız')+' (arşiv)'; ps.appendChild(o); } }
+    ps.value=pkgId; }
   onResPkgChange(true);
   const g=_resGrid(true); if(g && g.rows.length===0){ for(let i=0;i<4;i++) g.rows.push(_newResRow()); setReservations(getReservations()); renderRezervasyon(); }
   { const _pk=getPackages().find(p=>p.id===_resPkgId)||{}; if(_pk.ucakOperatorde && g){ let _ch=false; (g.rows||[]).forEach(y=>{ if(!(y.g_u1||'').trim()){ y.g_u1='Opr. Bilgi'; _ch=true; } if(!(y.d_u1||'').trim()){ y.d_u1='Opr. Bilgi'; _ch=true; } }); if(_ch){ setReservations(getReservations()); renderRezervasyon(); } } }
   const pkg=getPackages().find(p=>p.id===pkgId)||{};
   const fmt=(typeof _fmtDateTR==='function')?_fmtDateTR:(x=>x);
   const t=document.getElementById('ucakDetayBaslik');
-  if(t) t.innerHTML='<svg class="ic"><use href="#i-plane"/></svg> '+esc((pkg.paketKodu?pkg.paketKodu+' · ':'')+(pkg.paketAdi||'Adsız'))+' · '+fmt(kalkis)+(_resOpAd(pkg)?' · '+esc(_resOpAd(pkg)):'');
+  if(t) t.innerHTML='<svg class="ic"><use href="#i-plane"/></svg> '+esc((pkg.paketKodu?pkg.paketKodu+' · ':'')+(pkg.paketAdi||'Adsız'))+arsivRozet(pkg)+' · '+fmt(kalkis)+(_resOpAd(pkg)?' · '+esc(_resOpAd(pkg)):'');
   _ucakView(true);
   window.scrollTo(0,0);
 }
@@ -8773,7 +8846,7 @@ function renderRezervasyonPage(){
   const uygun=p=>p.id===_resPkgId||((!window._resFOp||_resOpAd(p)===window._resFOp)&&(!window._resFYil||pYil(p).includes(window._resFYil)));
   const _opt=p=>`<option value="${p.id}" ${p.id===_resPkgId?'selected':''}>${esc((p.paketKodu?p.paketKodu+' · ':'')+(p.paketAdi||'Adsız'))}</option>`;
   const aktifler=pkgs.filter(p=>pkgDurum(p)==='aktif'&&uygun(p));
-  const digerler=pkgs.filter(p=>pkgDurum(p)!=='aktif'&&pkgDurum(p)!=='arsiv'&&uygun(p));
+  const digerler=pkgs.filter(p=>pkgDurum(p)!=='aktif'&&(pkgSecilebilir(p)||p.id===_resPkgId)&&uygun(p)); // G-023: açık olan arşivli ürün listede kalır
   sel.innerHTML='<option value="">— Paket seçin —</option>'
     +(aktifler.length?'<optgroup label="Aktif — Satışta">'+aktifler.map(_opt).join('')+'</optgroup>':'')
     +(digerler.length?'<optgroup label="Henüz aktif değil">'+digerler.map(_opt).join('')+'</optgroup>':'');
@@ -8787,7 +8860,7 @@ function onResPkgChange(keep){
   const pkg=getPackages().find(p=>p.id===_resPkgId);
   const ksel=document.getElementById('resKalkisSel');
   if(!pkg){ ksel.innerHTML=''; _resKalkis=''; renderRezervasyon(); return; }
-  const dates=_resDepartureDates(pkg);
+  const dates=_arsivSeferSuz(pkg,_resDepartureDates(pkg)); // G-023: arşivli üründe yalnız kaydı olan kalkışlar
   if(!keep) _resKalkis = dates.includes(_resKalkis)?_resKalkis:(dates[0]||'');
   ksel.innerHTML='<option value="">— Kalkış seçin —</option>'+dates.map(d=>`<option value="${d}" ${d===_resKalkis?'selected':''}>${_fmtDateTR(d)}</option>`).join('');
   renderRezervasyon();
@@ -8852,12 +8925,16 @@ function _ucakDosyaMeta(rows){
 function _ucakUrunAday(prod){
   const duz=t=>_norm(String(t||'')).replace(/ /g,'');
   const d=duz(prod); if(!d||d.length<3) return [];
-  return getPackages().filter(p=>{
-    if(pkgDurum(p)==='arsiv') return false;
+  const L=getPackages().filter(p=>{
     const k=duz(p.paketKodu), a=duz(p.paketAdi);
     return (k&&k===d)||(a&&(a===d||a.includes(d)||d.includes(a)));
   });
+  const acik=L.filter(pkgSecilebilir); return acik.length?acik:L; // G-023: önce arşivsiz ürünler; yalnız arşivli sürüm eşleşiyorsa o (aktarım raporu uyarır)
 }
+// G-023: arşivli ürünün listesine düşen YENİ voucher sayısı — aktarımdan önceki / sonraki voucher kümesinin farkı (voucher boşsa kişi)
+function _ucakVoucherSet(pkgId,kalkis){ const g=getReservations().find(x=>x.pkgId===pkgId&&x.kalkis===kalkis);
+  return new Set(g?(g.rows||[]).filter(_isim).map(r=>String(r.resno||'').trim()||('#'+_norm((r.soyad||'')+'|'+(r.ad||'')))):[]); }
+function _ucakArsivYeniSay(pkgId,kalkis,once){ if(!pkgArsivli(getPackages().find(p=>p.id===pkgId))) return 0; let n=0; _ucakVoucherSet(pkgId,kalkis).forEach(v=>{ if(!once.has(v)) n++; }); return n; }
 function _ucakSablonDetect(rows){
   return rows.findIndex((r,i)=>i<10&&Array.isArray(r)
     &&r.some(c=>/reservation\s*no/i.test(String(c||'')))
@@ -9254,7 +9331,7 @@ function ucakExcelImport(evt){
           if(!(opA&&opUyum(opA.ad,meta.op))){
             // operatör uyuşmuyor → hedef ara: (a) Product kod/ad eşleşmesi (b) aynı kodlu kardeş ürünler
             let adaylar=_ucakUrunAday(meta.prod);
-            const kardes=getPackages().filter(p=>p.id!==acik.id&&pkgDurum(p)!=='arsiv'&&_norm(p.paketKodu||'')===_norm(acik.paketKodu||''));
+            const kardes=getPackages().filter(p=>p.id!==acik.id&&pkgSecilebilir(p)&&_norm(p.paketKodu||'')===_norm(acik.paketKodu||''));
             kardes.forEach(k=>{ if(!adaylar.some(a=>a.id===k.id)) adaylar.push(k); });
             const hedef=_ucakOpSecim(adaylar,[meta.op]);
             if(hedef&&hedef.id!==acik.id){
@@ -9268,7 +9345,8 @@ function ucakExcelImport(evt){
           }
         }
       }catch(_e){}
-      _ucakSablonAktar(rows,wb);
+      { const _oV=_ucakVoucherSet(_resPkgId,_resKalkis); _ucakSablonAktar(rows,wb);
+        const _an=_ucakArsivYeniSay(_resPkgId,_resKalkis,_oV); if(_an) setTimeout(()=>showToast('⚠ Arşivli ürüne '+_an+' yeni kayıt (voucher) eklendi — ürün arşivde: yeni rezervasyona kapalı','warning',9000),700); } // G-023
       return;
     }
     // ── YAPAY ZEKA EŞLEMESİ: anahtar varsa dosyanın örnek satırlarını Claude okur, kolonları tanımlar
@@ -9373,7 +9451,19 @@ function _ucakDosyaCoz(yol){
   }
   return null;
 }
+// G-023: önce ARŞİVSİZ adaylar denenir (bugünkü kural: operatör ipucu + kalkış yılı / tam tarih); arşivli sürüm yalnız
+// (a) o kalkışın dolu uçak listesi zaten ondaysa (mevcut kaydın güncellemesi) ya da (b) kalkış yalnız onun takvimine uyuyorsa seçilir.
 function _ucakOpSecim(adaylar,ipuclari,kalkis){
+  const ars=(adaylar||[]).filter(pkgArsivli);
+  if(!ars.length||ars.length===adaylar.length) return _ucakOpSecimHam(adaylar,ipuclari,kalkis);
+  const s=_ucakOpSecimHam(adaylar.filter(pkgSecilebilir),ipuclari,kalkis), a=_ucakOpSecimHam(ars,ipuclari,kalkis);
+  const dolu=p=>!!(p&&kalkis&&_ucakVoucherSet(p.id,kalkis).size);
+  if(a&&dolu(a)&&!dolu(s)) return a;
+  if(s&&(!kalkis||_pkgTarihUyar(s,kalkis))) return s;
+  if(a&&kalkis&&_pkgTarihUyar(a,kalkis)) return a;
+  return s||a||_ucakOpSecimHam(adaylar,ipuclari,kalkis);
+}
+function _ucakOpSecimHam(adaylar,ipuclari,kalkis){
   const ops=getOperators();
   const duz=t=>_norm(String(t||'')).replace(/ /g,'');
   const uyum=(op,h)=>{ const on=duz(op&&op.ad), hn=duz(h); return !!(on&&hn&&hn.length>=3&&(on===hn||on.includes(hn)||hn.includes(on))); };
@@ -9417,7 +9507,7 @@ async function ucakTopluImport(evt){
     }
     throw new Error('OneDrive dosyası okunamadı — dosya buluttan inmemiş olabilir. Klasöre sağ tık › "Her zaman bu cihazda tut" deyip yeniden aktar. ('+((sonErr&&sonErr.message)||'')+')');
   };
-  let ok=0, iptalAtla=0, cozulemedi=[], kodYok=[], sablonDegil=[], toplamYolcu=0, toplamDegisim=0;
+  let ok=0, iptalAtla=0, cozulemedi=[], kodYok=[], sablonDegil=[], toplamYolcu=0, toplamDegisim=0; const arsivYeni=[];
   showToast(files.length+' dosya işleniyor…','success',3000);
   _ilerleme.ac('✈️ Toplu uçak listesi aktarımı'); let _fi=0;
   try{
@@ -9481,7 +9571,9 @@ async function ucakTopluImport(evt){
         continue;
       }
       _resPkgId=pkg.id; _resKalkis=kalkis;
+      const _oV=_ucakVoucherSet(pkg.id,kalkis);
       const oz=_ucakSablonAktar(rows,wb,true);
+      { const _an=_ucakArsivYeniSay(pkg.id,kalkis,_oV); if(_an) arsivYeni.push({kod:pkg.paketKodu||coz.kod,kalkis,n:_an}); } // G-023
       if(_cxxMi) _resCxxIsaretle(pkg.id,kalkis,true,true);
       else { try{ const gg=getReservations().find(x=>x.pkgId===pkg.id&&x.kalkis===kalkis); if(gg&&gg.iptal&&(oz.n+oz.atla)>0){ _resCxxIsaretle(pkg.id,kalkis,false,true); (window._ucakCxxKalkan=window._ucakCxxKalkan||[]).push(coz.kod+' '+_fmtDateTR(kalkis)); } }catch(e){} } // v823: CXX'siz dosya yeniden yüklendi → CXX kalkar
       ok++; toplamYolcu+=(oz.n+oz.atla); toplamDegisim+=oz.degisim;
@@ -9499,6 +9591,8 @@ async function ucakTopluImport(evt){
   const sorun=[];
   if(cozulemedi.length) sorun.push('Ad çözülemedi/okunamadı: '+cozulemedi.slice(0,6).join(', ')+(cozulemedi.length>6?' +'+(cozulemedi.length-6):''));
   if(sablonDegil.length) sorun.push('Şirket şablonu değil: '+sablonDegil.slice(0,5).join(', '));
+  if(arsivYeni.length) sorun.push('Arşivli ürüne '+arsivYeni.reduce((t,x)=>t+x.n,0)+' yeni kayıt (voucher) eklendi — ürün arşivde, kodun arşivsiz sürümü bu kalkışa uymuyor (ürünü arşivden çıkarın ya da listeyi doğru ürüne taşıyın): '+arsivYeni.map(x=>x.kod+' '+_fmtDateTR(x.kalkis)+' ('+x.n+')').join(', ')); // G-023
+  window._ucakArsivYeni=arsivYeni;
   if(sorun.length) showConfirm('⚠️','Toplu Aktarım Raporu',sorun.join('\n\n'),'Tamam',()=>{});
   if((window._ucakBekleyen||[]).length) ucakKodEsleAc();
 }
@@ -9507,7 +9601,7 @@ function _ukeUrunDoldur(opSel){
   const urunSel=opSel.parentElement.querySelector('select[data-kod]'); if(!urunSel) return;
   const opId=opSel.value;
   const kod=urunSel.getAttribute('data-kod');
-  const pkgs=getPackages().filter(p=>pkgDurum(p)!=='arsiv'&&(!opId||p.operatorId===opId));
+  const pkgs=getPackages().filter(p=>pkgSecilebilir(p)&&(!opId||p.operatorId===opId));
   // aynı kodlu ürünler öne
   pkgs.sort((a,b)=>{
     const ak=_norm(a.paketKodu||'')===_norm(kod)?0:1, bk=_norm(b.paketKodu||'')===_norm(kod)?0:1;
@@ -9561,7 +9655,7 @@ function ucakKodEsleAc(){
       const ogr=esl[k]?getPackages().find(p=>p.id===esl[k]):null;
       const ipuc=[...new Set(bek.filter(b=>b.kod===k).flatMap(b=>String(b.ad||'').split(/[\/\s._-]+/)).filter(Boolean))];
       const ipOps=ops.filter(o=>ipuc.some(h=>uyum(o,h)));
-      const kodlu=getPackages().filter(p=>pkgDurum(p)!=='arsiv'&&_norm(p.paketKodu||'')===_norm(k));
+      const kodlu=getPackages().filter(p=>pkgSecilebilir(p)&&_norm(p.paketKodu||'')===_norm(k));
       if(ipOps.length===1){ opId=ipOps[0].id; const ay=kodlu.filter(p=>p.operatorId===opId); if(ay.length===1) pkg=ay[0]; else if(ogr&&ogr.operatorId===opId) pkg=ogr; }
       else if(ogr){ pkg=ogr; opId=ogr.operatorId||''; }
       else if(kodlu.length===1){ pkg=kodlu[0]; opId=pkg.operatorId||''; }
@@ -9586,12 +9680,14 @@ function ucakKodEsleKaydet(){
   const ogren={}; Object.keys(secim).forEach(k=>{ if(!cokOpKod.has(k)) ogren[k]=secim[k]; });
   if(Object.keys(ogren).length){ const t=getTanimlar(); t.ucakKodEsleme=Object.assign({},t.ucakKodEsleme||{},ogren); setTanimlar(t); }
   const eskiP=_resPkgId, eskiK=_resKalkis;
-  let ok=0, yolcu=0, degisim=0, atla=0;
+  let ok=0, yolcu=0, degisim=0, atla=0, arsivN=0;
   bek.forEach(b=>{
     const pid=secim[b.kod]; if(!pid){ atla++; return; }
     try{
       _resPkgId=pid; _resKalkis=b.kalkis;
+      const _oV=_ucakVoucherSet(pid,b.kalkis);
       const oz=_ucakSablonAktar(b.rows,b.wb,true);
+      arsivN+=_ucakArsivYeniSay(pid,b.kalkis,_oV); // G-023
       if(b.cxx) _resCxxIsaretle(pid,b.kalkis,true,true);
       else { try{ const gg=getReservations().find(x=>x.pkgId===pid&&x.kalkis===b.kalkis); if(gg&&gg.iptal&&(oz.n+oz.atla)>0){ _resCxxIsaretle(pid,b.kalkis,false,true); (window._ucakCxxKalkan=window._ucakCxxKalkan||[]).push(b.kod+' '+_fmtDateTR(b.kalkis)); } }catch(e){} }
       ok++; yolcu+=(oz.n+oz.atla); degisim+=oz.degisim;
@@ -9599,7 +9695,7 @@ function ucakKodEsleKaydet(){
   });
   _resPkgId=eskiP; _resKalkis=eskiK; _resTglKey='';
   try{ renderUcakGenel(); }catch(_e){}
-  showToast(ok+' bekleyen dosya aktarıldı · '+yolcu+' yolcu'+(degisim?' · ⚠ '+degisim+' uçuş değişikliği':'')+(atla?' · '+atla+' atlandı':''),'success',7000);
+  showToast(ok+' bekleyen dosya aktarıldı · '+yolcu+' yolcu'+(degisim?' · ⚠ '+degisim+' uçuş değişikliği':'')+(arsivN?' · ⚠ arşivli ürüne '+arsivN+' yeni kayıt':'')+(atla?' · '+atla+' atlandı':''),'success',7000);
 }
 function _resGrid(create){ const all=getReservations(); let g=all.find(x=>x.pkgId===_resPkgId && x.kalkis===_resKalkis); if(!g && create){ g={pkgId:_resPkgId,kalkis:_resKalkis,rows:[]}; all.push(g); setReservations(all); } return g; }
 function _pnrGrid(create){ const all=getPnrLedger(); let g=all.find(x=>x.pkgId===_resPkgId && x.kalkis===_resKalkis); if(!g && create){ g={pkgId:_resPkgId,kalkis:_resKalkis,rows:[]}; all.push(g); setPnrLedger(all); } return g; }
@@ -10200,7 +10296,7 @@ function _ynSeferKardes(pk,kalkis){
   const kendi=_resDepartureDates(pk)||[];
   if(!kendi.length) return null; // tarihsiz ürün — yargı yok
   const kod=_norm(pk.paketKodu||''); if(!kod) return null;
-  const aday=getPackages().filter(p=>p.id!==pk.id&&_norm(p.paketKodu||'')===kod&&(p.operatorId||'')===(pk.operatorId||''));
+  const aday=getPackages().filter(p=>p.id!==pk.id&&pkgSecilebilir(p)&&_norm(p.paketKodu||'')===kod&&(p.operatorId||'')===(pk.operatorId||'')); // G-023: taşıma hedefi arşivli olamaz
   // v847: ürünün kendi tarihlerinde bu kalkış YOK ama aynı kodlu kardeş üründe TAM olarak var → yıl aynı olsa da öner (ör. IST4N4 Herbst → IST4N4 Silvester 29.12)
   const kendiTam=kendi.some(t=>_pdate(t)===kalkis);
   const tam=aday.filter(p=>(_resDepartureDates(p)||[]).some(t=>_pdate(t)===kalkis));
@@ -10544,7 +10640,7 @@ function _mutIssues(){
   // v870 (OPS-1): resno/voucher BOŞ isimli satır → rezervasyonla eşleşemez, Info PDF/transfer sayımında uyuşmazlık
   grids.forEach(g=>{
     if(!g||!g.pkgId||!g.kalkis||g.iptal) return;
-    const pk=pkgs.find(p=>p.id===g.pkgId); if(!pk||pk.ozelGrup||pkgDurum(pk)==='arsiv') return;
+    const pk=pkgs.find(p=>p.id===g.pkgId); if(!pk||pk.ozelGrup) return; // G-023: arşivli ürünün listesi de denetlenir
     const boslar=(g.rows||[]).filter(x=>_isim(x)&&_durumEff(x)!=='iptal'&&!String(x.resno||'').trim());
     if(!boslar.length) return;
     const ad=boslar.map(x=>((x.soyad||'')+' '+(x.ad||'')).trim());
@@ -10557,7 +10653,6 @@ function _mutIssues(){
     if(g.iptal) return; // v714: iptal (CXX) liste uyarı üretmez
     if(!(g.rows||[]).some(r=>_isim(r)&&_durumEff(r)!=='iptal')) return; // tüm yolcular iptal → uyarı yok
     const pk=pkgs.find(p=>p.id===g.pkgId); if(!pk||pk.ozelGrup) return;
-    if(pkgDurum(pk)==='arsiv') return;
     // tarih karşılaştırması FORMAT-BAĞIMSIZ (ürüne 10.09.2026 yazılmış olsa da eşleşir)
     const hedef=_pdate(g.kalkis);
     const tarihVar=_resDepartureDates(pk).some(t=>_pdate(t)===hedef);
@@ -10835,6 +10930,7 @@ function _sjmKonfTxt(k){ return k.konfirme==='Evet'?('Evet'+(k.konfirmeNo?' #'+k
 function _sjmOtelAdi(r){ // Sejour: ürün görünümünde ürün adı, normalde oteller
   if(r.tip==='urun'){ const p=_sjmPkg(r); return p?(p.paketAdi||p.paketKodu||''):(r.urunKod||'?'); }
   return (r.kartlar||[]).filter(k=>k&&k.tip!=='ulasim').map(k=>k.otel||('['+(k.sehir||'bölge')+']')).join(' → ')||'—'; }
+function _sjmArsRozet(r){ return (r&&r.tip==='urun'&&r.pkgId)?arsivRozet(r.pkgId):''; } // G-023: arşivli ürünün rezervasyonu gri rozetle
 function _sjmListe(){
   const F=window._sjmF; const bugun=_opsToday(); const fold=t=>String(t||'').toLocaleLowerCase('tr').replace(/ı/g,'i');
   let L=(getRezv()||[]).filter(r=>r&&r.tip!=='transfer');
@@ -10926,7 +11022,7 @@ function renderRzDemo(){
       const mi=hk.map(k=>k.maxIptal).filter(Boolean).sort()[0]||''; const g=_sjmGiris(r);
       h+=`<tr class="${F.sec===r.id?'sec ':''}${r.durum==='iptal'?'ipt ':''}${_rzRezvAlarm(r)?'alarm':''}" onclick="_sjmSec('${r.id}')" ondblclick="rzDemoKartAc('${r.id}')">
         <td><b>${esc(r.voucher||'')}</b></td><td>${_rzRezTipChip(r)}</td><td>${esc(r.operator||(_rzKaynak(r)!=='operator'?'DIOGENES':''))}</td><td>${esc(r.tip==='urun'?(r.urunKod||''):(hk[0]&&hk[0].otel?hk[0].otel.slice(0,12):'OTEL'))}</td><td>${esc(r.tip==='urun'?(r.urunKod||''):(_rzKaynak(r)==='operasyon'?'⇢ '+(_rzOpsBag(r)||''):''))}</td><td>${g?g.slice(8,10)+g.slice(5,7):''}${_sjmGateway(r)?' '+esc(_sjmGateway(r)):''}</td>
-        <td>${esc(_sjmOtelAdi(r))}</td><td>${_rzTrT(g)}</td><td>${_rzTrT(_sjmCikis(r))}</td><td>${esc(od.oda)}</td><td style="text-align:right">${od.adet}</td><td style="text-align:right">${px.top}</td>
+        <td>${esc(_sjmOtelAdi(r))}${_sjmArsRozet(r)}</td><td>${_rzTrT(g)}</td><td>${_rzTrT(_sjmCikis(r))}</td><td>${esc(od.oda)}</td><td style="text-align:right">${od.adet}</td><td style="text-align:right">${px.top}</td>
         <td>${hk.length?(kn===hk.length?'<span class="rzdch rzd-konf">Evet'+(hk.length>1?' '+kn+'/'+hk.length:'')+'</span>':kn?'<span class="rzdch rzd-ilet">'+kn+'/'+hk.length+'</span>':'<span class="rzdch rzd-yeni">'+(hk.some(k=>k.konfirme==='Gönderildi')?'Gönderildi':'Gönderilmedi')+'</span>'):'—'}</td>
         <td>${_rzOprKonfGerekli(r)?(r.oprKonf?'<span class="rzdch rzd-konf">✓ '+_rzTrT(r.oprKonfTarih)+'</span>':'<span class="rzdch rzd-yeni">—</span>'):''}</td><td>${mi?_rzTrT(mi):''}</td><td>${_rzTrT(r.satisTarihi)}</td>${fy?`<td style="text-align:right">${_rzRezvAlis(r)?_rzPara(_rzRezvAlis(r),'EUR'):''}</td>`:''}</tr>`; });
   } else if(F.sekil==='detay'){
@@ -10934,7 +11030,7 @@ function renderRzDemo(){
     let son=null;
     L.forEach(r=>{ const gk=grupKey(r); if(F.grup&&gk!==son){ son=gk; h+=`<tr><td colspan="${fy?19:18}" style="background:#eef2f7;font-weight:800">${esc(gk)}</td></tr>`; }
       const hk=(r.kartlar||[]).filter(k=>k&&k.tip!=='ulasim');
-      if(!hk.length){ h+=`<tr class="${F.sec===r.id?'sec':''}" onclick="_sjmSec('${r.id}')" ondblclick="rzDemoKartAc('${r.id}')"><td><b>${esc(r.voucher||'')}</b></td><td>${_rzRezTipChip(r)}</td><td>${esc(r.operator||'')}</td><td colspan="${fy?16:15}" style="color:var(--muted)">açılım yapılmadı — ${esc(_sjmOtelAdi(r))}</td></tr>`; return; }
+      if(!hk.length){ h+=`<tr class="${F.sec===r.id?'sec':''}" onclick="_sjmSec('${r.id}')" ondblclick="rzDemoKartAc('${r.id}')"><td><b>${esc(r.voucher||'')}</b></td><td>${_rzRezTipChip(r)}</td><td>${esc(r.operator||'')}</td><td colspan="${fy?16:15}" style="color:var(--muted)">açılım yapılmadı — ${esc(_sjmOtelAdi(r))}${_sjmArsRozet(r)}</td></tr>`; return; }
       hk.forEach((k,i)=>{ const a=fy?_rzKartAlis(k):null; const ms=_sjkMasrafK(r,k); h+=`<tr class="${F.sec===r.id?'sec ':''}${r.durum==='iptal'?'ipt':''}" onclick="_sjmSec('${r.id}')" ondblclick="rzDemoKartAc('${r.id}',${i})">
         <td>${i===0?'<b>'+esc(r.voucher||'')+'</b>':''}</td><td>${i===0?_rzRezTipChip(r):''}</td><td>${i===0?esc(r.operator||''):''}</td><td>${i+1}</td><td>${esc(k.otel||('['+(k.sehir||'bölge')+']'))}</td><td>${_rzTrT(k.baslangic)}</td><td>${k.baslangic?_rzTrT(_rzGun(k.baslangic,parseInt(k.gece)||0)):''}</td><td style="text-align:right">${k.gece||''}</td><td>${esc(k.oda||'')}</td><td>${esc(k.otip||'')}</td><td>${esc(k.pansiyon||'')}</td>
         <td>${_rzKonfChip(k)}</td><td>${esc(k.konfirmeNo||'')}</td><td>${_rzTrT(k.konfirmeTarih)}</td><td>${_rzKartOpsiyon(k)?_rzTrT(_rzKartOpsiyon(k)):''}</td><td>${_rzTrT(k.maxIptal)}</td><td>${_rzTrT(k.odeme)}${k.odendi?' ✓':''}</td>
@@ -10943,7 +11039,7 @@ function renderRzDemo(){
     h+=`<table><thead><tr><th>Rez. Tipi</th><th>Operatör</th><th>Voucher</th><th>Otel Adı</th><th>Misafir Adı</th><th>Mr/s</th><th>Doğ. Tarihi</th><th>Yaş</th><th>Milliyet</th><th>Geliş</th><th>Dönüş</th><th>Giriş Tarihi</th><th>Çıkış Tarihi</th><th>Grup1</th><th>Rez. Sıra</th></tr></thead><tbody>`;
     L.forEach(r=>{ const g=_sjmGiris(r), c=_sjmCikis(r); const hk=(r.kartlar||[]).filter(k=>k&&k.tip!=='ulasim');
       (r.musteriler||[]).forEach(m=>{ const sira=hk.map((k,i)=>(k.uyeler||[]).includes(m.id)?i+1:null).filter(x=>x).join('-');
-        h+=`<tr class="${F.sec===r.id?'sec ':''}${(r.durum==='iptal'||m.iptal)?'ipt':''}" onclick="_sjmSec('${r.id}')" ondblclick="rzDemoKartAc('${r.id}')"><td>${_rzRezTipChip(r)}</td><td>${esc(r.operator||'')}</td><td>${esc(r.voucher||'')}</td><td>${esc(_sjmOtelAdi(r))}</td><td><b>${esc((m.soyad||'')+' '+(m.ad||''))}</b></td><td>${esc(m.unvan||'')}</td><td>${_rzTrT(m.dogum)}</td><td>${_rzYas(m.dogum,g)||''}</td><td>${esc(m.milliyet||'')}</td><td>${esc(m.gelis||'')}</td><td>${esc(m.donus||'')}</td><td>${_rzTrT(g)}</td><td>${_rzTrT(c)}</td><td>${esc(r.urunKod||'')}</td><td>${sira}</td></tr>`; }); });
+        h+=`<tr class="${F.sec===r.id?'sec ':''}${(r.durum==='iptal'||m.iptal)?'ipt':''}" onclick="_sjmSec('${r.id}')" ondblclick="rzDemoKartAc('${r.id}')"><td>${_rzRezTipChip(r)}</td><td>${esc(r.operator||'')}</td><td>${esc(r.voucher||'')}</td><td>${esc(_sjmOtelAdi(r))}${_sjmArsRozet(r)}</td><td><b>${esc((m.soyad||'')+' '+(m.ad||''))}</b></td><td>${esc(m.unvan||'')}</td><td>${_rzTrT(m.dogum)}</td><td>${_rzYas(m.dogum,g)||''}</td><td>${esc(m.milliyet||'')}</td><td>${esc(m.gelis||'')}</td><td>${esc(m.donus||'')}</td><td>${_rzTrT(g)}</td><td>${_rzTrT(c)}</td><td>${esc(r.urunKod||'')}</td><td>${sira}</td></tr>`; }); });
   }
   h+=`</tbody></table>${!L.length?'<div style="padding:22px;text-align:center;color:var(--muted)">Kriterlere uyan kayıt yok</div>':''}</div></div>`;
   const tum=L.reduce((t,r)=>{ const p=_sjmPax(r.musteriler||[]); t.y+=p.yet; t.c+=p.coc; t.b+=p.beb; return t; },{y:0,c:0,b:0});
@@ -10975,10 +11071,11 @@ function sjkIptal(v){ window._rzCur=null; const r=_sjkR(); if(!r) return; const 
 function sjkRezTip(t){ const r=_sjkR(); if(!r) return; if(t==='iptal'){ sjkIptal(true); return; } if(r.durum==='iptal'){ sjkIptal(false); return; } r.rezTip=(t==='degisiklik'?'degisiklik':''); if(t==='degisiklik'&&!r.degisiklikTarihi) r.degisiklikTarihi=new Date().toISOString().slice(0,10); rzSave(); _sjkRefresh(); }
 function sjkOprKonf(v){ const r=_sjkR(); if(!r) return; r.oprKonf=!!v; if(v&&!r.oprKonfTarih) r.oprKonfTarih=new Date().toISOString().slice(0,10); if(!v) r.oprKonfTarih=''; rzSave(); _sjkRefresh(); }
 function sjkUrun(v){ const r=_sjkR(); if(!r) return; v=String(v||'').trim(); if(!v){ r.pkgId=''; r.urunKod=''; rzSave(); _sjkRefresh(); return; }
-  const norm=t=>String(t||'').toLocaleLowerCase('tr').replace(/ı/g,'i'); let pkgs=getPackages().filter(p=>pkgDurum(p)!=='arsiv');
+  const norm=t=>String(t||'').toLocaleLowerCase('tr').replace(/ı/g,'i'); let pkgs=getPackages().filter(p=>pkgSecilebilir(p)||p.id===r.pkgId);
   if(r.operator){ const op=getOperators().find(o=>(o.ad||'').toLocaleLowerCase('tr')===r.operator.toLocaleLowerCase('tr')); if(op){ const l=pkgs.filter(p=>p.operatorId===op.id); if(l.length) pkgs=l; } }
   let pkg=pkgs.find(p=>norm(p.paketKodu)===norm(v)); if(!pkg){ const l=pkgs.filter(p=>norm(p.paketKodu||'').startsWith(norm(v))||norm(p.paketAdi||'').includes(norm(v))); if(l.length===1) pkg=l[0]; }
-  if(!pkg){ showToast('"'+v+'" ürünlerde bulunamadı (operatörün ürünleri içinde)','error',4000); _sjkRefresh(false); return; }
+  if(!pkg){ const ars=getPackages().find(p=>pkgArsivli(p)&&norm(p.paketKodu)===norm(v)); // G-023: yalnız arşivli sürüm eşleşiyor → açık hata
+    if(ars) _arsivYeniEngel(ars,r.pkgId); else showToast('"'+v+'" ürünlerde bulunamadı (operatörün ürünleri içinde)','error',4000); _sjkRefresh(false); return; }
   r.pkgId=pkg.id; r.urunKod=pkg.paketKodu||pkg.paketAdi||''; r.tip='urun'; rzSave(); _sjkRefresh(); }
 function sjkAcilim(){ const r=_sjkR(); if(!r) return; const eski=_rzCur; _rzCur=r.id; try{ rzAcilim(); }catch(e){ showToast('Açılım hatası: '+e.message,'error'); } _rzCur=eski; _sjkRefresh(); }
 function sjkMEkle(){ const r=_sjkR(); if(!r) return; const m={id:genId(),unvan:'',ad:'',soyad:'',dogum:'',milliyet:'',gelis:'',donus:'',paket:''}; (r.musteriler=r.musteriler||[]).push(m); (r.kartlar||[]).forEach(k=>(k.uyeler=k.uyeler||[]).push(m.id)); rzSave(); _sjkRefresh(); setTimeout(()=>{ const el=document.querySelector('#sjkPanel .mus tbody tr:last-child input'); if(el) el.focus(); },30); }
@@ -11135,7 +11232,7 @@ function _rzYanlisUrunList(){
       const pkg=pkgs.find(p=>p.id===r.pkgId); if(!pkg) return;
       const pkgOpAd=_resOpAd(pkg); if(!pkgOpAd) return;
       if(uyum(pkgOpAd,r.operator)) return; // operatör uyumlu — sorun yok
-      const dogru=pkgs.find(p2=>p2.id!==pkg.id&&_norm(p2.paketKodu||'')===_norm(pkg.paketKodu||'')&&uyum(_resOpAd(p2),r.operator));
+      const dogru=pkgs.find(p2=>p2.id!==pkg.id&&pkgSecilebilir(p2)&&_norm(p2.paketKodu||'')===_norm(pkg.paketKodu||'')&&uyum(_resOpAd(p2),r.operator)); // G-023: taşıma hedefi arşivli olamaz
       if(dogru) out.push({r,pkg,dogru});
     });
   }catch(e){}
@@ -14048,6 +14145,7 @@ function _rzSejourOku(f){
       });
     } }catch(e){ console.warn('açılım böl',e); }
     let yeni=0, atla=0, kartN=0, kartVoucher=0, uyeYok=0, iptalRez=0; const kodYok=new Set(), opYok=new Set();
+    const arsivYeniL=[]; const arsivYeniEkle=(pk,voucher,operator,kalkis)=>{ if(pkgArsivli(pk)) arsivYeniL.push({voucher:voucher||'',operator:operator||'',urun:(pk.paketKodu||'')+(pk.paketAdi?' · '+pk.paketAdi:''),giris:kalkis||''}); }; // G-023: arşivli ürüne düşen YENİ kayıtlar
     const otelAdCoz=ad=>{ const t=getTanimlar()||{}; const o=(t.oteller||[]).find(x=>_norm(x.ad||'')===_norm(ad)); return o?o.ad:ad; };
     // G-017: Sejour'dan gelen pansiyon kodu otelin pansiyon listesinde yoksa kart yine o kodu taşır (otel tanımına EKLENMEZ); özet için sayılır
     const pansAday=[]; // G-017 Bölüm 2: mevcut kart ↔ listedeki pansiyon (yalnız bilgi — karta YAZILMAZ; _sjPansFark önizlemesi bunu kullanır)
@@ -14136,7 +14234,7 @@ function _rzSejourOku(f){
               const adaylar2=getPackages().filter(p=>_norm(p.paketKodu||'')===_norm(kod2));
               let pkg2=_pkgSecKodTarih(adaylar2,opM,mevcut.kalkis)||null; let uz2=null;
               if(!pkg2){ uz2=_uzKodBul(kod2); if(uz2) pkg2=uz2.pkg; }
-              if(pkg2){ mevcut.pkgId=pkg2.id; mevcut.urunKod=kod2; mevcut.tip='urun'; if(uz2) mevcut.uzatmaHafta=uz2.hafta; } } }
+              if(pkg2){ mevcut.pkgId=pkg2.id; mevcut.urunKod=kod2; mevcut.tip='urun'; if(uz2) mevcut.uzatmaHafta=uz2.hafta; arsivYeniEkle(pkg2,mevcut.voucher||g.voucher,mevcut.operator,mevcut.kalkis); } } }
           if(iOda>=0){ const yeniUk=_sjUkartlar(g.satirlar.length?g.satirlar:g.iptaller,iOda,iAd,iGir,iCik,mevcut.musteriler,iSira,iDogum,iKartNo); if(yeniUk.length) mevcut.ukartlar=yeniUk; }
           window._sjSenkron=(window._sjSenkron||0)+1; window._sjIsimlendi=(window._sjIsimlendi||0)+isimlendi;
           return;
@@ -14216,10 +14314,10 @@ function _rzSejourOku(f){
       if(kod){
         // aynı kod birden çok operatörde olabilir — önce REZERVASYONUN OPERATÖRÜNE ait ürün tercih edilir
         const adaylar=getPackages().filter(p=>_norm(p.paketKodu||'')===_norm(kod));
-        pkg=(op&&adaylar.find(p=>p.operatorId===op.id))||null;
+        pkg=(op&&_arsivsizOnce(adaylar.filter(p=>p.operatorId===op.id)))||null; // G-023: arşivsiz sürüm önce
         // v819: operatör biliniyor ama kendi ürünü yoksa BAŞKA operatörün ürününe BAĞLANMAZ — o operatör için kopya ürün açılır (gruplar operatör bazında ayrı kalır)
-        if(!pkg&&op&&adaylar.length){ pkg=_pkgOpKopyaAc(adaylar[0],op); if(pkg) (window._sjKopyaUrun=window._sjKopyaUrun||new Set()).add(op.ad+' › '+kod); }
-        if(!pkg&&!op) pkg=adaylar[0]||null;
+        if(!pkg&&op&&adaylar.length){ pkg=_pkgOpKopyaAc(_arsivsizOnce(adaylar),op); if(pkg) (window._sjKopyaUrun=window._sjKopyaUrun||new Set()).add(op.ad+' › '+kod); }
+        if(!pkg&&!op) pkg=_arsivsizOnce(adaylar);
         if(!pkg){ const uzm=_uzKodBul(kod); if(uzm){ pkg=uzm.pkg; uzHafta=uzm.hafta; } }
         if(!pkg){ kodYok.add(kod); } }
       // kalkış = en erken giriş; satış = en erken ilk kayıt
@@ -14285,7 +14383,7 @@ function _rzSejourOku(f){
         if(gercek2){ rec.kartlar=_sjKartlar(kaynak,IXK,musteriler,otelAdCoz,()=>{uyeYok++;},metaCb); if(rec.kartlar.length){ kartN+=rec.kartlar.length; kartVoucher++; rec.kartlar.forEach(k=>{ sejAlisYaz(k,kartMeta.get(k)); pansYeni(rec.id,k); yeniKartL.push({voucher:g.voucher,otel:k.otel||k.guzergah||'',giris:k.baslangic||'',oda:k.oda||''}); }); } } }
       if(iptalIsim.length) rec.not=((rec.not||'')+' · İPTAL edilenler: '+[...new Set(iptalIsim)].join(', ')).trim();
       if(tumIptal){ rec.not=('İPTAL REZERVASYON'+(rec.not?' · '+rec.not:'')); iptalRez++; }
-      rezv.push(rec); yeni++;
+      rezv.push(rec); yeni++; arsivYeniEkle(pkg,g.voucher,rec.operator,kalkis);
     };
     { const _gL=Object.values(grup); for(let _gi=0;_gi<_gL.length;_gi++){ if(_gi%10===0){ _ilerleme.set(10+75*_gi/_gL.length,(_gi+1)+' / '+_gL.length+' rezervasyon işleniyor…'); await _ilerleme.bekle(); } _isleG(_gL[_gi]); } }
     _ilerleme.set(88,'Kaydediliyor…'); await _ilerleme.bekle();
@@ -14371,7 +14469,7 @@ function _rzSejourOku(f){
       iptalAday:iptalBu.slice(),listedeYok,alisSutunu:iAlis>=0,sejAlisYazilan:sejAlisN,
       kismiIptal:Object.values(grup).filter(g=>g.satirlar.length&&g.iptaller.length).map(g=>{ let gr=g.giris||''; if(!gr) g.satirlar.concat(g.iptaller).forEach(r=>{ const t=_sjTarih(r[iGir]); if(t&&(!gr||t<gr)) gr=t; });
         return {voucher:g.voucher,operator:g.opAd||g.opKod||'',giris:gr,aktif:g.satirlar.length,iptal:g.iptaller.length}; }),
-      pansYok:pansYokL,pansYokN,kopyaUrun:[...kopyaU],kodYok:[...kodYok],opYok:[...opYok]};
+      pansYok:pansYokL,pansYokN,kopyaUrun:[...kopyaU],kodYok:[...kodYok],opYok:[...opYok],arsivYeni:arsivYeniL};
     if(_sjRaporOnemli(window._sjSon)) sjRaporAc();
     if(iptalBu.length&&!_sjPansRO()) setTimeout(()=>{ try{ sjIptalAc(); }catch(e){ console.warn("iptal adayları penceresi",e); } },460); // pansiyon penceresinin (450 ms) ÜSTÜNDE açılır
   }catch(err){ showToast('Dosya okunamadı: '+((err&&err.message)||err),'error'); }finally{ _ilerleme.set(100,'Tamamlandı'); setTimeout(()=>_ilerleme.kapat(),350); } };
@@ -14404,6 +14502,8 @@ function _sjRaporParca(S){
   if((S.kismiIptal||[]).length) ekle(S.kismiIptal.length+' voucher\'da kısmi iptal (listede bazı yolcular iptal; iptal yolcular işaretlendi, rezervasyon aktif kaldı):\n'
     +_sjRaporListe(S.kismiIptal,x=>'• '+x.voucher+' · '+x.operator+' · '+T(x)+' · aktif '+x.aktif+' · iptal '+x.iptal),false);
   if(S.pansYokN) ekle(S.pansYokN+' kartın pansiyonu otelde tanımlı değil — kart Sejour\'daki kodu taşıyor, otel tanımına eklenmedi (otel: kod): '+(S.pansYok||[]).join(', '));
+  if((S.arsivYeni||[]).length) ekle('Arşivli ürüne '+S.arsivYeni.length+' yeni kayıt açıldı — ürün arşivde (yeni rezervasyona kapalı), kodun arşivsiz sürümü bu kalkışa uymuyor. Ürünü arşivden çıkarın ya da kaydı doğru ürüne taşıyın:\n'
+    +_sjRaporListe(S.arsivYeni,x=>'• '+x.voucher+' · '+x.operator+' · '+x.urun+' · '+T(x))); // G-023
   if((S.kopyaUrun||[]).length) ekle('Operatöre özel ürün kopyası açıldı (operatörler ayrı dosyada kalır): '+S.kopyaUrun.join(', '));
   if((S.kodYok||[]).length) ekle('Üründe eşleşmeyen kodlar (rezervasyon OTEL tipiyle alındı): '+S.kodYok.join(', '));
   if((S.opYok||[]).length) ekle('Eşleşmeyen operatörler (ad olduğu gibi yazıldı): '+S.opYok.join(', '));
@@ -14646,9 +14746,21 @@ function rzYeni(){ document.getElementById('rzYeniAdim1').style.display=''; docu
 // ═══ G-009: operasyon/290-operasyon-ana dosyasından taşındı ═══
 // Operasyon tarihleri: ürünün kalkış takvimi + REZERVASYONLARDAN gelen kalkışlar (takvimde olmayan tarihli rezervasyonlar da tur oluşturur)
 // v741: aynı kod birden çok ürün sürümünde (2026/2027) → kalkış tarihini kapsayan sürüm seçilir
+// G-023: önce ARŞİVSİZ sürümler denenir; arşivli sürüm yalnız kalkış onun takvimine uyup arşivsizlerin hiçbirine uymuyorsa seçilir
+// (çağıran "arşivli ürüne yeni kayıt" diye raporlar — sessizce düşürülmez).
 function _pkgSecKodTarih(adaylar,op,kalkis){
   if(!adaylar||!adaylar.length) return null;
   let L=adaylar; if(op){ const o=adaylar.filter(p=>p.operatorId===op.id); if(o.length) L=o; }
+  const acik=L.filter(pkgSecilebilir);
+  if(acik.length&&acik.length<L.length){
+    const s=_pkgSecKodTarihHam(acik,kalkis);
+    if(!kalkis||_pkgTarihUyar(s,kalkis)) return s;
+    const ars=L.filter(p=>pkgArsivli(p)&&_pkgTarihUyar(p,kalkis));
+    return ars.length?_pkgSecKodTarihHam(ars,kalkis):s;
+  }
+  return _pkgSecKodTarihHam(L,kalkis);
+}
+function _pkgSecKodTarihHam(L,kalkis){
   if(kalkis&&L.length>1){ // v752: ürünün KENDİ kalkış tarihleri (_resDepartureDates) esas — _opsTarihler iki sürümde de aynı tarihi döndürebiliyor
     const D=p=>{ try{ return (_resDepartureDates(p)||[]).map(t=>_pdate(t)||t); }catch(e){ return []; } };
     const tam=L.filter(p=>D(p).includes(kalkis)); if(tam.length===1) return tam[0];
@@ -14663,7 +14775,7 @@ const RZ_KAYNAK={operator:'ACENTE',operasyon:'OPERASYON',sirket:'ŞİRKET'};
 const RZ_KAYNAK_RENK={operator:'background:#fde8d4;color:#7c3a0b',operasyon:'background:#dbeafe;color:#1d4ed8',sirket:'background:#e5e7eb;color:#374151'};
 function _rzKaynakChip(r){ const k=_rzKaynak(r); return k?`<span class="rzkchip" style="${RZ_KAYNAK_RENK[k]}">${RZ_KAYNAK[k]}</span>`:''; }
 function rzOpsDosyaAc(pkgId,kalkis){ try{ showPage('operasyon',document.querySelector('.nav-tab[data-page="operasyon"]')); }catch(e){ try{ showPage('operasyon'); }catch(e2){} } try{ opsOpen(pkgId,kalkis); }catch(e){ showToast('Tur dosyası açılamadı','error'); } }
-function _rzOpsTurOpts(){ const sira={aktif:0,kontratli:1,gonderildi:2,taslak:3}; return getPackages().filter(p=>pkgDurum(p)!=='arsiv').sort((a,b)=>(sira[pkgDurum(a)]??9)-(sira[pkgDurum(b)]??9)).map(p=>`<option value="${p.id}">${esc((p.paketKodu||'')+(p.paketAdi?' — '+p.paketAdi:''))}</option>`).join(''); }
+function _rzOpsTurOpts(){ const sira={aktif:0,kontratli:1,gonderildi:2,taslak:3}; return getPackages().filter(pkgSecilebilir).sort((a,b)=>(sira[pkgDurum(a)]??9)-(sira[pkgDurum(b)]??9)).map(p=>`<option value="${p.id}">${esc((p.paketKodu||'')+(p.paketAdi?' — '+p.paketAdi:''))}</option>`).join(''); }
 function rzYeniOtelAdim(){ document.getElementById('rzYeniAdim1').style.display='none'; document.getElementById('rzYeniAdim2').style.display=''; rzKaynakSec(window._rzYeniK||'operator'); }
 function rzKaynakSec(k){
   window._rzYeniK=k;
@@ -14700,6 +14812,7 @@ function rzYeniOtelKaydet(){
   const k=window._rzYeniK||'operator'; const g=id=>{ const el=document.getElementById(id); return el?String(el.value||'').trim():''; };
   const kisi=g('rzyKisi');
   if(k==='operasyon'&&(!g('rzyPkg')||!g('rzyKalkis'))){ showToast('Operasyon odası için tur ve kalkış seçilmeli','error'); return; }
+  if(k==='operasyon'&&_arsivYeniEngel(getPackages().find(x=>x.id===g('rzyPkg')))) return; // G-023
   if(k!=='operator'&&!kisi){ showToast('Kişi adı girilmeli','error'); return; }
   const ms=[]; if(kisi){ const w=kisi.split(/\s+/); const soyad=k==='operator'?w[0]:w[w.length-1]; const ad=k==='operator'?w.slice(1).join(' '):w.slice(0,-1).join(' '); ms.push({id:genId(),unvan:'',ad:ad,soyad:(soyad||'').toLocaleUpperCase('tr'),dogum:'',milliyet:'',gelis:'',donus:'',paket:''}); }
   const otelAd=g('rzyOtel'); const n=t=>String(t||'').toLocaleLowerCase('tr'); const ot=_rzOteller().find(o=>n(o.ad)===n(otelAd));
@@ -14995,7 +15108,7 @@ function _rzUzatmaSync(){
 function _rzUrunler(){
   const r=rzR(); if(!r) return [];
   const sira={aktif:0,kontratli:1,gonderildi:2,taslak:3};
-  let pkgs=getPackages().filter(p=>pkgDurum(p)!=='arsiv');
+  let pkgs=getPackages().filter(pkgSecilebilir);
   if(r.operator){
     const op=getOperators().find(o=>(o.ad||'').toLocaleLowerCase('tr')===r.operator.toLocaleLowerCase('tr'));
     if(op){
@@ -15027,6 +15140,7 @@ function rzUrunDogrula(el){
     rzSave(); _rzKalkisList(pkg.id); renderRzUrunKarti();
   } else {
     el.value=r.urunKod||'';
+    { const ars=getPackages().find(p=>pkgArsivli(p)&&norm(p.paketKodu)===norm(v)); if(ars&&_arsivYeniEngel(ars,r.pkgId)) return; } // G-023
     showToast('"'+v+'" '+(r.operator?r.operator+' operatörünün ürünleri arasında':'ürünler arasında')+' bulunamadı (ya da birden çok eşleşme var — kodu netleştir)','error',4500);
   }
 }
@@ -15037,6 +15151,7 @@ function _rzKalkisList(pkgId){
 function rzUrunSec(pkgId){
   const r=rzR(); if(!r) return;
   const pkg=getPackages().find(p=>p.id===pkgId);
+  if(_arsivYeniEngel(pkg,r.pkgId)) return; // G-023
   r.pkgId=pkgId; r.urunKod=pkg?(pkg.paketKodu||pkg.paketAdi||''):'';
   rzSave(); _rzKalkisList(pkgId); renderRzUrunKarti();
 }
@@ -15418,7 +15533,7 @@ function rzTopluAksiyon(){
   g('rzTopluOtelEski',a==='otel'||a==='konfirme'||a==='gonderildi'); g('rzTopluOtelYeni',a==='otel'); g('rzTopluKonfNo',a==='konfirme'); g('rzTopluTarih',a==='konfirme'||a==='gonderildi'||a==='oprKonf'); g('rzTopluGun',a==='tarihKaydir');
   if(a==='otel'||a==='konfirme'||a==='gonderildi'){ const dl=document.getElementById('rzTopluOtelL'); if(dl) dl.innerHTML=_rzOtelOpts(''); const e=document.getElementById('rzTopluOtelEski'); if(e) e.placeholder=a==='otel'?'Hangi kartlar? (boş = oteli boş kartlar)':'Yalnız bu otel (boş = tüm kartlar)'; }
   if(a==='konfirme'||a==='gonderildi'||a==='oprKonf'){ const t=document.getElementById('rzTopluTarih'); if(t&&!t.value) t.value=new Date().toISOString().slice(0,10); }
-  if(a==='urun'){ const dl=document.getElementById('rzTopluUrunL'); if(dl) dl.innerHTML=getPackages().filter(p=>pkgDurum(p)!=='arsiv').map(p=>`<option value="${esc(p.paketKodu||'')}">${esc(p.paketAdi||'')}</option>`).join(''); }
+  if(a==='urun'){ const dl=document.getElementById('rzTopluUrunL'); if(dl) dl.innerHTML=getPackages().filter(pkgSecilebilir).map(p=>`<option value="${esc(p.paketKodu||'')}">${esc(p.paketAdi||'')}</option>`).join(''); }
   if(a==='operator'){ const dl=document.getElementById('rzTopluOpL'); if(dl) dl.innerHTML=_rzOpAdlar().map(o=>`<option value="${esc(o)}">`).join(''); }
 }
 function rzTopluUygula(){
@@ -15432,8 +15547,9 @@ function rzTopluUygula(){
     if(a==='urun'){
       const kod=(document.getElementById('rzTopluUrun').value||'').trim();
       if(!kod){ showToast('Ürün kodu girin','error'); return; }
-      const pkg=getPackages().find(p=>_norm(p.paketKodu||'')===_norm(kod));
+      const pkg=_arsivsizOnce(getPackages().filter(p=>_norm(p.paketKodu||'')===_norm(kod))); // G-023: aynı kodun arşivsiz sürümü önce
       const uzm=pkg?null:_uzKodBul(kod);
+      { const hp=pkg||(uzm&&uzm.pkg); if(hp&&pkgArsivli(hp)&&hedef.some(r=>r.pkgId!==hp.id)){ _arsivYeniEngel(hp); return; } } // yalnız arşivli sürüm var → açık hata
       if(!pkg&&!uzm){ showToast('"'+kod+'" kodu ürünlerde tanımlı değil','error',5000); return; }
       const kalkis=document.getElementById('rzTopluKalkis').value||'';
       hedef.forEach(r=>{ r.tip='urun'; r.urunKod=kod;
@@ -15490,22 +15606,22 @@ function rzTopluUygula(){
   else yap();
 }
 function rzKodEsle(){
-  const rezv=getRezv(); let bagli=0; const kalan=new Set();
+  const rezv=getRezv(); let bagli=0, arsivN=0; const kalan=new Set();
   rezv.forEach(r=>{
     const kod=(r.urunKod||'').trim(); if(!kod) return;
     const pkgVar=r.pkgId&&getPackages().some(p=>p.id===r.pkgId);
     if(pkgVar) return;
     const opM=getOperators().find(o=>_norm(o.ad||'')===_norm(r.operator||''));
     const adaylar=getPackages().filter(p=>_norm(p.paketKodu||'')===_norm(kod));
-    const pkg=(opM&&adaylar.find(p=>p.operatorId===opM.id))||adaylar[0]||null;
-    if(pkg){ r.pkgId=pkg.id; r.tip='urun'; bagli++; }
+    const pkg=(opM&&_arsivsizOnce(adaylar.filter(p=>p.operatorId===opM.id)))||_arsivsizOnce(adaylar)||null; // G-023: arşivsiz sürüm önce
+    if(pkg){ r.pkgId=pkg.id; r.tip='urun'; bagli++; if(pkgArsivli(pkg)) arsivN++; }
     else { const uzm=_uzKodBul(kod);
-      if(uzm){ r.pkgId=uzm.pkg.id; r.tip='urun'; r.uzatmaHafta=uzm.hafta; bagli++; }
+      if(uzm){ r.pkgId=uzm.pkg.id; r.tip='urun'; r.uzatmaHafta=uzm.hafta; bagli++; if(pkgArsivli(uzm.pkg)) arsivN++; }
       else kalan.add(kod.toUpperCase()); }
   });
   if(bagli){ rzSave(); try{renderRezvListe();}catch(e){} }
   if(!bagli&&!kalan.size){ showToast('Eşleşmemiş kod yok — hepsi bağlı','success'); return; }
-  showToast(bagli+' rezervasyon ürüne bağlandı'+(kalan.size?' · hâlâ eşleşmeyen: '+[...kalan].slice(0,8).join(', ')+(kalan.size>8?'…':''):''),bagli?'success':'error',6000);
+  showToast(bagli+' rezervasyon ürüne bağlandı'+(arsivN?' · ⚠ arşivli ürüne '+arsivN+' yeni kayıt (kodun arşivsiz sürümü yok)':'')+(kalan.size?' · hâlâ eşleşmeyen: '+[...kalan].slice(0,8).join(', ')+(kalan.size>8?'…':''):''),bagli?'success':'error',6000);
 }
 function rzKartEkle(){
   const r=rzR(); if(!r)return;
@@ -17527,7 +17643,7 @@ function _magTarihYaz(zKey,val){
 }
 function _opsSet(f,v){ const r=_opsRec(true); r[f]=v; setOperasyon(getOperasyon()); }
 // v819: operatöre özel ürün kopyası (aynı kod, başka operatörden) — rezervasyonlar operatör bazında ayrı seferde kalır
-function _pkgOpKopyaAc(kaynakPk,op){ try{ if(!kaynakPk||!op) return null; const all=getPackages(); const var_=all.find(p=>_norm(p.paketKodu||'')===_norm(kaynakPk.paketKodu||'')&&p.operatorId===op.id); if(var_) return var_;
+function _pkgOpKopyaAc(kaynakPk,op){ try{ if(!kaynakPk||!op) return null; const all=getPackages(); const var_=_arsivsizOnce(all.filter(p=>_norm(p.paketKodu||'')===_norm(kaynakPk.paketKodu||'')&&p.operatorId===op.id)); if(var_) return var_; // G-023: arşivsiz sürüm önce
   const k=JSON.parse(JSON.stringify(kaynakPk)); k.id='pkg_'+String(op.ad||'op').toLowerCase().replace(/[^a-z0-9]+/g,'_')+'_'+String(kaynakPk.paketKodu||'').toLowerCase().replace(/[^a-z0-9]+/g,'')+'_'+Date.now().toString(36); k.operatorId=op.id; k.kopyaKaynak=kaynakPk.id; k.olusturma=new Date().toISOString().slice(0,10); k.not=((k.not||'')+' · '+(op.ad||'')+' için '+( (_opCache||[]).find(o=>o.id===kaynakPk.operatorId)||{}).ad+' ürününden kopyalandı').trim();
   all.push(k); setPackages(all); return k; }catch(e){ console.warn('pkgOpKopya',e); return null; } }
 // v819: operatörü ürünün operatöründen farklı olan rezervasyonları o operatörün (gerekirse kopyalanan) ürününe taşır
@@ -17538,7 +17654,7 @@ function _rzOpUyumla(){ try{
   rz.forEach(r=>{ if(!r||r.tip!=='urun'||!r.pkgId||r.durum==='iptal'||!(r.kalkis>=bugun)) return; const pk=getPackages().find(p=>p.id===r.pkgId); if(!pk) return; // yalnız gelecek seferler (geçmiş dosyalara dokunulmaz)
     const ro=_norm(r.operator||''), po=_norm(opAd(pk.operatorId)); if(!ro||!po||ro===po) return;
     const op=opBulAd(r.operator); if(!op) return;
-    const hedef=_pkgOpKopyaAc(pk,op); if(!hedef||hedef.id===pk.id) return;
+    const hedef=_pkgOpKopyaAc(pk,op); if(!hedef||hedef.id===pk.id||!pkgSecilebilir(hedef)) return; // G-023: arşivli ürüne kendiliğinden taşınmaz
     tasimalar.push({r,eski:pk.id,yeni:hedef.id}); });
   if(!tasimalar.length) return 0;
   tasimalar.forEach(t=>{ const r=t.r; r.pkgId=t.yeni; if(r.opsPkgId===t.eski) r.opsPkgId=t.yeni; (r.kartlar||[]).forEach(k=>{ if(k&&k.turPkgId===t.eski) k.turPkgId=t.yeni; }); tasinan++; });
@@ -17652,7 +17768,7 @@ function _opsCalHTML(){
   const startDow=(new Date(y,m,1).getDay()+6)%7;
   const days=new Date(y,m+1,0).getDate();
   const cnt={};
-  getPackages().filter(p=>pkgDurum(p)!=='arsiv').forEach(pkg=>(_opsTarihler(pkg)||[]).forEach(k=>{const dt=new Date(k+'T00:00:00'); if(dt.getFullYear()===y&&dt.getMonth()===m&&_opsGorunur(pkg.id,k)){const dd=dt.getDate(); cnt[dd]=(cnt[dd]||0)+1;}}));
+  getPackages().filter(pkgKayitGoster).forEach(pkg=>(_opsTarihler(pkg)||[]).forEach(k=>{const dt=new Date(k+'T00:00:00'); if(dt.getFullYear()===y&&dt.getMonth()===m&&_opsGorunur(pkg.id,k)){const dd=dt.getDate(); cnt[dd]=(cnt[dd]||0)+1;}}));
   const today=_opsToday();
   let cells=''; for(let i=0;i<startDow;i++) cells+='<div class="opsc-cell empty"></div>';
   for(let dd=1;dd<=days;dd++){ const iso=y+'-'+('0'+(m+1)).slice(-2)+'-'+('0'+dd).slice(-2); const c=cnt[dd]||0;
@@ -17771,7 +17887,7 @@ function _magTarihGet(pkgId,kalkis,gi,mi){
 function _opsTarihler(pkg){
   const set=new Set(_resDepartureDates(pkg)||[]);
   try{ (getRezv()||[]).forEach(r=>{ if(r&&r.tip==='urun'&&r.durum!=='iptal'&&r.pkgId===pkg.id&&r.kalkis&&/^\d{4}-\d{2}-\d{2}$/.test(r.kalkis)) set.add(r.kalkis); }); }catch(e){}
-  return [...set].sort();
+  return _arsivSeferSuz(pkg,[...set].sort()); // G-023: arşivli üründe yalnız kaydı olan kalkışlar
 }
 // operasyon sayılarına yalnız AÇILIMI YAPILMIŞ (konaklama kartları oluşturulmuş) rezervasyonlar girer
 function _opsRezvSayilir(r){ return r&&r.tip==='urun'&&!r.personel&&r.durum!=='iptal'; }
@@ -17839,7 +17955,7 @@ function _opsGorunur(pkgId,kalkis){
   return false;
 }
 function _opsActiveOn(iso){
-  const out=[]; getPackages().filter(p=>pkgDurum(p)!=='arsiv').forEach(pkg=>{
+  const out=[]; getPackages().filter(pkgKayitGoster).forEach(pkg=>{
     const gece=parseInt(pkg.gece)||0;
     (_opsTarihler(pkg)||[]).forEach(k=>{
       const end=_isoAdd(k,gece);
@@ -17848,7 +17964,7 @@ function _opsActiveOn(iso){
   });
   return out.filter(it=>_opsGorunur(it.pkg.id,it.kalkis)).sort((a,b)=>(a.pkg.paketKodu||'').localeCompare(b.pkg.paketKodu||''));
 }
-function _opsUpcoming(n){ const today=_opsToday(); const out=[]; getPackages().filter(p=>pkgDurum(p)!=='arsiv').forEach(pkg=>{(_opsTarihler(pkg)||[]).forEach(k=>{ if(k>=today && _opsPax(pkg.id,k)>0) out.push({pkg,kalkis:k}); });}); return out.sort((a,b)=>a.kalkis.localeCompare(b.kalkis)).slice(0,n); }
+function _opsUpcoming(n){ const today=_opsToday(); const out=[]; getPackages().filter(pkgKayitGoster).forEach(pkg=>{(_opsTarihler(pkg)||[]).forEach(k=>{ if(k>=today && _opsPax(pkg.id,k)>0) out.push({pkg,kalkis:k}); });}); return out.sort((a,b)=>a.kalkis.localeCompare(b.kalkis)).slice(0,n); }
 
 // ── kaynak: operasyon/310-operasyon-rehber-takvimi ──
 function _rtRehYuk(rehAd,turlar,bas,son){
@@ -18800,7 +18916,7 @@ function _rtTurlar(bas,son){
       sefSet.forEach(x=>kapsanan.add(x));
     });
   }catch(e){}
-  getPackages().filter(p=>pkgDurum(p)!=='arsiv'&&!p.opsDisAcente&&!p.rehbersiz).forEach(pkg=>{
+  getPackages().filter(p=>pkgKayitGoster(p)&&!p.opsDisAcente&&!p.rehbersiz).forEach(pkg=>{
     const gece=parseInt(pkg.gece)||0;
     (_opsTarihler(pkg)||[]).forEach(k=>{
       if(kapsanan.has(pkg.id+'|'+k)) return;
@@ -18826,7 +18942,7 @@ function _rtTurlar(bas,son){
   const _pkgs2=getPackages();
   birlesik.forEach(b=>{
     const sefBilgi=b.sefler.map(sf=>{ const pk=_pkgs2.find(p=>p.id===sf.pkgId)||{}; return {sf,pk,end:_isoAdd(sf.kalkis,parseInt(pk.gece)||0)}; })
-      .filter(x=>x.pk.id&&pkgDurum(x.pk)!=='arsiv'&&!x.pk.opsDisAcente&&!x.pk.rehbersiz);
+      .filter(x=>x.pk.id&&pkgKayitGoster(x.pk)&&!x.pk.opsDisAcente&&!x.pk.rehbersiz);
     if(!sefBilgi.length) return;
     sefBilgi.sort((a,b2)=>String(a.sf.kalkis).localeCompare(String(b2.sf.kalkis)));
     const kalkis=sefBilgi[0].sf.kalkis;
@@ -20322,7 +20438,7 @@ function renderOrenYeri(){
   const rows=[];
   (getReservations()||[]).forEach(g=>{
     if(!g||!g.pkgId||!g.kalkis||g.iptal) return;
-    const pk=pkgs.find(p=>p.id===g.pkgId); if(!pk||(typeof pkgDurum==='function'&&pkgDurum(pk)==='arsiv')) return;
+    const pk=pkgs.find(p=>p.id===g.pkgId); if(!pkgKayitGoster(pk)) return;
     const plan=pk.orenPlani||[]; if(!plan.length) return;
     const kal=_pdate(g.kalkis); if(!kal) return;
     const adli=(g.rows||[]).filter(r=>((r.resno||'')+'').trim()||(r.soyad||'').trim()||(r.ad||'').trim());
@@ -20890,7 +21006,7 @@ function _renderSatisPaketYon(box){
   const bugun=_opsToday();
   const flt=window._spFlt||'gelecek';
   const ara=String(window._spAra||'').toLocaleLowerCase('tr').trim();
-  let pkgs=getPackages().filter(p=>pkgDurum(p)!=='arsiv'&&String((p.paketKodu||'')+(p.paketAdi||'')).trim());
+  let pkgs=getPackages().filter(p=>pkgSecilebilir(p)&&String((p.paketKodu||'')+(p.paketAdi||'')).trim());
   const aBas=window._spBas||'', aSon=window._spSon||'';
   if(aBas||aSon){
     pkgs=pkgs.filter(p=>{ try{ return (_opsTarihler(p)||[]).some(t2=>(!aBas||t2>=aBas)&&(!aSon||t2<=aSon)); }catch(e){ return false; } });
@@ -21023,7 +21139,7 @@ function renderOpsTanim(){
     const card=(cat,ad,ic,n,desc)=>`<div class="tanim-card" onclick="opsTanimCat('${cat}')"><div class="tc-ic"><svg class="ic"><use href="#i-${ic}"/></svg></div><div><div class="tc-ad">${ad}</div><div class="tc-sub">${n} kayıt · ${desc}</div></div></div>`;
     box.innerHTML=`<button class="btn btn-outline btn-sm" onclick="opsTab('anasayfa')" style="margin-bottom:10px">← Ana Sayfa</button><p class="section-tip">Bir kez tanımla, seferlerde listeden seç. Bir kartı aç.</p>
       <div class="tanim-cards">
-        ${card('satispaket','Satış Paketleri','ticket',getPackages().filter(p=>pkgDurum(p)!=='arsiv'&&String((p.paketKodu||'')+(p.paketAdi||'')).trim()).reduce((n,p)=>n+_spMigrate(p).length,0),'tur başına satılacak paketler · fiyat · komisyon')}
+        ${card('satispaket','Satış Paketleri','ticket',getPackages().filter(p=>pkgSecilebilir(p)&&String((p.paketKodu||'')+(p.paketAdi||'')).trim()).reduce((n,p)=>n+_spMigrate(p).length,0),'tur başına satılacak paketler · fiyat · komisyon')}
         ${card('rehberler','Rehberler','users',(t.rehberler||[]).length,'ad · telefon · dil')}
         ${(typeof sbRol!=='undefined'&&sbRol==='yonetici')?card('kase','Firma Kaşesi','file',_kaseGet()?1:0,'sözleşmelere otomatik basılır — yalnız yönetici'):''}
         ${card('aracFirmalari','Araç Firmaları','bus',(t.aracFirmalari||[]).length,'firma kartı · yetkili · filo')}
@@ -21372,7 +21488,7 @@ function _gbSeferUyeleri(pkgId,kalkis){
 }
 function _gbSeferler(bas,son){
   const out=[];
-  getPackages().filter(p=>pkgDurum(p)!=='arsiv'&&!p.opsDisAcente).forEach(pkg=>{
+  getPackages().filter(p=>pkgKayitGoster(p)&&!p.opsDisAcente).forEach(pkg=>{
     (_opsTarihler(pkg)||[]).forEach(k=>{
       if(k<bas||k>son) return;
       const pax=_opsPax(pkg.id,k); if(!pax) return;
@@ -21600,7 +21716,7 @@ function renderTurlarYeni(){
     let h=`<div class="sr ${altMi?'alt '+durum:durum} ${ana?'ana':''}" onclick="otAcTog('${key}')">
       <input class="cb" type="checkbox" ${secOk&&!altMi?'':'style="visibility:hidden"'} ${_gbSec.has(secKey)?'checked':''} onclick="event.stopPropagation()" onchange="otSecTog('${secKey}',this.checked)" title="Birleştirmek için seç">
       <span class="dt">${altMi?`<small>${parseInt(t.bolum,10)||t.bolum}. grup</small>`:`${_fmtDateTR(t.kalkis).slice(0,5)} → ${_fmtDateTR(t.end).slice(0,5)} <small>${gece}g</small>`}</span>
-      <span class="kod"><b>${altMi?'G'+esc(t.bolum):esc(kodB(t))}</b>${ana?`<span class="tag bol">${bolumSay} grup</span>`:''}${t.uyeSeferler&&t.uyeSeferler.length?`<span class="tag birl">🔗 ${t.uyeSeferler.length} sefer</span>`:''}${ot.length?(()=>{ const adlar=[]; ot.forEach(o=>(o.oteller||[{ad:o.ad}]).forEach(x=>{ if(!adlar.some(a=>_norm(a)===_norm(x.ad))) adlar.push(x.ad); })); return `<span class="r" title="${esc(adlar.join(' → '))}${ot[0].plan?' (ürün planından — rezervasyon kartı yok)':''}" ${ot[0].plan?'style="font-style:italic"':''}>${esc(adlar.join(' → '))}</span>`; })():''}</span>
+      <span class="kod"><b>${altMi?'G'+esc(t.bolum):esc(kodB(t))}</b>${altMi?'':arsivRozetCoklu(((t.uyeSeferler&&t.uyeSeferler.length)?t.uyeSeferler:[t]).map(sf=>sf.pkgId))}${ana?`<span class="tag bol">${bolumSay} grup</span>`:''}${t.uyeSeferler&&t.uyeSeferler.length?`<span class="tag birl">🔗 ${t.uyeSeferler.length} sefer</span>`:''}${ot.length?(()=>{ const adlar=[]; ot.forEach(o=>(o.oteller||[{ad:o.ad}]).forEach(x=>{ if(!adlar.some(a=>_norm(a)===_norm(x.ad))) adlar.push(x.ad); })); return `<span class="r" title="${esc(adlar.join(' → '))}${ot[0].plan?' (ürün planından — rezervasyon kartı yok)':''}" ${ot[0].plan?'style="font-style:italic"':''}>${esc(adlar.join(' → '))}</span>`; })():''}</span>
       <span class="op">${altMi?'':esc(t.op||'—')}</span>
       <span class="pax">${t.pax}${ana&&t._parcalar?` <small>${esc(t._parcalar)}</small>`:''}${t.acilimsiz?' <small title="açılım bekleyen rezervasyon">⏳</small>':''}</span>
       ${reh}
@@ -21736,7 +21852,7 @@ function _renderOpsTurlarKlasik(){
         <td style="${td};white-space:nowrap"><button onclick="otAcTog('${key}')" title="${acik?'Kapat':'Detay: rehber atama, transferler, mağaza programı'}" style="background:none;border:none;cursor:pointer;font-size:.9rem;padding:0 3px">${acik?'▾':'▸'}</button>${secOk?`<input type="checkbox" ${_gbSec.has(secKey)?'checked':''} onchange="otSecTog('${secKey}',this.checked)" title="${t.birlesikGrupId?'Bu birleşik gruba başka sefer eklemek için seç':'Birleştirmek için seç'}">`:''}</td>
         <td style="${td};cursor:pointer" onclick="otAcTog('${key}')"><b>${_fmtDateTR(t.kalkis)}</b></td>
         <td style="${td};cursor:pointer" onclick="otAcTog('${key}')">${_fmtDateTR(t.end)}</td>
-        <td style="${td};cursor:pointer" onclick="otAcTog('${key}')"><b>${esc(t.kod)}</b>${t.bolum&&t.bolum!=='01'?' <span style="color:var(--muted);font-size:.64rem">G'+esc(t.bolum)+'</span>':''}${bl}</td>
+        <td style="${td};cursor:pointer" onclick="otAcTog('${key}')"><b>${esc(t.kod)}</b>${t.bolum&&t.bolum!=='01'?' <span style="color:var(--muted);font-size:.64rem">G'+esc(t.bolum)+'</span>':''}${arsivRozetCoklu(sefler.map(sf=>sf.pkgId))}${bl}</td>
         <td style="${td}">${esc(t.op||'—')}</td>
         <td style="${td}"><b>${t.pax}</b>${t.acilimsiz?'<div style="font-size:.56rem;color:#b45309;font-weight:800;white-space:nowrap">⏳ açılım</div>':''}</td>
         <td style="${td};white-space:nowrap">${t.rehberAd?`<b style="font-size:.76rem">${esc(t.rehberAd)}</b>`:'<span style="background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-weight:700;font-size:.64rem;padding:1px 8px;border-radius:7px">rehber yok</span>'}</td>
@@ -22285,7 +22401,7 @@ function renderTurDosyasi(box){
   <div class="card" style="padding:.8rem 1.1rem;margin-bottom:12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
     <div style="background:var(--navy);color:#fff;border-radius:12px;padding:8px 14px;text-align:center"><b style="font-size:1.05rem;display:block">${E.pax}</b><span style="font-size:.58rem;opacity:.8">PAX</span></div>
     <div style="flex:1;min-width:220px">
-      <div style="font-weight:800;font-size:.95rem">${g.no?`<span style="background:var(--navy);color:#fff;border-radius:8px;padding:2px 9px;font-size:.7rem;font-weight:800;margin-right:7px">${esc(g.no)}</span>`:''}${esc(E.urunler.join(', ')||'—')} · ${_fmtDateTR(E.tarih)}${(window._tdBolumF&&_tdBolumSayisi(E)>1)?` <span onclick="window._tdBolumF='';renderOpsGrup()" title="Bu dosya yalnız G${esc(window._tdBolumF)} bölümünün misafirlerini gösterir — tümünü görmek için tıkla" style="background:#7c3aed;color:#fff;font-weight:800;font-size:.6rem;padding:2px 9px;border-radius:8px;cursor:pointer;vertical-align:middle">⑃ BÖLÜM G${esc(window._tdBolumF)}</span>`:''}</div>
+      <div style="font-weight:800;font-size:.95rem">${g.no?`<span style="background:var(--navy);color:#fff;border-radius:8px;padding:2px 9px;font-size:.7rem;font-weight:800;margin-right:7px">${esc(g.no)}</span>`:''}${esc(E.urunler.join(', ')||'—')}${arsivRozetCoklu((E.uyeler||[]).map(u=>u.pkgId))} · ${_fmtDateTR(E.tarih)}${(window._tdBolumF&&_tdBolumSayisi(E)>1)?` <span onclick="window._tdBolumF='';renderOpsGrup()" title="Bu dosya yalnız G${esc(window._tdBolumF)} bölümünün misafirlerini gösterir — tümünü görmek için tıkla" style="background:#7c3aed;color:#fff;font-weight:800;font-size:.6rem;padding:2px 9px;border-radius:8px;cursor:pointer;vertical-align:middle">⑃ BÖLÜM G${esc(window._tdBolumF)}</span>`:''}</div>
       <div style="font-size:.74rem;color:var(--muted)">${esc(E.ops.join(', ')||'')} · ${E.uyeler.length} rezervasyon · ${kisiler.length} isim${(+E.pax>kisiler.length&&kisiler.length)?` <span style="background:#fef3c7;color:#b45309;font-weight:800;border-radius:8px;padding:1px 8px;font-size:.62rem">⚠ ${+E.pax-kisiler.length} kişi uçak listesinde yok</span>`:''}${(()=>{ try{ const S=new Set((E.uyeler||[]).map(u=>u.pkgId+'|'+u.kalkis)); let nn=0; S.forEach(k=>{ const p=k.split('|'); nn+=_opsNoNamePax(p[0],p[1]); }); return nn?` <span style="background:#f1f5f9;color:#475569;font-weight:700;border-radius:8px;padding:1px 8px;font-size:.62rem" title="Rezervasyonda NO NAME (ismi gelmemiş) koltuk — paxa sayılmaz">+${nn} isimsiz koltuk</span>`:''; }catch(e){ return ''; } })()}${reh?' · Rehber: <b>'+esc(reh.ad)+'</b>':''}</div>
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
