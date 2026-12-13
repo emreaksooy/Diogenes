@@ -3099,7 +3099,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v890 · 13.12.2026';
+const APP_VER='v891 · 13.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -11399,6 +11399,8 @@ function _sjkMasrafK(r,k){ if(k&&k.masraf) return k.masraf; const ky=_rzKaynak(r
 function _rzYanlisUrunList(){
   // Rezervasyonun operatörü ile bağlı ürünün operatörü çelişiyor VE
   // rezervasyonun operatöründe AYNI KODLU başka ürün varsa → yanlış ürüne bağlı demektir
+  // G-030: hedef ürün TARİHE göre seçilir. durum: 'tarih' (kalkış tarihi yalnız bir adayda var) · 'tek' (tarihi olan yok, tek aday)
+  //        · 'elle' (otomatik taşıma YOK: tarihi olan yok + çok aday, ya da tarih birden çok adayda var) → dogru=null
   const out=[];
   try{
     const pkgs=getPackages();
@@ -11409,11 +11411,24 @@ function _rzYanlisUrunList(){
       const pkg=pkgs.find(p=>p.id===r.pkgId); if(!pkg) return;
       const pkgOpAd=_resOpAd(pkg); if(!pkgOpAd) return;
       if(uyum(pkgOpAd,r.operator)) return; // operatör uyumlu — sorun yok
-      const dogru=pkgs.find(p2=>p2.id!==pkg.id&&pkgSecilebilir(p2)&&_norm(p2.paketKodu||'')===_norm(pkg.paketKodu||'')&&uyum(_resOpAd(p2),r.operator)); // G-023: taşıma hedefi arşivli olamaz
-      if(dogru) out.push({r,pkg,dogru});
+      const adaylar=pkgs.filter(p2=>p2.id!==pkg.id&&pkgSecilebilir(p2)&&_norm(p2.paketKodu||'')===_norm(pkg.paketKodu||'')&&uyum(_resOpAd(p2),r.operator)); // G-023: taşıma hedefi arşivli olamaz
+      if(!adaylar.length) return;
+      const k=_pdate(r.kalkis)||r.kalkis||'';
+      const tarihli=k?adaylar.filter(p2=>{ try{ return (_resDepartureDates(p2)||[]).some(t=>(_pdate(t)||t)===k); }catch(e){ return false; } }):[];
+      let dogru=null, durum='elle', not='';
+      if(tarihli.length===1){ dogru=tarihli[0]; durum='tarih'; }
+      else if(!tarihli.length&&adaylar.length===1){ dogru=adaylar[0]; durum='tek'; if(r.durum!=='iptal') not='tarih üründe yok'; }
+      else not=tarihli.length>1?'tarih birden çok üründe var — elle seç':'tarih hiçbir adayda yok — elle seç';
+      out.push({r,pkg,dogru,adaylar,durum,not});
     });
   }catch(e){}
   return out;
+}
+// G-030: liste satırı metni — voucher · tarih · şimdiki ürün → hedef ürün (ADIYLA)
+function _rzYanlisUrunAd(p){ return p?((p.paketAdi||p.paketKodu||'?')+' ('+(_resOpAd(p)||'?')+')'):'?'; }
+function _rzYanlisUrunSatir(x){
+  const r=x.r;
+  return String(r.voucher||'?')+' · '+(_fmtDateTR(r.kalkis)||'—')+(r.durum==='iptal'?' · iptal':'')+' · '+_rzYanlisUrunAd(x.pkg)+' → '+(x.dogru?_rzYanlisUrunAd(x.dogru):'ELLE SEÇ')+(x.not?' ['+x.not+']':'');
 }
 
 // ── kaynak: rezervasyon/230-rezervasyon-otel-karti ──
@@ -13816,17 +13831,21 @@ function rzKntPazarSil(id){
   });
 }
 function rzYanlisUrunDuzelt(){
-  const L=_rzYanlisUrunList();
-  if(!L.length){ showToast('Yanlış ürüne bağlı rezervasyon yok'); return; }
-  const oz=L.map(x=>String(x.r.voucher||'?')+' ('+esc(x.r.operator)+')').join(', ');
-  showConfirm('🔁','Doğru Ürüne Taşı',
-    L.length+' rezervasyon, operatörünün kendi ürünü dururken başka operatörün AYNI KODLU ürününe bağlı: '+oz+'. Her biri kendi operatörünün ürününe taşınacak. Açılım kartları ve yolcular aynen kalır.',
+  const H=_rzYanlisUrunList();
+  if(!H.length){ showToast('Yanlış ürüne bağlı rezervasyon yok'); return; }
+  const L=H.filter(x=>x.dogru), E=H.filter(x=>!x.dogru); // G-030: hedefi belli olanlar taşınır; 'elle seç' olanlara dokunulmaz
+  if(!L.length){ showToast(E.length+' kayıt için hedef ürün belirsiz — kaydı açıp ürünü elle seçin','warning'); return; }
+  const msg=L.length+' rezervasyon, operatörünün kendi ürünü dururken başka operatörün AYNI KODLU ürününe bağlı. Her biri aşağıdaki hedef ürüne taşınacak; açılım kartları ve yolcular aynen kalır.\n\n'
+    +L.map(_rzYanlisUrunSatir).join('\n')
+    +(E.length?'\n\nTAŞINMAYACAK ('+E.length+' kayıt — hedef belirsiz, kaydı açıp ürünü elle seçin):\n'+E.map(_rzYanlisUrunSatir).join('\n'):'');
+  showConfirm('🔁','Doğru Ürüne Taşı',msg,
     'Taşı',()=>{
       L.forEach(x=>{ x.r.pkgId=x.dogru.id; x.r.urunKod=x.dogru.paketKodu||x.dogru.paketAdi||x.r.urunKod; });
       setRezv(getRezv());
       try{renderRezvListe();}catch(e){} try{renderUcakGenel();}catch(e){}
-      showToast(L.length+' rezervasyon doğru ürüne taşındı','success');
+      showToast(L.length+' rezervasyon doğru ürüne taşındı'+(E.length?' · '+E.length+' kayıt elle seçilecek':''),'success');
     });
+  try{ const m=document.getElementById('confirmMsg'); const d=document.createElement('div'); d.style.cssText='white-space:pre-line;text-align:left;max-height:55vh;overflow-y:auto;font-size:.78rem'; d.textContent=msg; m.textContent=''; m.appendChild(d); }catch(e){} // satır satır liste; sonraki onay penceresi metni sıfırlar
 }
 function _rzPersonelAdayList(){
   const out=[];
@@ -13862,11 +13881,12 @@ function _rzPersonelBant(){
 }
 function _rzYanlisUrunBant(){
   const L=_rzYanlisUrunList(); if(!L.length) return '';
+  const oto=L.filter(x=>x.dogru).length;
   return `<div style="background:#fef3c7;border:1.5px solid #f59e0b;border-radius:12px;padding:10px 16px;margin-bottom:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
     <b style="font-size:.8rem">⚠ ${L.length} rezervasyon yanlış ürüne bağlı</b>
-    <span style="font-size:.74rem;display:flex;gap:6px;flex-wrap:wrap">${L.map(x=>{ const r=x.r; const mevcut=getPackages().find(p=>p.id===r.pkgId); const n=(r.musteriler||[]).filter(m=>!m.iptal).length;
-      return `<a href="javascript:void 0" onclick="rzAc('${r.id}')" title="Kaydı aç" style="background:#fff;border:1px solid #f59e0b;border-radius:8px;padding:2px 8px;color:#92400e;text-decoration:none;white-space:nowrap"><b>${esc(String(r.voucher||'?'))}</b> · ${esc(_fmtDateTR(r.kalkis)||'—')} · ${n} pax · <span style="opacity:.7">${esc(r.operator||'')} ${esc(mevcut?(mevcut.paketKodu||''):(r.urunKod||''))}</span> → <b>${esc(_resOpAd(x.dogru)||'')} ${esc(x.dogru.paketKodu||'')}</b></a>`; }).join('')}</span>
-    <button class="btn btn-outline btn-sm" style="margin-left:auto;color:#b45309;border-color:#f59e0b" onclick="rzYanlisUrunDuzelt()">🔁 Doğru ürüne taşı</button>
+    <span style="font-size:.74rem;display:flex;gap:6px;flex-wrap:wrap">${L.map(x=>{ const r=x.r; const n=(r.musteriler||[]).filter(m=>!m.iptal).length;
+      return `<a href="javascript:void 0" onclick="rzAc('${r.id}')" title="Kaydı aç" style="background:#fff;border:1px solid #f59e0b;border-radius:8px;padding:2px 8px;color:#92400e;text-decoration:none"><b>${esc(String(r.voucher||'?'))}</b> · ${esc(_fmtDateTR(r.kalkis)||'—')} · ${n} pax${r.durum==='iptal'?' · iptal':''} · <span style="opacity:.7">${esc(_rzYanlisUrunAd(x.pkg))}</span> → <b>${x.dogru?esc(_rzYanlisUrunAd(x.dogru)):'<span style="color:#b91c1c">elle seç</span>'}</b>${x.not?` <i style="opacity:.8">(${esc(x.not)})</i>`:''}</a>`; }).join('')}</span>
+    ${oto?`<button class="btn btn-outline btn-sm" style="margin-left:auto;color:#b45309;border-color:#f59e0b" onclick="rzYanlisUrunDuzelt()">🔁 Doğru ürüne taşı${oto<L.length?' ('+oto+')':''}</button>`:''}
   </div>`;
 }
 // v871: yazarken donma düzeltmesi — arama/sütun süzgecinde tuş başına çizim yok: yazma bitince (250 ms) TEK çizim,
