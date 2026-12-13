@@ -1957,6 +1957,8 @@ tr.knt-kisit td{background:var(--light);padding:8px 10px}
 .vc-nokta{flex:none;width:10px;height:10px;border-radius:5px;margin-top:4px}
 .vc-kon-b{font-weight:600}
 @media(max-width:1100px){.vc-iki{flex-direction:column}.vc-sag{position:static;flex:1 1 auto;width:100%;max-height:none;overflow:visible}}
+/* G-032: kaydı engelleyen eksik alan (ürün kodu / adı) */
+.alan-eksik{border-color:#dc2626 !important;box-shadow:0 0 0 3px rgba(220,38,38,.18) !important}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -2141,7 +2143,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
     <div class="card">
       <div class="card-title"><svg class="ic"><use href="#i-gear"/></svg> Yönetim Paneli <span style="font-weight:500;color:var(--muted);font-size:.7rem;margin-left:auto">Yalnız yönetici</span></div>
       <div id="ynOzet" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px"></div>
-      <div style="margin:4px 0 10px"><button class="btn btn-outline btn-sm" onclick="ynBosUrunTemizle()">🧹 Boş ürün kayıtlarını temizle</button></div>
+      <div id="ynBosUrunSatir" style="display:none;margin:4px 0 10px"><button class="btn btn-outline btn-sm" id="ynBosUrunBtn" onclick="ynBosUrunTemizle()">🧹 Boş ürün kayıtlarını temizle</button></div>
     </div>
     <div class="card" id="ynSeferKart">
       <div class="card-title">🔁 Yanlış ürün sürümüne bağlı seferler <span style="font-weight:500;color:var(--muted);font-size:.7rem;margin-left:10px">Kalkış yılı ürünün sefer tarihlerine uymuyor ama aynı kodlu/operatörlü başka sürüm o yılı kapsıyor (ör. 2026 seferi 2027 ürününde)</span></div>
@@ -3181,7 +3183,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v893 · 14.12.2026';
+const APP_VER='v894 · 14.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -5410,8 +5412,26 @@ function _syncDurumUI(pkg){
   if(inp) inp.value=(pkg&&pkg.kontratTarihi)||'';
 }
 
+// G-032: ürün ancak KODU ya da ADI doluyken kaydedilir (boş ürün kaydı oluşmaz, var olan kayıt boşaltılamaz).
+// Kural yalnız ürün formunun kayıt yolundadır; içe aktarma / çoğaltma / sefer taşıma setPackages'ı doğrudan çağırır, etkilenmez.
+function _urunKimligiVar(p){ return !!String(((p&&p.paketKodu)||'')+((p&&p.paketAdi)||'')).trim(); }
+function _urunBosKayitMi(p){ return !_urunKimligiVar(p)&&!((p.gunler||[]).length)&&!((p.aktiviteler||[]).length)&&!((p.fiyatlandirma||[]).length)&&!((p.oteller||[]).length); }
+function _urunKimlikIsaret(ac){
+  ['paketKodu','paketAdi'].forEach(id=>{ const el=document.getElementById(id); if(!el) return;
+    el.classList.toggle('alan-eksik',!!ac);
+    if(ac&&!el._g032){ el._g032=true; el.addEventListener('input',()=>_urunKimlikIsaret(false)); } });
+}
 function saveCurrentPackage(auto){
   const data = collectData();
+  if(!_urunKimligiVar(data)){
+    if(auto===true) return false; // otomatik kayıt sessizce atlanır; form bellekte "kaydedilmemiş" kalır
+    // Ürün ekranı dışında, açık ürün ve değişiklik yokken Kaydet / Ctrl+S: kaydedilecek bir şey yok
+    if(!currentId&&!isDirty&&document.querySelector('.page.active')?.id!=='page-paket') return false;
+    _urunKimlikIsaret(true);
+    showToast('Ürün kodu ya da adı yazılmadan kaydedilmez','error',4500);
+    return false;
+  }
+  _urunKimlikIsaret(false);
   const pkgs  = getPackages();
   const now   = new Date().toISOString();
   if(currentId){
@@ -10459,8 +10479,7 @@ function hataGunluguAc(){
   showConfirm('🩺','Sistem Hata Günlüğü (son '+L.length+')',metin+'\n\nBu pencerenin ekran görüntüsünü destek için paylaşabilirsiniz.','Tamam',()=>{});
 }
 function ynBosUrunTemizle(){
-  const bos=getPackages().filter(p=>!String((p.paketKodu||'')+(p.paketAdi||'')).trim()
-    &&!((p.gunler||[]).length)&&!((p.aktiviteler||[]).length)&&!((p.fiyatlandirma||[]).length)&&!((p.oteller||[]).length));
+  const bos=getPackages().filter(_urunBosKayitMi);
   if(!bos.length){ showToast('Boş ürün kaydı yok — temiz ✓','success'); return; }
   showConfirm('🧹','Boş Ürünleri Temizle',bos.length+' adet adsız ve içeriksiz ürün kaydı kalıcı olarak silinecek (buluttan da).','Temizle',()=>{
     const ids=new Set(bos.map(p=>p.id));
@@ -10478,6 +10497,9 @@ function renderYonetim(){
     +kart('Uçak listesi',res.length)+kart('Uçak yolcusu',ucakY)
     +kart('Ürün',getPackages().length)+kart('Operatör',getOperators().length)
     +kart('Otel',(getTanimlar().oteller||[]).length)+kart('Bölge',(getTanimlar().bolgeler||[]).length);
+  // G-032: temizleme düğmesi yalnız boş ürün kaydı VARKEN görünür (sayısıyla)
+  const bs=document.getElementById('ynBosUrunSatir'), bb=document.getElementById('ynBosUrunBtn');
+  if(bs){ const n=getPackages().filter(_urunBosKayitMi).length; bs.style.display=n?'':'none'; if(bb) bb.textContent='🧹 Boş ürün kayıtlarını temizle ('+n+')'; }
   const hb=document.getElementById('ynHata');
   const L=window._hataLog||[];
   if(hb) hb.innerHTML=L.length?('<table class="rzmg"><tr><th style="width:70px">Saat</th><th style="width:150px">Kaynak</th><th>Mesaj</th></tr>'+L.map(x=>`<tr><td>${esc(x.t)}</td><td>${esc(x.kaynak)}</td><td>${esc(x.msg)}</td></tr>`).join('')+'</table>'):'<p style="color:var(--muted)">Bu oturumda hata yok.</p>';
