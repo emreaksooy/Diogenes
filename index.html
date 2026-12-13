@@ -3095,7 +3095,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v888 · 13.12.2026';
+const APP_VER='v889 · 13.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -15887,7 +15887,7 @@ function _docApplyOne(col,id,data){
   // v800: yerelde gönderilmemiş değişiklik varsa uzak satırla ALAN BAZLI birleştir, sonra yeniden gönder
   try{ if(data&&typeof data==='object'&&!Array.isArray(data)){
     const yerel=_docSplit(col).find(r=>r.id===id); const base=_docBaseGet(col,id);
-    if(yerel&&base&&_dsig(yerel.data)!==_dsig(base)){
+    if(yerel&&base&&_dsig(yerel.data)!==_dsig(base)&&!_rehberColYazamaz(col)){ // G-024: rehberin yazamadığı defterde "yerel değişiklik" olmaz (transfer sayacı dar önbellekte 1'den başlar → yanlış birleştirme + gönderim denemesi)
       const m=_docBirlestir(base,yerel.data,data);
       if(m&&m.out&&m.degisen.length){ data=m.out; try{ _hataKaydet&&_hataKaydet('BULUT/birleştirme',col+':'+id+' uzak + yerel('+m.degisen.join(',')+')'); }catch(e){}
         const K2={res:'reservations',pnr:'pnrLedger',ops:'operasyon',transfer:'transfer',opsgrup:'opsgrup',rezv:'rezervasyonlar',kontrat:'kontratlar'}; if(K2[col]) setTimeout(()=>{ try{ _cloudQueue(K2[col]); }catch(e){} },300); }
@@ -15933,7 +15933,7 @@ async function _docPush(col){
   rows.forEach(r=>{
     cur.add(r.id);
     const s2=_dsig(r.data);
-    if(sig.get(r.id)!==s2){ ups.push({col,id:r.id,parent:r.parent||null,data:r.data,updated_at:new Date().toISOString(),updated_by:sbUser?sbUser.id:null}); sig.set(r.id,s2); }
+    if(sig.get(r.id)!==s2&&!_rehberOkumaIzi(col,r.id,s2)){ ups.push({col,id:r.id,parent:r.parent||null,data:r.data,updated_at:new Date().toISOString(),updated_by:sbUser?sbUser.id:null}); sig.set(r.id,s2); }
   });
   let del=[...sig.keys()].filter(id=>!cur.has(id));
   if(col==='kontrat'&&del.length&&!_kontratSilIzin(del,cur.size+del.length)) del=[]; // G-016: toplu silme yalnız açık onayla (G-010b kuralı)
@@ -15951,9 +15951,10 @@ async function _docPush(col){
     try{ await sb.from('doc_rows').delete().eq('col','sil').in('id',geriGelen.map(id=>col+':'+id)); }catch(e){}
   }
   // v800: push'tan önce bulut sürümünü al; başkası değiştirdiyse alan bazlı birleştir (yerelde değişen alanlar üstte)
+  let _okundu=false; // G-024
   if(ups.length){ try{
     const idL=ups.map(u=>u.id); const srv=new Map();
-    for(let i=0;i<idL.length;i+=100){ const q=await sb.from('doc_rows').select('id,data').eq('col',col).in('id',idL.slice(i,i+100)); (q.data||[]).forEach(x=>srv.set(x.id,x.data)); }
+    for(let i=0;i<idL.length;i+=100){ const q=await sb.from('doc_rows').select('id,data').eq('col',col).in('id',idL.slice(i,i+100)); if(q.error&&_rehberCihazMi()) throw q.error; (q.data||[]).forEach(x=>srv.set(x.id,x.data)); }
     const sigBase=new Map(); // bulut değişti mi? → bulut sig ≠ base sig
     const atla=new Set();
     ups.forEach(u=>{ const sd=srv.get(u.id); if(!sd||typeof sd!=='object'||Array.isArray(sd)) return; let base=_docBaseGet(col,u.id);
@@ -15973,9 +15974,16 @@ async function _docPush(col){
       const yerelObj=_docSplit(col).find(r=>r.id===u.id); if(yerelObj&&yerelObj.data&&typeof yerelObj.data==='object') _docYerineKoy(yerelObj.data,m.out);
       u.data=m.out; sig.set(u.id,_dsig(m.out));
       try{ _hataKaydet&&_hataKaydet('BULUT/birleştirme',col+':'+u.id+' push öncesi bulut değişmişti → birleştirildi ('+m.degisen.join(',')+')'); }catch(e){} });
+    // G-024 (yalnız gerçek rehber cihazı): buluttaki satırla içeriği AYNI olan satır yazılmaz — bayat imza, farklı anahtar sırası ya da yalnız
+    // _tdInit varsayılanı eklenmiş grup dosyası "değişiklik" değildir. (Diğer rollerde bu durum ayrı görevde ele alınacak.)
+    if(_rehberCihazMi()) ups.forEach(u=>{ if(atla.has(u.id)||!srv.has(u.id)) return;
+      if(_rehberAyni(col,u.id,u.data,srv.get(u.id))){ atla.add(u.id); sig.set(u.id,_dsig(u.data)); _docBaseSet(col,u.id,u.data); } });
     try{ ['res','rezv','ops','transfer','opsgrup','pnr','kontrat'].includes(col)&&_docKaydetYerel&&_docKaydetYerel(col); }catch(e){}
     if(atla.size){ for(let i=ups.length-1;i>=0;i--) if(atla.has(ups[i].id)) ups.splice(i,1); }
+    _okundu=true;
   }catch(e){ console.warn('push öncesi birleştirme',e); } }
+  // G-024: rehber cihazı, buluttaki sürümü okuyamadıysa körlemesine yazmaz (karşılaştıramadığı satırı göndermez) — sonraki denemede gider
+  if(ups.length&&!_okundu&&_rehberCihazMi()){ ups.forEach(u=>sig.delete(u.id)); throw new Error('bulut okunamadı — gönderim ertelendi ('+col+')'); }
   for(let i=0;i<ups.length;i+=50){
     const dilim=ups.slice(i,i+50);
     let r; try{ r=await sb.from('doc_rows').upsert(dilim); }catch(e){ r={error:e}; }
@@ -16569,6 +16577,7 @@ function _bulutBekliyorGoster(){
 }
 
 function _cloudQueue(kind,neden){
+  if(_rehberYazamaz(kind)){ try{ clearTimeout(_cloudT[kind]); window._cloudBekleyen&&window._cloudBekleyen.delete(kind); }catch(e){} return; } // G-024: rehberin yazma hakkı olmayan defter kuyruğa hiç girmez
   if(_kvDefterMi(kind)) _kvKuyruk(kind,neden); // G-014: bulut kapalıyken de (çevrimdışı düzenleme) kalıcı işaret
   if(!_cloudOn) return;
   (window._cloudBekleyen=window._cloudBekleyen||new Set()).add(kind);
@@ -16577,6 +16586,12 @@ function _cloudQueue(kind,neden){
   if(!window._cloudEsitlendi){ _cloudT[kind]=setTimeout(()=>_cloudQueue(kind,'tekrar'),3000); return; } // v835: ilk başarılı bulut çekimi tamamlanmadan HİÇBİR şey gönderilmez
   _cloudT[kind]=setTimeout(()=>_cloudPushKind(kind).catch(e=>{
     const m=(e&&(e.message||e.error_description))||'yetki/bağlantı';
+    if(_rehberCihazMi()&&_rehberReddiMi(e,m)){ // G-024: rehbere kırmızı hata gösterilmez, 15 sn'lik yeniden deneme yok; yerel hata günlüğüne yazılır (rehbildirim: kirli işareti kalır, sonraki açılışta yeniden denenir · ops / opsgrup satırı: sonraki çekimde buluttaki hale döner)
+      console.warn('REHBER yazma reddi',kind,e);
+      try{ _hataKaydet('REHBER/yazma reddi',_bulutEtiket(kind)+' ('+kind+'): '+m); }catch(e2){}
+      try{ window._cloudBekleyen&&window._cloudBekleyen.delete(kind); window._cloudHata&&window._cloudHata.delete(kind); }catch(e2){}
+      try{ if(window._cloudBekleyen&&window._cloudBekleyen.size) _bulutBekliyorGoster(); else if(!window._pushBusy) _setCloud('ok','Bulut: bağlı'); }catch(e2){}
+      return; }
     console.error('BULUT YAZMA HATASI',kind,e);
     _hataKaydet('BULUT/'+kind,m);
     (window._cloudHata=window._cloudHata||new Set()).add(kind);
@@ -16588,6 +16603,7 @@ function _cloudQueue(kind,neden){
 }
 async function _cloudPushKind(kind){
   if(!_cloudOn) return;
+  if(_rehberYazamaz(kind)){ window._cloudBekleyen&&window._cloudBekleyen.delete(kind); return; } // G-024 (rol, kuyruğa girdikten sonra belli olduysa)
   window._pushBusy=(window._pushBusy||0)+1;
   try{ _setCloud('ok','Bulut: gönderiliyor… ('+kind+')'); }catch(e){}
   try{ const r=await _cloudPushKindIc(kind); (window._cloudHata=window._cloudHata||new Set()).delete(kind); window._cloudBekleyen&&window._cloudBekleyen.delete(kind); window._sonGonderim=new Date().toISOString(); return r; }
@@ -17008,7 +17024,7 @@ async function _cloudStart(session){
     if(sbRol==='yonetici'){
       sb.from('profiles').select('email,ad,rol').then(pr=>{ if(!pr.error&&Array.isArray(pr.data)){ if(Array.isArray(_ekipCache)&&_kvAnlam('ekip',pr.data)===_kvAnlam('ekip',_ekipCache)) return; /* G-014: profiller önbellekle aynı → kuyruk yok */ _ekipCache=pr.data; idbSet('ekip',_ekipCache); _cloudQueue('ekip','açılış'); renderPano&&renderPano(); } }).catch(()=>{});
     }
-    if(!_rehberDarMi()) _dailyBackup(); // G-020: dar kipteki rehber yedek almaz (önbelleği dar; zaten yazma yetkisi yok)
+    if(!_rehberCihazMi()) _dailyBackup(); // G-020 / G-024: rehber (dar kipte de tam kipte de) yedek almaz — yazma yetkisi yok
   }catch(e){
     console.warn('cloud start',e);
     try{ window._sonBulutHata=(e&&(e.message||String(e)))||'?'; }catch(e2){}
@@ -17435,13 +17451,17 @@ function _rehberDarUygula(P){
     // dar kümede olmayan yerel satır: yalnız rehberin yazabildiği türde VE gönderilmemişse korunur
     //   - imzası var ama içerik farklı → bu cihazda değişmiş, gönderilmemiş (v799 kuralı)
     //   - imzası yok → hiç gönderilmemiş; yalnız rehberin seferleriyle ilgiliyse (eski cihaz kalıntısı gönderilmesin)
+    // G-024: imzası olan satırda da "ilgili" şartı aranır — imza bayat kalmış olabilir (telefon, buluttan gelen satırı önbelleğe yazıp
+    //   imza kaydı (800 ms) yazılmadan kapanırsa: içerik = bulut, imza eski → "değişmiş" görünür). Rehberin seferiyle ilgisi olmayan
+    //   satır tutulmaz ve gönderilmez; düşen her satır yerel günlüğe yazılır.
     const kalan=[];
     if(YAZAR[col]) yerel.forEach((r,id)=>{
       if(uzak.has(id)||_silTomb.has(col+':'+id)||id==='meta:seq') return;
       const s=sig.get(id);
-      if(s!=null){ if(_dsig(r.data)!==s) kalan.push(r); return; }
+      if(s!=null&&_dsig(r.data)===s) return; // eşitlenmiş; dar kümede değil → önbellekten çıkar
       const ilgili=col==='ops'?P.S.has(id):_rehberGrupSeferler(r.data||{}).some(k=>P.S.has(k));
       if(ilgili) kalan.push(r);
+      else{ try{ _hataKaydet('REHBER/düşen yerel değişiklik',YAZAR[col]+' · '+(col==='ops'?id:(id+' ['+_rehberGrupSeferler(r.data||{}).join(', ')+']'))+' — rehberin turlarıyla ilgisiz, gönderilmedi'); }catch(e){} }
     });
     // yerelde olup bulutta DEĞİŞMEMİŞ satır yerinde kalır (varsa gönderilmemiş değişikliğiyle); diğerleri aşağıda uygulanır
     const uygula=[], tut=[];
@@ -17476,8 +17496,48 @@ function _rehberBekleyenGonder(){
   try{
     if(!_rehberDarMi()||!_cloudOn) return;
     [['ops','operasyon'],['opsgrup','opsgrup']].forEach(x=>{ const sig=_docSig[x[0]];
-      if(_docSplit(x[0]).some(r=>sig.get(r.id)!==_dsig(r.data))) _cloudQueue(x[1]); });
+      if(_docSplit(x[0]).some(r=>{ const s=_dsig(r.data); return sig.get(r.id)!==s&&!_rehberOkumaIzi(x[0],r.id,s); })) _cloudQueue(x[1]); }); // G-024: okurken eklenen varsayılan "bekleyen" değildir
   }catch(e){ console.warn('rehber bekleyen',e); }
+}
+// ═══ G-024: REHBER CİHAZI YALNIZ GERÇEKTEN DEĞİŞTİRDİĞİ SATIRI GÖNDERİR ═══
+// Gerçek rehber cihazı (dar kipte de tam kipte de; yöneticinin "rol önizleme"si DEĞİL). Diğer rollerde aşağıdakilerin hiçbiri çalışmaz.
+function _rehberCihazMi(){ return sbRol==='rehber'&&_rolGercek==null; }
+// Rehberin yazma hakkı olan türler (RLS — supabase/rls_sikilastir_v1.sql: doc_rows ops + opsgrup, kv_store rehbildirim).
+// Diğer türler rehber cihazında gönderim kuyruğuna HİÇ girmez (RLS'e güvenip hata göstermek yok).
+function _rehberYazamaz(kind){ return _rehberCihazMi()&&kind!=='operasyon'&&kind!=='opsgrup'&&kind!=='rehbildirim'; }
+function _rehberColYazamaz(col){ return _rehberCihazMi()&&col!=='ops'&&col!=='opsgrup'; }
+// Bulut bir yazmayı YETKİ nedeniyle mi reddetti (ağ / zaman aşımı değil)
+function _rehberReddiMi(e,m){ try{ return (e&&String(e.code||'')==='42501')||/row-level security|permission denied|not authorized|violates/i.test(String(m||'')); }catch(e2){ return false; } }
+// "Okuma izi": rehber tur dosyasını AÇARKEN / gezerken ekran kodu grup kaydına bellekte varsayılan alan ekler (_tdInit: yevmiye, araclar,
+// kur…; Satış sekmesi: tanımlı satış paketleri). Bunlar rehberin değişikliği değildir → satırın o haldeki imzası burada tutulur; satır bu
+// haldeyken "değişmiş" sayılmaz ve gönderilmez. Rehber gerçekten bir şey yazınca imza değişir → satır (eklenenlerle birlikte) gider.
+function _rehberIzOku(){ if(window._rehberOkumaIz) return window._rehberOkumaIz; let o=null; try{ o=JSON.parse(localStorage.getItem('dmc_rehberOkumaIz')||'null'); }catch(e){} return window._rehberOkumaIz=(o&&typeof o==='object'&&!Array.isArray(o))?o:{}; }
+function _rehberOkumaIzi(col,id,imza){ return col==='opsgrup'&&_rehberCihazMi()&&_rehberIzOku()[id]===imza; }
+function _rehberOkuma(gid,g,fn){
+  if(!_rehberCihazMi()||!gid||!g) return fn();
+  let once=null; try{ once=_dsig(g); }catch(e){}
+  const sonuc=fn();
+  try{ const sonra=_dsig(g);
+    if(once!=null&&sonra!==once){ const id='grup:'+gid, iz=_rehberIzOku();
+      if(_docSig.opsgrup.get(id)===once||iz[id]===once){ // satır temizdi (bulutla aynı ya da yalnız önceki okuma izi) → yeni hali de "okuma"
+        iz[id]=sonra; const var_=getOpsGrup().gruplar||{}; Object.keys(iz).forEach(k=>{ if(!var_[k.slice(5)]) delete iz[k]; });
+        try{ localStorage.setItem('dmc_rehberOkumaIz',JSON.stringify(iz)); }catch(e){} } }
+  }catch(e){}
+  return sonuc;
+}
+// Gönderilmek üzere olan satır buluttaki satırla içerik olarak aynı mı (anahtar sırasından bağımsız). Grup dosyasında "aynı":
+// bulut satırına _tdInit varsayılanları uygulanınca yerelle aynı (yalnız varsayılan eklenmiş satır değişiklik sayılmaz).
+function _rehberAyni(col,id,yerel,bulut){
+  try{
+    if(!bulut||typeof bulut!=='object'||!yerel||typeof yerel!=='object') return false;
+    const y=_kvCanon(yerel); if(y===_kvCanon(bulut)) return true;
+    if(col!=='opsgrup'||id.indexOf('grup:')!==0||Array.isArray(bulut)) return false;
+    const b=JSON.parse(JSON.stringify(bulut));
+    const uy=(Array.isArray(yerel.uyeler)&&yerel.uyeler.length)?yerel.uyeler:((yerel.sefer&&yerel.sefer.pkgId)?[{pkgId:yerel.sefer.pkgId}]:[]);
+    _tdInit(b,{uyeler:uy});
+    if(!bulut.gunSay&&(yerel.gunSay===''||yerel.gunSay===b.gunSay)) b.gunSay=yerel.gunSay; // gün sayısı varsayılanı (yolcusuz dosyada boş kalır)
+    return _kvCanon(b)===y;
+  }catch(e){ return false; }
 }
 // uzaktan değişiklik dar kümeyi büyütüyorsa (yeni tur ataması, gruba yeni sefer) kısa süre sonra dar çekim yinelenir
 function _rehberDarYenile(neden){
@@ -22263,7 +22323,7 @@ function _ogResolve(){
   return window._ogResolveMemo=_ogResolveHesap();
 }
 function _ogResolveHesap(){
-  if((!window._ogBakimTs||Date.now()-window._ogBakimTs>5000)&&(window._cloudEsitlendi||!_cloudOn)&&!window._rehberErken){ // v835: bakım yalnız bulutla eşitlenmiş oturumda (G-020: rehberin erken çiziminde — bulut gelmeden — çalışmaz)
+  if((!window._ogBakimTs||Date.now()-window._ogBakimTs>5000)&&(window._cloudEsitlendi||!_cloudOn)&&!window._rehberErken&&!_rehberCihazMi()){ // v835: bakım yalnız bulutla eşitlenmiş oturumda (G-020: rehberin erken çiziminde — bulut gelmeden — çalışmaz · G-024: rehber cihazında HİÇ çalışmaz — eksik veriyle bakım yapılmaz, bakımı ofis cihazı yapar)
     window._ogBakimTs=Date.now();
     _ogHayaletTemizle();
     _ogCiftBirlestir();
@@ -23142,7 +23202,7 @@ function tdSatisPaketleriGetir(sessiz){
     g.satislar.push({id:R_GID(),ad:a.ad,alis:'',satis:String(a.fiyat||''),pax:'',odeme:'',komTip:a.komTip||'%',komDeg:(a.komDeg!=null&&a.komDeg!=='')?String(a.komDeg):'',rez:'',ozel:false,not:'',ekleyen:'',fiyatGizli:!!a.fiyatGizli,icerik:String(a.icerik||'')});
     n++;
   });
-  if(n||guncel) _tdSave();
+  if((n||guncel)&&!(sessiz&&_rehberCihazMi())) _tdSave(); // G-024: ekran çizilirken (sessiz) rehber cihazında yalnız bellekte — yazma üretmez
   if(!sessiz){
     if(n||guncel){ renderOpsGrup(); showToast((n?n+' paket eklendi':'')+(n&&guncel?' · ':'')+(guncel?guncel+' paketin fiyat/komisyonu güncellendi':''),'success'); }
     else showToast('Yeni/değişen paket yok — paketler Satış Paketleri tanımından gelir','error',5500);
@@ -23219,6 +23279,9 @@ function _tdHesapDom(){
 }
 // ── ana render ──
 function renderTurDosyasi(box){
+  // G-024: rehber cihazında dosyanın ÇİZİMİ sırasında grup kaydına bellekte eklenenler (varsayılan alanlar, tanımlı satış paketleri…)
+  // "rehber değiştirdi" sayılmaz — çizimin tamamı "okuma" olarak izlenir (veri/255 _rehberOkuma). Diğer rollerde bu dal çalışmaz.
+  if(_rehberCihazMi()&&!window._rehberOkumada){ window._rehberOkumada=true; try{ return _rehberOkuma(_tdGid,_tdG(),()=>renderTurDosyasi(box)); } finally{ window._rehberOkumada=false; } }
   const g=_tdG(), E=_tdE();
   if(!g||!E){ _tdGid=null; renderOpsGrup(); return; }
   _tdInit(g,E);
