@@ -2082,6 +2082,10 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
       <div class="card-title">🏬 Silinmiş mağaza kayıtları <span style="font-weight:500;color:var(--muted);font-size:.7rem;margin-left:10px">Elle ya da kendiliğinden (kalıntı temizliği, birleşme) silinmiş mağaza muhasebe kayıtları — seçip geri getirebilirsiniz</span></div>
       <div id="ynMagSilinen" style="font-size:.78rem"></div>
     </div>
+    <div class="card" id="ynBildirimKart">
+      <div class="card-title">✉ Bildirim ayarları <span style="font-weight:500;color:var(--muted);font-size:.7rem;margin-left:10px">Telegram hedefleri, deneme mesajı ve son gönderimler — mesajlar sunucudan gider</span></div>
+      <div id="ynBildirim" style="font-size:.78rem"></div>
+    </div>
     <div class="card">
       <div class="card-title"><svg class="ic"><use href="#i-file"/></svg> Yedekleme</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -3095,7 +3099,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v889 · 13.12.2026';
+const APP_VER='v890 · 13.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -10330,6 +10334,7 @@ function renderYonetim(){
   if(hb) hb.innerHTML=L.length?('<table class="rzmg"><tr><th style="width:70px">Saat</th><th style="width:150px">Kaynak</th><th>Mesaj</th></tr>'+L.map(x=>`<tr><td>${esc(x.t)}</td><td>${esc(x.kaynak)}</td><td>${esc(x.msg)}</td></tr>`).join('')+'</table>'):'<p style="color:var(--muted)">Bu oturumda hata yok.</p>';
   try{ renderYnSefer(); }catch(e){}
   try{ renderYnMagSilinen(); }catch(e){} // G-022
+  try{ renderYnBildirim(); }catch(e){} // G-021a
 }
 // ═══ v710: Sefer ↔ ürün sürümü düzeltme ═══
 // Aynı kod + aynı operatörün sezon sürümleri (2025/26, 2027…) arasında yanlış ürüne bağlanmış seferleri bulur.
@@ -10576,6 +10581,136 @@ function ynMagSilGeriGetir(){
     showToast(R.geri.length+' kayıt geri getirildi'+(R.engel.length?' · '+R.engel.length+' kayıt getirilemedi (aktif kayıt var)':''),R.engel.length?'error':'success',6000);
     renderYnMagSilinen(); try{ renderYonetim(); }catch(e){}
   });
+}
+// ═══ G-021a (v890) — YÖNETİM PANELİ › Bildirim ayarları (yalnız yönetici) ═══
+// Hedef listesi (anahtar → Telegram sohbet numarası), "Deneme mesajı gönder", son 20 gönderim.
+// Tablolar: bildirim_hedef, bildirim_kuyruk (supabase/bildirim-v1.sql). Eşitleme katmanından GEÇMEZ: doğrudan sb.from(...).
+// Bot ANAHTARI tarayıcıya hiç inmez; mesajı sunucudaki "bildirim-gonder" parçası yollar.
+// _bildirimOlay kancasına (rehber/262) bu parçada DOKUNULMAZ — no-show bağlantısı G-021b.
+function _ynBlDurum(){ return window._ynBl=window._ynBl||{asama:'yok',hedefler:[],son:[],hataMetni:'',form:null,sec:'',sonuc:null,mesgul:false}; }
+function _ynBlYetkili(){ return _mgYonetici()&&_acl('yonetim')==='e'; }
+// Tablo henüz kurulmamış mı? (betik uygulanmamış → PostgREST "tablo yok" der)
+function _blTabloYokMu(err){ if(!err) return false; const k=String(err.code||''), m=String(err.message||err.details||err||'');
+  return k==='42P01'||k==='PGRST205'||k==='PGRST204'||/does not exist|schema cache|could not find the table|relation .* does not exist/i.test(m); }
+function _blZaman(z){ if(!z) return '—'; try{ return new Date(z).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }catch(e){ return '—'; } }
+// Deneme mesajının kuyruk satırı (SAF: yalnız alanları üretir)
+function _blDenemeSatir(hedef,kim,simdi){
+  return {olusturan:String(kim||''),olay:'deneme',kanal:'telegram',hedef:String(hedef||''),
+    metin:'Diogenes sistemi — deneme mesajı, '+_blZaman(simdi||new Date()),ek:null,durum:'bekliyor'}; }
+// Hedef formu denetimi (SAF). Dönen: {hata} ya da {kayit}
+function _blHedefDenetle(f){
+  const anahtar=String((f&&f.anahtar)||'').trim().toLowerCase(), chat=String((f&&f.chat_id)||'').trim(), ad=String((f&&f.ad)||'').trim().slice(0,80);
+  if(!/^[a-z0-9][a-z0-9_:\-]{0,59}$/.test(anahtar)) return {hata:'Anahtar küçük harf, rakam, "-", "_" ya da ":" olmalı (ör. test, operasyon)'};
+  if(!/^-?\d{4,20}$/.test(chat)) return {hata:'Chat id yalnız rakamdan oluşur (grupta başında "-" olur). Bota /kimlik yazınca gelen numarayı girin.'};
+  return {kayit:{anahtar,kanal:'telegram',chat_id:chat,ad,aktif:!(f&&f.aktif===false),guncelleme:new Date().toISOString()}}; }
+async function ynBildirimYukle(){
+  const S=_ynBlDurum(); if(!_ynBlYetkili()) return;
+  if(!_cloudOn||!sb){ S.asama='bulutsuz'; renderYnBildirim(); return; }
+  S.asama='yukleniyor'; renderYnBildirim();
+  try{
+    const h=await sb.from('bildirim_hedef').select('anahtar,kanal,chat_id,ad,aktif,guncelleme').order('anahtar');
+    if(h.error) throw h.error;
+    const k=await sb.from('bildirim_kuyruk').select('id,olusturma,olusturan,olay,hedef,metin,durum,deneme,son_hata,gonderim_zamani').order('olusturma',{ascending:false}).limit(20);
+    if(k.error) throw k.error;
+    S.hedefler=Array.isArray(h.data)?h.data:[]; S.son=Array.isArray(k.data)?k.data:[]; S.asama='hazir'; S.hataMetni='';
+    if(!S.hedefler.some(x=>x.anahtar===S.sec)) S.sec=(S.hedefler.find(x=>x.aktif)||S.hedefler[0]||{}).anahtar||'';
+  }catch(e){
+    if(_blTabloYokMu(e)){ S.asama='kurulum'; S.hataMetni=''; }
+    else { S.asama='hata'; S.hataMetni=String((e&&e.message)||e||'bilinmeyen hata').slice(0,300); }
+  }
+  renderYnBildirim();
+}
+function ynBildirimSec(v){ _ynBlDurum().sec=String(v||''); }
+function ynBildirimForm(anahtar){ const S=_ynBlDurum(); if(!_ynBlYetkili()) return;
+  if(anahtar==null){ S.form=null; }
+  else { const h=S.hedefler.find(x=>x.anahtar===anahtar); S.form=h?{yeni:false,anahtar:h.anahtar,ad:h.ad||'',chat_id:h.chat_id||'',aktif:h.aktif!==false}:{yeni:true,anahtar:S.hedefler.length?'':'test',ad:'',chat_id:'',aktif:true}; }
+  S.sonuc=null; renderYnBildirim(); }
+async function ynBildirimHedefKaydet(){
+  const S=_ynBlDurum(); if(!_ynBlYetkili()){ showToast('Bu işlemi yalnız yönetici yapabilir','error'); return; }
+  if(!_cloudOn||!sb||!S.form||S.mesgul) return;
+  const al=id=>{ const e=document.getElementById(id); return e?e.value:''; };
+  const akt=document.getElementById('ynBlAktif');
+  const D=_blHedefDenetle({anahtar:S.form.yeni?al('ynBlAnahtar'):S.form.anahtar,ad:al('ynBlAd'),chat_id:al('ynBlChat'),aktif:akt?akt.checked:true});
+  if(D.hata){ showToast(D.hata,'error',6000); return; }
+  if(S.form.yeni&&S.hedefler.some(x=>x.anahtar===D.kayit.anahtar)){ showToast('Bu anahtar zaten var — listeden düzenleyin','error'); return; }
+  S.mesgul=true;
+  try{
+    const r=await sb.from('bildirim_hedef').upsert(D.kayit);
+    if(r.error) throw r.error;
+    S.form=null; S.sec=D.kayit.anahtar; showToast('Hedef kaydedildi: '+D.kayit.anahtar,'success');
+  }catch(e){ showToast('Kaydedilemedi: '+String((e&&e.message)||e).slice(0,200),'error',6000); }
+  S.mesgul=false;
+  await ynBildirimYukle();
+}
+async function ynBildirimDeneme(){
+  const S=_ynBlDurum(); if(!_ynBlYetkili()){ showToast('Bu işlemi yalnız yönetici yapabilir','error'); return; }
+  if(!_cloudOn||!sb||S.asama!=='hazir'||S.mesgul) return;
+  const h=S.hedefler.find(x=>x.anahtar===S.sec);
+  if(!h){ showToast('Önce bir hedef ekleyip seçin','error'); return; }
+  if(h.aktif===false){ showToast('Seçili hedef kapalı — önce "aktif" yapın','error'); return; }
+  const satir=_blDenemeSatir(h.anahtar,(sbUser&&sbUser.email)||'',new Date());
+  S.mesgul=true; S.sonuc={tip:'bilgi',metin:'Gönderiliyor…'}; renderYnBildirim();
+  try{
+    const e1=await sb.from('bildirim_kuyruk').insert(satir);
+    if(e1.error) throw e1.error;
+    let g=null, gHata='';
+    try{
+      const r=await sb.functions.invoke('bildirim-gonder',{body:{}});
+      if(r.error){ gHata=String(r.error.message||r.error);
+        try{ const j=await r.error.context.json(); if(j&&j.hata_metni) gHata=String(j.hata_metni); }catch(_e){} }
+      else g=r.data;
+    }catch(e2){ gHata=String((e2&&e2.message)||e2); }
+    if(g&&typeof g==='object'){
+      const iyi=(+g.gonderildi||0)>0&&!(+g.hata||0);
+      S.sonuc={tip:iyi?'iyi':'kotu',metin:(iyi?'Mesaj gönderildi. ':'Gönderim tamamlanmadı — aşağıdaki listede hata sütununa bakın. ')+'Gönderildi: '+(+g.gonderildi||0)+' · hata: '+(+g.hata||0)+' · bekleyen: '+(+g.kalan||0)};
+    } else S.sonuc={tip:'kotu',metin:'Mesaj sıraya yazıldı ama sunucudaki gönderici çağrılamadı (kurulum tamamlanmamış olabilir): '+gHata.slice(0,200)};
+  }catch(e){
+    S.sonuc=_blTabloYokMu(e)?{tip:'kotu',metin:'Kurulum bekleniyor: bildirim tabloları henüz oluşturulmamış.'}:{tip:'kotu',metin:'Mesaj sıraya yazılamadı: '+String((e&&e.message)||e).slice(0,200)};
+  }
+  S.mesgul=false;
+  await ynBildirimYukle();
+}
+function renderYnBildirim(){
+  const kart=document.getElementById('ynBildirimKart'), el=document.getElementById('ynBildirim'); if(!el) return;
+  if(!_ynBlYetkili()){ if(kart) kart.style.display='none'; el.innerHTML=''; return; }
+  if(kart) kart.style.display='';
+  const S=_ynBlDurum();
+  if(!_cloudOn||!sb){ el.innerHTML='<p style="color:var(--muted)">Bulut bağlantısı yok — bildirimler sunucudan gönderilir.</p>'; return; }
+  if(S.asama==='yok'){ el.innerHTML='<p style="color:var(--muted)">Yükleniyor…</p>'; ynBildirimYukle(); return; }
+  if(S.asama==='yukleniyor'&&!S.hedefler.length&&!S.son.length){ el.innerHTML='<p style="color:var(--muted)">Yükleniyor…</p>'; return; }
+  const yenile='<button class="btn btn-outline btn-sm" onclick="ynBildirimYukle()">↻ Yenile</button>';
+  if(S.asama==='kurulum'||S.asama==='bulutsuz'){ el.innerHTML='<div data-ynbl="kurulum" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="background:#fef3c7;color:#92400e;font-weight:700;padding:3px 10px;border-radius:8px">Kurulum bekleniyor</span><span style="color:var(--muted)">Bildirim tabloları henüz oluşturulmamış. Kurulum adımları tamamlanınca bu kart kendiliğinden çalışır.</span>'+yenile+'</div>'; return; }
+  if(S.asama==='hata'){ el.innerHTML='<div data-ynbl="hata" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="color:#b91c1c">Bildirim ayarları okunamadı: '+esc(S.hataMetni)+'</span>'+yenile+'</div>'; return; }
+  const inp='padding:4px 7px;border:1.5px solid var(--border);border-radius:7px;font-family:inherit;font-size:.76rem';
+  const rozet=(d)=>{ const R={gonderildi:['gönderildi','#dcfce7;color:#166534'],bekliyor:['bekliyor','#fef3c7;color:#92400e'],hata:['hata','#fee2e2;color:#b91c1c'],iptal:['iptal','#f3f4f6;color:#374151']}[d]||[d,'#f3f4f6;color:#374151'];
+    return `<span style="background:${R[1]};border-radius:5px;padding:1px 7px;font-size:.68rem;font-weight:700">${esc(R[0])}</span>`; };
+  let h=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b>Hedefler</b><span style="color:var(--muted)">${S.hedefler.length} kayıt</span>
+    <span style="margin-left:auto;display:flex;gap:6px"><button class="btn btn-outline btn-sm" onclick="ynBildirimForm('')">＋ Hedef ekle</button>${yenile}</span></div>`;
+  h+=S.hedefler.length?`<div style="overflow-x:auto"><table class="rzmg" data-ynbl="hedefler"><tr><th>Anahtar</th><th>Ad</th><th>Chat id</th><th>Durum</th><th style="width:80px"></th></tr>
+    ${S.hedefler.map(x=>`<tr${x.aktif===false?' style="opacity:.6"':''}><td><b>${esc(x.anahtar)}</b></td><td>${esc(x.ad||'—')}</td><td style="font-family:ui-monospace,monospace">${esc(x.chat_id||'')}</td><td>${x.aktif===false?'kapalı':'<span style="color:#166534;font-weight:700">aktif</span>'}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="ynBildirimForm(decodeURIComponent('${encodeURIComponent(x.anahtar)}'))">Düzenle</button></td></tr>`).join('')}</table></div>`
+    :'<p style="color:var(--muted)">Henüz hedef yok. Bota <b>/kimlik</b> yazıp gelen numarayı "Hedef ekle" ile girin.</p>';
+  if(S.form){ const F=S.form;
+    h+=`<div data-ynbl="form" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0;padding:8px 10px;background:var(--light);border-radius:10px">
+      <b>${F.yeni?'Yeni hedef':'Düzenle: '+esc(F.anahtar)}</b>
+      ${F.yeni?`<input id="ynBlAnahtar" value="${esc(F.anahtar)}" placeholder="anahtar (ör. test)" style="${inp};width:130px">`:''}
+      <input id="ynBlAd" value="${esc(F.ad)}" placeholder="ad (ör. Emre — deneme)" style="${inp};width:180px">
+      <input id="ynBlChat" value="${esc(F.chat_id)}" placeholder="chat id" inputmode="numeric" style="${inp};width:150px">
+      <label style="display:flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" id="ynBlAktif" ${F.aktif?'checked':''}> aktif</label>
+      <button class="btn btn-primary btn-sm" onclick="ynBildirimHedefKaydet()">Kaydet</button>
+      <button class="btn btn-outline btn-sm" onclick="ynBildirimForm(null)">Vazgeç</button></div>`; }
+  const sR={iyi:'#166534',kotu:'#b91c1c',bilgi:'var(--muted)'};
+  h+=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 4px">
+    <b>Deneme mesajı</b>
+    <select id="ynBlSec" onchange="ynBildirimSec(this.value)" style="${inp}" ${S.hedefler.length?'':'disabled'}>${S.hedefler.map(x=>`<option value="${esc(x.anahtar)}" ${x.anahtar===S.sec?'selected':''}>${esc(x.anahtar)}${x.ad?' — '+esc(x.ad):''}${x.aktif===false?' (kapalı)':''}</option>`).join('')}</select>
+    <button class="btn btn-primary btn-sm" ${S.hedefler.length&&!S.mesgul?'':'disabled'} onclick="ynBildirimDeneme()">✉ Deneme mesajı gönder</button>
+    ${S.sonuc?`<span data-ynbl="sonuc" style="font-weight:700;color:${sR[S.sonuc.tip]||sR.bilgi}">${esc(S.sonuc.metin)}</span>`:''}</div>`;
+  h+=`<div style="margin-top:10px"><b>Son 20 gönderim</b></div>`;
+  h+=S.son.length?`<div style="overflow-x:auto"><table class="rzmg" data-ynbl="son"><tr><th style="width:130px">Zaman</th><th style="width:90px">Olay</th><th style="width:120px">Hedef</th><th style="width:90px">Durum</th><th>Hata</th></tr>
+    ${S.son.map(x=>`<tr><td>${esc(_blZaman(x.olusturma))}</td><td>${esc(x.olay||'')}</td><td>${esc(x.hedef||'')}</td><td>${rozet(x.durum)}</td><td style="color:#b91c1c">${esc(x.son_hata||'')}${x.durum==='bekliyor'&&(+x.deneme||0)>0?` <span style="color:var(--muted)">(${+x.deneme}/5 deneme)</span>`:''}</td></tr>`).join('')}</table></div>`
+    :'<p style="color:var(--muted)">Henüz gönderim yok.</p>';
+  h+='<div style="font-size:.68rem;color:var(--muted);margin-top:6px">Mesajlar sunucudan gönderilir; bot anahtarı bu sayfada ya da tabloda tutulmaz. Bu parçada yalnız deneme mesajı vardır.</div>';
+  el.innerHTML=h;
 }
 // ═══════════════ REZERVASYON INTAKE ═══════════════
 let _rzCur=null;
