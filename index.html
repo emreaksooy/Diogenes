@@ -1849,6 +1849,18 @@ tr.knt-kisit td{background:var(--light);padding:8px 10px}
 .rzuy-s.t-kontenjan,.rzuy-s.t-stop{font-weight:700;color:#b91c1c}
 .rzuy-btn{margin-top:4px;border-color:#fdba74;color:#9a3412;background:#fff}
 .rzuy-ok{margin-top:2px;font-size:.7rem;font-weight:800;color:#166534}
+/* G-020: rehber ekranı — "güncelleniyor" şeridi + ilk açılış iskeleti */
+#rehberSerit{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:9px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-size:.8rem;font-weight:700}
+#rehberSerit::before{content:"";width:13px;height:13px;flex:none;border:2px solid #bfdbfe;border-top-color:#1e40af;border-radius:50%;animation:rhsDon .9s linear infinite}
+#rehberSerit.uyari{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+#rehberSerit.uyari::before{display:none}
+@keyframes rhsDon{to{transform:rotate(360deg)}}
+.rhsk-cubuk{height:6px;border-radius:4px;background:var(--border,#e5e7eb);overflow:hidden;margin-bottom:14px}
+.rhsk-cubuk>div{height:100%;background:var(--primary,#f26522);border-radius:4px;transition:width .3s}
+.rhsk-satir{padding:13px 6px;border-bottom:1px solid var(--border,#e5e7eb)}
+.rhsk-cizgi{height:13px;border-radius:6px;background:linear-gradient(90deg,#eef1f5 25%,#e2e6ec 37%,#eef1f5 63%);background-size:400% 100%;animation:rhskPar 1.3s ease infinite}
+.rhsk-cizgi.kisa{height:10px;margin-top:8px}
+@keyframes rhskPar{0%{background-position:100% 50%}100%{background-position:0 50%}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -3056,7 +3068,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v886 · 13.12.2026';
+const APP_VER='v887 · 13.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -3289,7 +3301,7 @@ function _opsStat(y){ if(!y||_durumEff(y)!=='opsiyon'||!y.opsTarih) return null;
 
 // ── kaynak: motor/180-motor-sefer-surum-duzeltme ──
 async function doLogout(){
-  try{ localStorage.removeItem('dmc_rolCache'); }catch(e){}
+  try{ localStorage.removeItem('dmc_rolCache'); localStorage.removeItem('dmc_sonEmail'); }catch(e){}
   try{ await sb.auth.signOut(); }catch(e){}
   location.reload();
 }
@@ -10320,7 +10332,7 @@ async function doLogin(){
   try{
     const {data,error}=await _zam(sb.auth.signInWithPassword({email:em,password:pw}),20,'Sunucu 20 saniyedir yanıt vermiyor. Supabase projesi uyumuş olabilir — supabase.com üzerinden projeyi açıp "Restore project" düğmesine basın, 1-2 dk sonra tekrar deneyin.');
     if(error){ if(err)err.textContent='Giriş başarısız: '+(error.message==='Invalid login credentials'?'e-posta veya şifre hatalı':error.message); }
-    else{ if(err)err.textContent=''; await _cloudStart(data.session); }
+    else{ if(err)err.textContent=''; _acilisAdim('giriş yapıldı'); await _cloudStart(data.session); }
   }catch(e){ if(err)err.textContent='Bağlantı hatası: '+(e.message||''); }
   if(btn){btn.disabled=false;btn.textContent='Giriş Yap';}
 }
@@ -15966,6 +15978,7 @@ function _docBaseBaslat(){ try{ Object.keys(_docSig).forEach(col=>{ _docBootSnap
 const _docBootSnap={};
 function _onDocRemote(p){
   try{
+    const _dar=_rehberDarMi(); if(_dar&&!_rehberDarDocOlay(p)) return; // G-020: dar kipte rehberin turlarıyla ilgisiz satır işlenmez
     const col=(p.new&&p.new.col)||(p.old&&p.old.col); if(!col||!_docSig[col]) return;
     const id=(p.new&&p.new.id)||(p.old&&p.old.id); if(!id) return;
     if(p.eventType==='DELETE'){
@@ -15978,6 +15991,7 @@ function _onDocRemote(p){
     }
     _docSigSave();
     _docRerender(col);
+    if(_dar) _rehberTazeleSonra(1200); // G-020: rehber ekranı yerinde tazelenir
   }catch(e){ console.warn('doc remote',e); }
 }
 async function _dailyBackup(){
@@ -16020,7 +16034,7 @@ function _rezvDedupe(){
       idbSet('rezervasyonlar',_rezvCache);
       console.warn('Yinelenen rezervasyon birleştirildi:',sil.size);
       try{_hataKaydet&&_hataKaydet('REZV-DEDUPE',sil.size+' yinelenen kayıt (aynı ürün+kalkış+voucher) birleştirildi');}catch(e){}
-      _cloudQueue('rezervasyonlar');
+      if(!_rehberDarMi()&&!window._rehberCekimde) _cloudQueue('rezervasyonlar'); // G-020: dar kipteki rehber rezervasyon yazmaz (yetkisi yok; kopyayı ofis cihazı temizler)
     }
     return sil.size;
   }catch(e){ return 0; }
@@ -16051,12 +16065,14 @@ function _pullDususKontrol(etiket,onceki){
 }
 async function _cloudPullFull(){
   const _rezvOnce=(getRezv()||[]).length;
+  const _oc=_acilisCekimBas('tam'); // G-020: ölçüm (sorgular aynı)
   const [pk,op,kv,dr]=await Promise.all([
-    _sbAll((a,b)=>sb.from('packages').select('id,data').order('id').range(a,b)),
-    _sbAll((a,b)=>sb.from('operators').select('id,data').order('id').range(a,b)),
-    _sbAll((a,b)=>sb.from('kv_store').select('key,data').not('key','like','yedek\\_%').order('key').range(a,b)),
-    _sbAll((a,b)=>sb.from('doc_rows').select('col,id,parent,data').order('col').order('id').range(a,b))
+    _acilisSorgu('packages',_sbAll((a,b)=>sb.from('packages').select('id,data').order('id').range(a,b)),_oc),
+    _acilisSorgu('operators',_sbAll((a,b)=>sb.from('operators').select('id,data').order('id').range(a,b)),_oc),
+    _acilisSorgu('kv_store',_sbAll((a,b)=>sb.from('kv_store').select('key,data').not('key','like','yedek\\_%').order('key').range(a,b)),_oc),
+    _acilisSorgu('doc_rows',_sbAll((a,b)=>sb.from('doc_rows').select('col,id,parent,data').order('col').order('id').range(a,b)),_oc)
   ]);
+  _acilisCekimAg(_oc);
   if(pk.error||op.error||dr.error) throw (pk.error||op.error||dr.error);
   const cloudHasData=(pk.data||[]).length||(op.data||[]).length;
   if(cloudHasData){
@@ -16153,6 +16169,7 @@ async function _cloudPullFull(){
     renderOpList(); renderOperatorSelect(); renderDashboard();
     if(currentId && !_pkgCache.find(p=>p.id===currentId)){ currentId=null; clearForm(); updateCurrentLabel('',''); }
     _pullDususKontrol('tam çekim',_rezvOnce);
+    _acilisCekimBit(_oc);
   } else if(_pkgCache.length||_opCache.length){
     showConfirm('⚠️','Buluta Taşı','Bulut veritabanı boş. Bu tarayıcıdaki '+_pkgCache.length+' paket ve '+_opCache.length+' operatör buluta yüklensin mi? (İlk kurulumda bir kez yapılır)','Evet, Yükle',()=>{ _cloudPushAll(); });
   }
@@ -16162,15 +16179,17 @@ async function _cloudPullIncre(last){
   // saat kaymalarına karşı 10 dk tolerans
   const since=new Date(Date.parse(last)-10*60*1000).toISOString();
   const _rezvOnce=(getRezv()||[]).length;
+  const _oc=_acilisCekimBas('artımlı'); // G-020: ölçüm (sorgular aynı)
   const [pk,op,kv,dr,pkIds,opIds,drIds]=await Promise.all([
-    _sbAll((a,b)=>sb.from('packages').select('id,data').gt('updated_at',since).order('id').range(a,b)),
-    _sbAll((a,b)=>sb.from('operators').select('id,data').gt('updated_at',since).order('id').range(a,b)),
-    _sbAll((a,b)=>sb.from('kv_store').select('key,data').not('key','like','yedek\\_%').gt('updated_at',since).order('key').range(a,b)),
-    _sbAll((a,b)=>sb.from('doc_rows').select('col,id,parent,data').gt('updated_at',since).order('col').order('id').range(a,b)),
-    _sbAll((a,b)=>sb.from('packages').select('id').order('id').range(a,b)),
-    _sbAll((a,b)=>sb.from('operators').select('id').order('id').range(a,b)),
-    _sbAll((a,b)=>sb.from('doc_rows').select('col,id').order('col').order('id').range(a,b))
+    _acilisSorgu('packages (değişen)',_sbAll((a,b)=>sb.from('packages').select('id,data').gt('updated_at',since).order('id').range(a,b)),_oc),
+    _acilisSorgu('operators (değişen)',_sbAll((a,b)=>sb.from('operators').select('id,data').gt('updated_at',since).order('id').range(a,b)),_oc),
+    _acilisSorgu('kv_store (değişen)',_sbAll((a,b)=>sb.from('kv_store').select('key,data').not('key','like','yedek\\_%').gt('updated_at',since).order('key').range(a,b)),_oc),
+    _acilisSorgu('doc_rows (değişen)',_sbAll((a,b)=>sb.from('doc_rows').select('col,id,parent,data').gt('updated_at',since).order('col').order('id').range(a,b)),_oc),
+    _acilisSorgu('packages (kimlik listesi)',_sbAll((a,b)=>sb.from('packages').select('id').order('id').range(a,b)),_oc),
+    _acilisSorgu('operators (kimlik listesi)',_sbAll((a,b)=>sb.from('operators').select('id').order('id').range(a,b)),_oc),
+    _acilisSorgu('doc_rows (kimlik listesi)',_sbAll((a,b)=>sb.from('doc_rows').select('col,id').order('col').order('id').range(a,b)),_oc)
   ]);
+  _acilisCekimAg(_oc);
   const hata=[pk,op,kv,dr,pkIds,opIds,drIds].find(r=>r.error);
   if(hata) throw hata.error;
   let degisti=0;
@@ -16265,6 +16284,7 @@ async function _cloudPullIncre(last){
   _docSigSave(); _docBaseBaslat(); // v800
   if(degisti){ renderOpList(); renderOperatorSelect(); renderDashboard(); if(currentId && !_pkgCache.find(p=>p.id===currentId)){ currentId=null; clearForm(); updateCurrentLabel('',''); } }
   _pullDususKontrol('artımlı çekim',_rezvOnce);
+  if(_acilisO().sonCekim===_oc) _acilisCekimBit(_oc); // (backfill tam çekime döndüyse o kendi kaydını kapatır)
 }
 
 function _txCloudPull(last){
@@ -16281,7 +16301,10 @@ function _txCloudPull(last){
   }catch(e){} },800);
 }
 
-async function _cloudPull(){
+async function _cloudPull(dar){
+  // G-020: rehber rolü DAR çekimle eşitlenir (veri/255). dar: true = rehber (rol önbellekten), false = eski yol, boş = role göre.
+  // Dar çekim hata verirse aşağıdaki eski yola düşülür.
+  if((dar===true||(dar==null&&sbRol==='rehber'))&&_rolGercek==null&&_rehberDarAcik()&&!window._rehberDarHata){ if(await _cloudPullRehberGuvenli()) return; }
   const _now=new Date().toISOString();
   let _last=''; try{ _last=localStorage.getItem('dmcSyncTs')||''; }catch(e){}
   if(window._tabSyncTs&&(!_last||window._tabSyncTs<_last)) _last=window._tabSyncTs; // v840: eşitleme zamanı sekme bazlı — başka sekme çekti diye bu sekme "günceli aldım" sanmasın
@@ -16586,6 +16609,7 @@ async function _cloudTazele(neden){
   window._rtSonTazele=Date.now(); window._pullBusy=true;
   try{ await _cloudPull(); window._trRowsMemo=null; window._ogResolveMemo=null; _paxMemoSifirla&&_paxMemoSifirla();
     try{ const ap=document.querySelector('.page.active')?.id; if(ap==='page-operasyon'){ if(typeof _opsTab!=='undefined'&&_opsTab==='transfer') renderOpsTransfer&&renderOpsTransfer(); else if(typeof _opsTab!=='undefined'&&_opsTab==='turlar') renderOpsTurlar&&renderOpsTurlar(); else if(typeof _opsTab!=='undefined'&&_opsTab==='tahsis') renderOpsTahsis&&renderOpsTahsis(); } }catch(e){}
+    if(sbRol==='rehber'){ _rehberBekleyenGonder(); _rehberYerindeTazele(); } // G-020
     console.log('Bulut tazelendi ('+neden+')');
   }catch(e){ console.warn('bulut tazeleme',e); }
   finally{ window._pullBusy=false; }
@@ -16593,6 +16617,7 @@ async function _cloudTazele(neden){
 function _canon(o){ if(o===null||typeof o!=='object') return JSON.stringify(o); if(Array.isArray(o)) return '['+o.map(_canon).join(',')+']'; return '{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+_canon(o[k])).join(',')+'}'; }
 function _onRemote(kind,p){
   try{
+    if(_rehberDarMi()&&!_rehberDarOlay(kind,p)) return; // G-020: dar kipte ilgisiz ürün / operatör / defter işlenmez
     if(kind==='packages'){
       if(p.eventType==='DELETE'){
         const id=p.old&&p.old.id; if(!id||!_uzakSilindi('packages',id)) return; // G-010: imza şartı yok (D)
@@ -16883,10 +16908,16 @@ async function _kvGonder(kind){
 // ═══ BULUT YARDIMCILARI (bulut başlatma) — G-007: motor/180-motor-sefer-surum-duzeltme dosyasından taşındı ═══
 async function _cloudStart(session){
   sbUser=session.user;
+  try{ localStorage.setItem('dmc_sonEmail',(sbUser&&sbUser.email)||''); }catch(e){} // G-020: rehber erken çizimi için
   try{
     window._bootT&&(window._bootT.oturum=performance.now());
+    _acilisAdim('oturum var');
     // v764: bulut çekimi profil/rol sorgusunu BEKLEMEDEN başlar (RLS zaten kullanıcı token'ıyla sınırlar); rol sonra uygulanır
-    const _pullP=(async()=>{ try{ await _cloudPull(); return true; }catch(e){ return e||new Error('bulut çekimi'); } })();
+    // G-020: rehber DAR çekimle açılır. Rol son girişten biliniyorsa çekim eskisi gibi hemen başlar (rehber → dar, diğer roller → eski yol);
+    // bilinmiyorsa (ilk giriş / çıkış sonrası) rol öğrenilince başlar.
+    const _rolOn=_rolOnbellek();
+    const _cek=dar=>(async()=>{ try{ await _cloudPull(dar); return true; }catch(e){ return e||new Error('bulut çekimi'); } })();
+    let _pullP=_rolOn?_cek(_rolOn==='rehber'):null;
     window._bootT&&(window._bootT.pullBas=performance.now());
     const _ekrP=(async()=>{ try{ return await sb.from('kv_store').select('data').eq('key','ekipek').maybeSingle(); }catch(e){ return null; } })(); // v762/v763: profil ile paralel (PostgrestBuilder'da .catch yok)
     let {data:prof}=await sb.from('profiles').select('*').eq('id',sbUser.id).maybeSingle();
@@ -16895,6 +16926,9 @@ async function _cloudStart(session){
       const r=await sb.from('profiles').select('*').eq('id',sbUser.id).maybeSingle(); prof=r.data;
     }
     sbRol=prof?.rol||'beklemede';
+    _acilisAdim('rol öğrenildi',{rol:sbRol});
+    if(!_pullP){ if(sbRol!=='beklemede') _pullP=_cek(sbRol==='rehber'); } // G-020: rol önbelleği yoktu → çekim şimdi başlar
+    else if(_rolOn==='rehber'&&sbRol!=='rehber') _pullP=_pullP.then(()=>_cek(false)); // rol değişmiş (artık rehber değil): önbellek dar kalmasın → tam çekim
     try{ localStorage.setItem('dmc_rolCache',sbRol); }catch(e){}
     try{
       const ekr=await _ekrP;
@@ -16920,7 +16954,7 @@ async function _cloudStart(session){
     }
     try{
       const _ap=document.querySelector('.page.active');
-      if(sbRol==='rehber'){ showPage('rehberim'); }
+      if(sbRol==='rehber'){ showPage('rehberim'); _bootSplashKapat(); /* G-020: rehber açılış perdesini beklemez — iskelet + ilerleme görünür */ }
       else if(_ap){ showPage(_ap.id.replace('page-','')); }
       // açılışta henüz sayfa yok — dmc_lastPage'i EZME, restoreLastState halleder
     }catch(e){}
@@ -16928,6 +16962,7 @@ async function _cloudStart(session){
     _setCloud('ok','Bulut: bağlanıyor…');
     { const _pr=await Promise.race([_pullP,new Promise((_,rej)=>setTimeout(()=>rej(new Error('Bulut çekimi 60 sn içinde tamamlanamadı — bağlantıyı kontrol edip sayfayı yenileyin')),60000))]); if(_pr!==true) throw _pr; }
     window._bootT&&(window._bootT.pullBit=performance.now());
+    _acilisAdim('bulut çekimi bitti');
     window._cloudEsitlendi=true; // v835
     ['packages','operators'].forEach(k=>{ if(_kirliMi(k)) _cloudQueue(k); }); // G-010 (C): önceki oturumdan kalan gönderilmemiş değişiklik/silme şimdi gider
     Object.keys(_syncKirli.kv||{}).forEach(k=>{ if(_kvKirliMi(k)&&_kvDefterMi(k)) _cloudQueue(k,'açılış'); }); // G-014: kv defterleri için aynısı (değişiklik yoksa hiçbir şey yazılmaz)
@@ -16936,13 +16971,15 @@ async function _cloudStart(session){
     renderPano&&renderPano();
     _setCloud('ok','Bulut: eşitlendi');
     try{ _rehbOtoRol(); }catch(e){}
+    if(sbRol==='rehber'){ try{ _rehberBekleyenGonder(); _rehberSerit(null); _rehberYerindeTazele(); }catch(e){} } // G-020: çekim bitti → rehber ekranı yerinde tazelenir
     if(sbRol==='yonetici'){
       sb.from('profiles').select('email,ad,rol').then(pr=>{ if(!pr.error&&Array.isArray(pr.data)){ if(Array.isArray(_ekipCache)&&_kvAnlam('ekip',pr.data)===_kvAnlam('ekip',_ekipCache)) return; /* G-014: profiller önbellekle aynı → kuyruk yok */ _ekipCache=pr.data; idbSet('ekip',_ekipCache); _cloudQueue('ekip','açılış'); renderPano&&renderPano(); } }).catch(()=>{});
     }
-    _dailyBackup();
+    if(!_rehberDarMi()) _dailyBackup(); // G-020: dar kipteki rehber yedek almaz (önbelleği dar; zaten yazma yetkisi yok)
   }catch(e){
     console.warn('cloud start',e);
     try{ window._sonBulutHata=(e&&(e.message||String(e)))||'?'; }catch(e2){}
+    try{ if(sbRol==='rehber'){ _rehberSerit('Bağlantı kurulamadı — son bilinen veriler gösteriliyor','uyari'); _rehberYerindeTazele(); } }catch(e2){} // G-020
     try{ if(typeof _hataYaz==='function') _hataYaz('CLOUD-START',(e&&e.message)||String(e)); }catch(e2){}
     _setCloud('err','Bulut hatası — yerel mod: '+((e&&e.message)||''));
   }
@@ -16967,13 +17004,14 @@ async function _cloudBoot(){
 // ═══ G-009: motor/180-motor-sefer-surum-duzeltme dosyasından taşındı ═══
 async function _tamEsitle(){
   showToast('Buluttan tam eşitleme başladı…',null,3000);
-  try{ await _cloudPullFull(); showToast('Tam eşitleme tamamlandı ✓','success'); }
+  try{ if(_rehberDarMi()){ await _cloudPull(); _rehberBekleyenGonder(); _rehberYerindeTazele(); } /* G-020: rehberde "tam" = kendi turlarının tamamı */ else await _cloudPullFull(); showToast('Tam eşitleme tamamlandı ✓','success'); }
   catch(e){ showToast('Eşitleme hatası: '+((e&&e.message)||e),'error',5000); }
 }
 
 // ═══ G-009: cekirdek/280-cekirdek-acilis dosyasından taşındı ═══
 async function _boot(){
   window._bootT={bas:performance.now()}; // v761: açılış süre ölçümü (console: _bootT)
+  _acilisAdim('açılış başladı'); // G-020: kalıcı ölçüm (dioOps.acilis())
   window._bootAni=true; // açılış boyunca dmc_lastPage yazılmaz (restore ezilmesin)
   setTimeout(()=>{ window._bootAni=false; },25000); // emniyet: açılış takılırsa bayrak kalkar
   let pkgs = await idbGet('packages');
@@ -17004,21 +17042,454 @@ async function _boot(){
   try{ _syncKirliYukle(await idbGet('sync_kirli')); }catch(e){} // G-010
   await _docSigLoad(); _docBaseBaslat(); // v800
   window._bootT.idb=performance.now();
+  _acilisAdim('yerel veri okundu',{yerelVeri:!!(_pkgCache.length||_opCache.length||_tanimCache)});
   // ── BULUT ÖNCELİKLİ AÇILIŞ ──
   // Ekran çizilmeden ÖNCE bulut çekilir: her cihaz açılışta bulutla eşitlenir.
   // Çevrimdışı / oturum yok / 20 sn'de yanıt yoksa yerel veriyle devam edilir
   // (bulut arka planda tamamlanınca ekranlar kendiliğinden tazelenir).
-  _bootSplashGoster();
+  // G-020 — REHBER: önce göster, sonra yenile. Son girişte rol rehberdi ve oturum izi varsa bulut BEKLENMEDEN son bilinen
+  // yerel veriyle "Turlarım" çizilir (yerel veri yoksa iskelet + ilerleme); çekim arkada sürer, bitince ekran yerinde tazelenir.
+  const _erken=_rehberErkenMi();
+  if(_erken){
+    window._rehberErken=true; // (erken evrede grup bakımı çalışmaz — operasyon/350 _ogResolveHesap)
+    try{ _bootRender(); }catch(e){ console.warn('erken çizim',e); }
+    window._bootT.ilkCizim=performance.now();
+    _acilisAdim('ilk çizim',{yerelVeriyle:!!_rehbBen()});
+    _rehberSerit('Güncelleniyor…');
+  } else _bootSplashGoster();
   try{
     await Promise.race([_cloudBoot(), new Promise(r=>setTimeout(r,20000))]);
   }catch(e){ console.warn('bulut açılış',e); }
   window._bootT.bulut=performance.now();
+  window._rehberErken=false;
+  if(_erken){ if(window._cloudEsitlendi||!sbUser) _rehberSerit(null); else if(!sb||window._sonBulutHata) _rehberSerit('Bağlantı kurulamadı — son bilinen veriler gösteriliyor','uyari'); }
   try{ if((sbRol==='yonetici'||sbRol==='ofis')&&(window._cloudEsitlendi||!_cloudOn)) _rzOpUyumla(); }catch(e){} // v819 (v835: yalnız bulutla eşitlendikten sonra)
   try{ if((sbRol==='yonetici'||sbRol==='ofis')&&(window._cloudEsitlendi||!_cloudOn)) _ucakSutunOnar(); }catch(e){} // v826
-  _bootRender();
+  if(_erken&&sbRol==='rehber'){ try{ _migrateResData(); }catch(e){} _rehberYerindeTazele(); } // G-020: ekran zaten çizili → yalnız yerinde tazele
+  else _bootRender();
   window._bootT.render=performance.now();
   _bootSplashKapat();
+  _acilisAdim('ekran çizildi'); setTimeout(()=>_acilisBaytHesapla(false),2500);
   try{ const T=window._bootT; console.log('AÇILIŞ: idb '+Math.round(T.idb-T.bas)+'ms · oturum→pull '+(T.pullBas?Math.round(T.pullBas-T.oturum):'?')+'ms · pull '+(T.pullBit?Math.round(T.pullBit-T.pullBas):'?')+'ms · bulut toplam '+Math.round(T.bulut-T.idb)+'ms · render '+Math.round(T.render-T.bulut)+'ms · toplam '+Math.round(T.render-T.bas)+'ms'); }catch(e){}
+}
+// ═══ G-020: AÇILIŞ ÖLÇÜMÜ — window._acilisOlcum (adım adı + ms + bayt) · dioOps.acilis() salt okunur ═══
+// Hafif: açılış sırasında yalnız zaman damgası ve satır sayısı yazılır. Bayt (sıkıştırmasız JSON uzunluğu) açılış bittikten
+// SONRA, boşta ve parça parça hesaplanır; ekrana çizimi geciktirmez. İçerik (isim, voucher, fiyat) kaydedilmez — yalnız ad, süre, sayı.
+// ms = sayfa açılmaya başladığından beri geçen süre (performance.now) — sayfanın inip ayrıştırılması dahildir.
+function _acilisO(){ return window._acilisOlcum||(window._acilisOlcum={adimlar:[],ilkCekim:null,sonCekim:null,_akt:null}); }
+function _acilisSimdi(){ try{ return Math.round(performance.now()); }catch(e){ return 0; } }
+function _acilisAdim(ad,ek){ try{ const O=_acilisO(); if(O.adimlar.length<80) O.adimlar.push(Object.assign({ad:ad,ms:_acilisSimdi()},ek||{})); }catch(e){} }
+// bir bulut çekimi başlar: mod = 'tam' | 'artımlı' | 'rehber-dar'. İlk çekim (açılış) ayrıca saklanır.
+function _acilisCekimBas(mod){
+  const c={mod:mod,bas:_acilisSimdi(),agMs:null,islemeMs:null,sorgular:[],_veri:null};
+  try{ const O=_acilisO(); if(!O.ilkCekim){ O.ilkCekim=c; c._veri=[]; } O.sonCekim=c; O._akt=c; }catch(e){}
+  return c;
+}
+// ağ bitti (yanıtlar geldi) / işleme bitti (önbelleklere yerleşti)
+function _acilisCekimAg(c){ try{ if(c&&c.agMs==null) c.agMs=_acilisSimdi()-c.bas; }catch(e){} }
+function _acilisCekimBit(c){ try{ if(c){ if(c.agMs==null) c.agMs=_acilisSimdi()-c.bas; c.islemeMs=_acilisSimdi()-c.bas-c.agMs; } }catch(e){} }
+// bir bulut sorgusunu sarar: sonucu AYNEN döndürür (sorgu değişmez); süre + satır sayısı kaydeder
+function _acilisSorgu(ad,p,c){
+  let k=null;
+  try{ c=c||_acilisO()._akt; if(c&&c.sorgular.length<300){ k={ad:ad,bas:_acilisSimdi()-c.bas,ms:null,satir:null,bayt:null}; c.sorgular.push(k); } }catch(e){}
+  if(!k) return p;
+  return Promise.resolve(p).then(r=>{
+    try{ k.ms=_acilisSimdi()-c.bas-k.bas; const d=r&&r.data; k.satir=Array.isArray(d)?d.length:(d?1:0);
+      if(r&&r.error) k.hata=String(r.error.message||r.error).slice(0,90); else if(c._veri) c._veri.push([k,d]); }catch(e){}
+    return r; });
+}
+// bayt hesabı: açılış çekiminin yanıtları için, boşta (hepsi=true → kalanlar hemen)
+function _acilisBaytHesapla(hepsi){
+  try{
+    const c=_acilisO().ilkCekim; if(!c||!c._veri) return;
+    const bir=()=>{ const x=c._veri.shift(); if(!x) { c._veri=null; return false; }
+      const k=x[0], d=x[1];
+      try{ if(Array.isArray(d)&&d.length&&d[0]&&d[0].col!==undefined&&d[0].data!==undefined){ // doc_rows: tür tür
+          const K={}; let t=0; d.forEach(r=>{ const n=JSON.stringify(r).length; t+=n; const o=K[r.col]||(K[r.col]={satir:0,bayt:0}); o.satir++; o.bayt+=n; }); k.bayt=t; k.kolon=K;
+        } else if(Array.isArray(d)&&d.length&&d[0]&&d[0].key!==undefined&&d[0].data!==undefined){ // kv_store: defter defter
+          const K={}; let t=0; d.forEach(r=>{ const n=JSON.stringify(r).length; t+=n; K[r.key]={satir:1,bayt:n}; }); k.bayt=t; k.kolon=K;
+        } else k.bayt=d==null?0:JSON.stringify(d).length; }catch(e){ k.bayt=null; }
+      return true; };
+    if(hepsi){ while(c._veri&&bir()){} return; }
+    const adim=()=>{ try{ if(c._veri&&bir()) setTimeout(adim,60); }catch(e){} };
+    setTimeout(adim,60);
+  }catch(e){}
+}
+// yerel önbelleklerin boyutu (çağrıldığında hesaplanır): tablo tablo adet + bayt; ürün/operatörde gömülü görsel ve en büyük alanlar
+function _acilisYerelOzet(){
+  const boy=v=>{ try{ return v==null?0:JSON.stringify(v).length; }catch(e){ return 0; } };
+  const gorsel=v=>{ let t=0; const gez=x=>{ if(typeof x==='string'){ if(x.length>200&&x.slice(0,11)==='data:image/') t+=x.length; } else if(Array.isArray(x)) x.forEach(gez); else if(x&&typeof x==='object') Object.keys(x).forEach(k=>gez(x[k])); }; try{ gez(v); }catch(e){} return t; };
+  const alanlar=(L,n)=>{ const A={}; (L||[]).forEach(x=>{ if(x&&typeof x==='object') Object.keys(x).forEach(k=>{ A[k]=(A[k]||0)+boy(x[k]); }); }); return Object.entries(A).sort((a,b)=>b[1]-a[1]).slice(0,n).map(e=>({alan:e[0],bayt:e[1]})); };
+  const dizi=(L,ek)=>Object.assign({adet:(L||[]).length,bayt:boy(L)},ek||{});
+  const out={};
+  try{
+    const P=getPackages(), O2=getOperators(), T=getTanimlar(), tr=getTransfer(), og=getOpsGrup();
+    out.packages=dizi(P,{gomuluGorselBayt:gorsel(P),enBuyukAlanlar:alanlar(P,8)});
+    out.operators=dizi(O2,{gomuluGorselBayt:gorsel(O2),enBuyukAlanlar:alanlar(O2,4)});
+    out.tanimlar={bayt:boy(T),gomuluGorselBayt:gorsel(T),enBuyukAlanlar:alanlar([T],8)};
+    out.rezervasyonlar=dizi(getRezv()); out.ucakListeleri=dizi(getReservations()); out.pnr=dizi(getPnrLedger()); out.operasyon=dizi(getOperasyon());
+    out.kontratlar=dizi(getKontratlar());
+    out.transfer={adet:Object.keys(tr.gruplar||{}).length+Object.keys(tr.sat||{}).length+Object.keys(tr.vsat||{}).length,bayt:boy(tr)};
+    out.opsgrup={adet:Object.keys(og.gruplar||{}).length,bayt:boy(og)};
+    out.magmuh=dizi(getMagMuh()); out.rehbildirim=dizi(getRehBildirim()); out.gorevler=dizi(getGorevler()); out.duyurular=dizi(getDuyurular()); out.ekip=dizi(getEkip());
+    out.ekipek={bayt:boy(getEkipEk())};
+    out.toplamBayt=Object.keys(out).reduce((t,k)=>t+((out[k]&&out[k].bayt)||0),0);
+  }catch(e){ out.hata=String(e&&e.message||e); }
+  return out;
+}
+function _acilisRapor(){
+  const O=_acilisO(); _acilisBaytHesapla(true);
+  const cek=c=>{ if(!c) return null;
+    const S=c.sorgular.map(k=>{ const o={ad:k.ad,basMs:k.bas,ms:k.ms,satir:k.satir,bayt:k.bayt}; if(k.kolon) o.kolon=k.kolon; if(k.hata) o.hata=k.hata; return o; });
+    return {mod:c.mod,basMs:c.bas,agMs:c.agMs,islemeMs:c.islemeMs,sorguSayisi:S.length,toplamSatir:S.reduce((t,k)=>t+(k.satir||0),0),toplamBayt:S.reduce((t,k)=>t+(k.bayt||0),0),sorgular:S}; };
+  let yerelVeri=null; try{ const a=O.adimlar.find(x=>x.ad==='yerel veri okundu'); if(a) yerelVeri=!!a.yerelVeri; }catch(e){}
+  return JSON.parse(JSON.stringify({surum:APP_VER,rol:sbRol||null,yerelVeriVardi:yerelVeri,
+    aciklama:'ms = sayfa açılmaya başladığından beri; bayt = sıkıştırmasız JSON (ağda gzip ile ~4-6 kat küçük)',
+    adimlar:O.adimlar,ilkCekim:cek(O.ilkCekim),sonCekim:(O.sonCekim&&O.sonCekim!==O.ilkCekim)?cek(O.sonCekim):null,yerel:_acilisYerelOzet()}));
+}
+// ═══ G-020: REHBER ROLÜ — ÖNCE GÖSTER, SONRA YENİLE + DAR ÇEKİM (yalnız rehberin turlarının verisi) ═══
+// Rehber telefonu her şeyi (bütün ürünler, 1.000+ rezervasyon, transfer, kontrat, mağaza muhasebesi…) çekmez; yalnız:
+//   tanımlar + ekip ayarı + rehber bildirimleri (kv) · kendi adının yazdığı operasyon kayıtları · o seferlerin grupları
+//   (grup başka seferleri de kapsıyorsa onlar da — "kapanış") · o seferlerin rezervasyon + uçak listesi + transfer atamaları
+//   (tur dosyası › Uçak sekmesindeki "Transfer bilgileri": taşımacı, plaka, şoför) · ilgili ürünler ve operatörleri
+//   · "kardeş" seferler (aynı operatörün aynı kalkışlı diğer ürünleri — ortak uçak listesi, v784): uçak listesi + rezervasyon + transfer + ürün
+//   · zincir: aynı voucher'ın başka seferdeki rezervasyonu (uzatma haftası) + o seferin uçak listesi.
+// SÜZÜLEMEYEN: araç GÖREV KODU (ör. "XX-A02") günün bütün transferlerinden hesaplanır → dar veriyle yanlış çıkar; dar kipte GÖSTERİLMEZ
+//   (taşımacı, araç, plaka, şoför, depar saati aynen görünür) — bkz. _trKodOf.
+// Büyük satırlar (ürün — gömülü gün görselleri MB'larca; operatör — logo; tanımlar — otel görselleri) "değişmediyse yeniden inmez":
+//   önce yalnız updated_at damgası sorulur, yerelde aynı damgalı kopya varsa satırın kendisi indirilmez (damgalar yerel depoda: 'rehberDamga').
+// Diğer rollerde hiçbir şey değişmez. RLS'e dokunulmaz; yalnız istemci sorguları.
+// Güvenlik:
+//   - Dar çekimin herhangi bir adımı hata verirse o oturumda eski yola (tam / artımlı çekim) dönülür.
+//   - Kapatma anahtarı: localStorage 'dmc_rehberTam' = '1' → rehber de eski yoldan açılır.
+//   - Yönetici "rol önizleme" ile rehber gözünden bakarken dar çekim ÇALIŞMAZ (önbelleği daralmasın).
+//   - Önbellek + imza (_docSig) birlikte daraltılır: imzada olup bellekte olmayan satır kalmaz → gönderimde yanlış silme olmaz.
+//   - Rehberin gönderilmemiş değişikliği (ops / opsgrup) korunur ve çekimden sonra gönderilir.
+//   - Dar çekimden sonra 'dmcSyncTs' silinir: rol değişirse bir sonraki çekim artımlı değil TAM olur.
+function _rehberDarAcik(){ try{ return localStorage.getItem('dmc_rehberTam')!=='1'; }catch(e){ return true; } }
+function _rolOnbellek(){ try{ return localStorage.getItem('dmc_rolCache')||''; }catch(e){ return ''; } }
+function _rehberDarMi(){ return sbRol==='rehber'&&_rolGercek==null&&_rehberDarAcik()&&!window._rehberDarHata; }
+// tarayıcıda Supabase oturum izi var mı (ağa gitmeden; src/kucuk-1.js ile aynı ölçüt)
+function _oturumIziVar(){ try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k&&k.indexOf('sb-')===0&&(localStorage.getItem(k)||'').indexOf('access_token')>-1) return true; } }catch(e){} return false; }
+// açılışta bulutu BEKLEMEDEN çizilir mi: son girişte rol rehberdi + oturum izi var
+function _rehberErkenMi(){ try{ return _rehberDarAcik()&&_rolOnbellek()==='rehber'&&_oturumIziVar(); }catch(e){ return false; } }
+// erken çizimde (oturum daha doğrulanmadan) rehberin kim olduğu: son girişteki e-posta
+function _rehberOnEmail(){ if(!window._rehberErken) return ''; try{ return localStorage.getItem('dmc_sonEmail')||''; }catch(e){ return ''; } }
+// rehber ekranı veriyi bekliyor mu (iskelet + ilerleme gösterilir)
+function _rehberBekliyor(){ return !!(window._rehberErken||(sb&&sbUser&&!window._cloudEsitlendi&&!window._sonBulutHata)); }
+
+// ── üst şerit ("Güncelleniyor…") ve ilerleme ──
+function _rehberSerit(m,tur){
+  try{
+    const pg=document.getElementById('page-rehberim'); let s=document.getElementById('rehberSerit');
+    if(!m||!pg){ if(s) s.remove(); return; }
+    if(!s){ s=document.createElement('div'); s.id='rehberSerit'; s.setAttribute('role','status'); pg.insertBefore(s,pg.firstChild); }
+    s.className=tur==='uyari'?'uyari':''; s.textContent=m;
+  }catch(e){}
+}
+function _rehberIlerle(m,adim){
+  try{ window._rehberIlerleme={metin:m,adim:adim||0};
+    const el=document.getElementById('rehberIlerleme'); if(el) el.textContent=m;
+    const b=document.getElementById('rehberIlerlemeCubuk'); if(b) b.style.width=Math.min(100,Math.round(((adim||0)/4)*100))+'%';
+  }catch(e){}
+}
+function _rehberIskeletHtml(){
+  const I=window._rehberIlerleme||{metin:'Bağlanıyor…',adim:0};
+  const satir='<div class="rhsk-satir"><div class="rhsk-cizgi" style="width:46%"></div><div class="rhsk-cizgi kisa" style="width:70%"></div></div>';
+  return '<div class="card"><div class="card-title">🎤 Rehber Panelim</div>'
+    +'<div style="font-size:.82rem;font-weight:700;color:var(--muted);margin-bottom:6px" id="rehberIlerleme">'+esc(I.metin)+'</div>'
+    +'<div class="rhsk-cubuk"><div id="rehberIlerlemeCubuk" style="width:'+Math.min(100,Math.round((I.adim/4)*100))+'%"></div></div>'
+    +satir+satir+satir+'</div>';
+}
+// çekim bitince / uzaktan değişiklik gelince rehber ekranı YERİNDE tazelenir (yazı yazılıyorsa ya da pencere açıksa ertelenir)
+function _rehberYerindeTazele(){
+  try{
+    if(sbRol!=='rehber') return;
+    const ap=document.querySelector('.page.active'); if(!ap||ap.id!=='page-rehberim') return;
+    const ae=document.activeElement;
+    const mesgul=(ae&&ae!==document.body&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))||document.querySelector('.modal-overlay.open');
+    clearTimeout(window._rehberTazeleT);
+    if(mesgul){ window._rehberTazeleT=setTimeout(_rehberYerindeTazele,4000); return; }
+    window._ogResolveMemo=null; try{ _paxMemoSifirla(); }catch(e){}
+    let y=0; try{ y=window.scrollY||0; }catch(e){}
+    renderRehberim();
+    try{ if(y) window.scrollTo(0,y); }catch(e){}
+  }catch(e){ console.warn('rehber tazele',e); }
+}
+function _rehberTazeleSonra(ms){ clearTimeout(window._rehberTazeleT); window._rehberTazeleT=setTimeout(_rehberYerindeTazele,ms||1200); }
+
+// ── dar çekim ──
+function _rehberKayitBenim(d,ad){ // operasyon kaydında (üst düzey ya da bölüm rehberi) bu rehberin adı yazıyor mu — ekranla aynı ölçüt (ad, _rehbNrm)
+  if(!d||!ad) return false; const n=_rehbNrm(ad);
+  if(_rehbNrm(d.rehberAd)===n) return true;
+  try{ return Object.values(d.bolumReh||{}).some(b=>b&&_rehbNrm(b.rehberAd)===n); }catch(e){ return false; }
+}
+function _rehberGrupSeferler(g){ const out=[]; try{ (g.uyeler||[]).forEach(u=>{ if(u&&u.pkgId&&u.kalkis) out.push(u.pkgId+'|'+u.kalkis); }); if(g.sefer&&g.sefer.pkgId&&g.sefer.kalkis) out.push(g.sefer.pkgId+'|'+g.sefer.kalkis); }catch(e){} return out; }
+// rezervasyon bu seferlerden biriyle ilgili mi: kendi seferi · operasyon rezervasyonunun bağlı olduğu tur (opsPkgId/opsKalkis) · bir kartının bağlı olduğu tur (turPkgId/turKalkis)
+// + zincir: aynı voucher'ın başka seferdeki rezervasyonu (önceki / sonraki hafta — tur dosyası otel ve uçuş bilgisini ondan da okur)
+function _rehberRezvIlgili(d,S,V){
+  if(!d) return false;
+  if(V&&d.tip==='urun'){ const v=String(d.voucher||'').trim(); if(v&&V.has(v)) return true; }
+  if(S.has(d.pkgId+'|'+d.kalkis)||S.has((d.opsPkgId||'')+'|'+(d.opsKalkis||''))) return true;
+  try{ return (d.kartlar||[]).some(k=>k&&S.has(((k.turPkgId||d.opsPkgId)||'')+'|'+((k.turKalkis||d.opsKalkis)||''))); }catch(e){ return false; }
+}
+// transfer atama satırı ('sat:<pkgId>|<kalkis>|…' / 'vsat:<pkgId>|<kalkis>|…') bu seferlerden birine mi ait
+function _rehberTrSefer(id){ const i=id.indexOf(':'); if(i<0) return ''; const p=id.slice(i+1).split('|'); return p.length>2?(p[0]+'|'+p[1]):''; }
+function _rehberParca(L,n){ const out=[]; for(let i=0;i<L.length;i+=n) out.push(L.slice(i,i+n)); return out; }
+// "değişmediyse yeniden indirme": tablo satırları için — yerel(id) → yerel kopya | null ; damga = son indirilen updated_at
+// Dönen: [{id,data,updated_at}] (hepsi; değişmeyenler yerel kopyadan)
+async function _rehberDamgali(tablo,ad,idL,eskiD,yerel,sorgu,c){
+  const veri=r=>{ if(!r) return []; if(r.error) throw r.error; return r.data||[]; };
+  const P=_rehberParca(idL,60);
+  const tani=idL.filter(id=>eskiD[id]&&yerel(id)!=null); // damgası + yerel kopyası olanlar: önce yalnız damga sorulur
+  let ts=new Map();
+  if(tani.length){ const rs=await Promise.all(_rehberParca(tani,60).map(p=>_acilisSorgu(ad+' — değişti mi',sb.from(tablo).select('id,updated_at').in('id',p),c))); rs.forEach(r=>veri(r).forEach(x=>ts.set(x.id,x.updated_at))); }
+  const ayni=new Set(tani.filter(id=>ts.get(id)&&ts.get(id)===eskiD[id]));
+  const iste=tani.length?idL.filter(id=>!ayni.has(id)&&(ts.has(id)||!tani.includes(id))):idL; // bulutta artık olmayan (damga sorgusunda dönmeyen) istenmez
+  let out=[]; ayni.forEach(id=>out.push({id:id,data:yerel(id),updated_at:eskiD[id]}));
+  if(iste.length){ const rs=await Promise.all(_rehberParca(iste,60).map(p=>_acilisSorgu(ad,sb.from(tablo).select('id,data,updated_at').in('id',p),c))); rs.forEach(r=>{ out=out.concat(veri(r)); }); }
+  return out;
+}
+async function _cloudPullRehber(){
+  const c=_acilisCekimBas('rehber-dar');
+  let dmg=null; try{ dmg=await idbGet('rehberDamga'); }catch(e){}
+  dmg=(dmg&&typeof dmg==='object')?dmg:{}; const dK=dmg.k||{}, dP=dmg.p||{}, dO=dmg.o||{};
+  const veri=r=>{ if(!r) return []; if(r.error) throw r.error; return r.data||[]; };
+  const hepsi=async(ad,parcalar,mk)=>{ const rs=await Promise.all(parcalar.map(p=>_acilisSorgu(ad,mk(p),c))); let out=[]; rs.forEach(r=>{ out=out.concat(veri(r)); }); return out; };
+  const DOC='col,id,parent,data';
+  const bugun=_opsToday(), d1=_isoAdd(bugun,-75), d2=_isoAdd(bugun,16);
+  // 1) rehber ekranının defterleri + tarih penceresindeki operasyon kayıtları (kalkış: bugün−75 … bugün+16)
+  _rehberIlerle('Tur atamaların alınıyor…',1);
+  // tanımlar büyük (otel görselleri): yerelde damgalı kopyası varsa önce yalnız "değişti mi" sorulur
+  const tnDamga=!!(dK.tanimlar&&_tanimCache);
+  let pkOp=null;
+  const [kv,tn0,opsW]=await Promise.all([
+    _acilisSorgu('kv_store (ekipek, rehbildirim)',sb.from('kv_store').select('key,data').in('key',['ekipek','rehbildirim']),c),
+    tnDamga?_acilisSorgu('kv_store tanimlar — değişti mi',sb.from('kv_store').select('key,updated_at').in('key',['tanimlar']),c)
+           :_acilisSorgu('kv_store tanimlar',sb.from('kv_store').select('key,data,updated_at').in('key',['tanimlar']),c),
+    _acilisSorgu('doc_rows ops (tarih penceresi)',_sbAll((a,b)=>sb.from('doc_rows').select(DOC).eq('col','ops').or('parent.is.null,and(parent.gte.'+d1+',parent.lte.'+d2+')').order('id').range(a,b)),c),
+    _acilisSorgu('packages (ürün → operatör listesi)',_sbAll((a,b)=>sb.from('packages').select('id,op:data->>operatorId').order('id').range(a,b)),c) // kardeş seferler için (hafif: kimlik + operatör)
+  ]).then(L=>{ pkOp=L[3]; return L; });
+  const kvMap={}; veri(kv).forEach(r=>{ kvMap[r.key]=r.data; });
+  let tn=veri(tn0)[0]||null;
+  if(tnDamga&&tn&&tn.updated_at!==dK.tanimlar) tn=veri(await _acilisSorgu('kv_store tanimlar',sb.from('kv_store').select('key,data,updated_at').in('key',['tanimlar']),c))[0]||null;
+  const yeniD={k:{},p:{},o:{}};
+  if(tn){ yeniD.k.tanimlar=tn.updated_at||''; kvMap.tanimlar=tn.data!==undefined?tn.data:_tanimCache; } // damga aynı → yerel kopya (indirilmedi)
+  const opsPencere=veri(opsW);
+  if(kvMap.tanimlar&&typeof kvMap.tanimlar==='object'){ _kvGelen('tanimlar',kvMap.tanimlar); }
+  if(kvMap.ekipek&&typeof kvMap.ekipek==='object'&&!Array.isArray(kvMap.ekipek)){ _kvGelen('ekipek',kvMap.ekipek); }
+  if(Array.isArray(kvMap.rehbildirim)){ _kvGelen('rehbildirim',kvMap.rehbildirim); }
+  const ad=_rehbBen();
+  const S=new Set();
+  opsPencere.forEach(r=>{ const d=r.data; if(d&&d.pkgId&&d.kalkis&&_rehberKayitBenim(d,ad)) S.add(d.pkgId+'|'+d.kalkis); });
+  // 2) kapanış: seferlere dokunan gruplar → grupların diğer seferleri → onların grupları … (yeni sefer çıkmayana dek)
+  _rehberIlerle('Grupların alınıyor…',2);
+  const gruplar=new Map(), bakildi=new Set(); let tur=0;
+  for(;;){
+    const yeni=[...S].filter(k=>!bakildi.has(k)); if(!yeni.length) break;
+    if(++tur>6) throw new Error('grup kapanışı 6 turda bitmedi');
+    yeni.forEach(k=>bakildi.add(k));
+    const ps=[];
+    yeni.forEach(k=>{ const i=k.indexOf('|'), o={pkgId:k.slice(0,i),kalkis:k.slice(i+1)};
+      ps.push(_acilisSorgu('doc_rows opsgrup (sefer üyeliği)',sb.from('doc_rows').select(DOC).eq('col','opsgrup').contains('data',{uyeler:[o]}),c));
+      ps.push(_acilisSorgu('doc_rows opsgrup (sefer dosyası)',sb.from('doc_rows').select(DOC).eq('col','opsgrup').contains('data',{sefer:o}),c)); });
+    (await Promise.all(ps)).forEach(r=>veri(r).forEach(x=>{ if(!x||!x.data) return; gruplar.set(x.id,x); _rehberGrupSeferler(x.data).forEach(k=>S.add(k)); }));
+  }
+  // 3) seferlerin verisi: eksik operasyon kayıtları, uçak listeleri, rezervasyonlar, ürünler
+  _rehberIlerle('Yolcu listelerin alınıyor…',3);
+  const ids=[...S].sort(), pkgIds=[...new Set(ids.map(k=>k.slice(0,k.indexOf('|'))))].sort(), kalkislar=[...new Set(ids.map(k=>k.slice(k.indexOf('|')+1)))].sort();
+  // kardeş seferler (v784): aynı operatörün aynı kalkışlı diğer ürünleri — yolcunun uçak satırı kardeş seferin listesinde olabilir
+  const opOf=new Map(), opUrun=new Map(); veri(pkOp).forEach(x=>{ if(!x||!x.id) return; opOf.set(x.id,x.op||''); if(x.op){ if(!opUrun.has(x.op)) opUrun.set(x.op,[]); opUrun.get(x.op).push(x.id); } });
+  const SX=new Set(S); S.forEach(k=>{ const i=k.indexOf('|'); (opUrun.get(opOf.get(k.slice(0,i))||'')||[]).forEach(kp=>SX.add(kp+k.slice(i))); });
+  const idsX=[...SX].sort(), pkgIdsX=[...new Set(idsX.map(k=>k.slice(0,k.indexOf('|'))))].sort();
+  const opsVar=new Map(); opsPencere.forEach(r=>{ if(S.has(r.id)) opsVar.set(r.id,r); });
+  const opsEksik=ids.filter(id=>!opsVar.has(id));
+  const likeKac=k=>k.replace(/[\\%_]/g,'\\$&'); // LIKE joker karakterleri (id içinde '_' var) düz karakter sayılsın
+  const [meta,opsEk,resR,rezvR,rezvOps,rezvKart,trSat,pkR]=await Promise.all([
+    _acilisSorgu('doc_rows opsgrup (sayaç)',sb.from('doc_rows').select(DOC).eq('col','opsgrup').in('id',['meta:seq']),c).then(veri),
+    hepsi('doc_rows ops (pencere dışı)',_rehberParca(opsEksik,60),p=>sb.from('doc_rows').select(DOC).eq('col','ops').in('id',p)),
+    hepsi('doc_rows res (uçak listeleri)',_rehberParca(idsX,60),p=>sb.from('doc_rows').select(DOC).eq('col','res').in('id',p)),
+    pkgIds.length?hepsi('doc_rows rezv (rezervasyonlar)',_rehberParca(pkgIdsX,60),p=>_sbAll((a,b)=>sb.from('doc_rows').select(DOC).eq('col','rezv').in('data->>pkgId',p).in('data->>kalkis',kalkislar).order('id').range(a,b))):Promise.resolve([]),
+    // tura bağlı operasyon rezervasyonları (rehber / şoför odası vb.): kendi seferi boş ya da başka olabilir
+    pkgIds.length?_acilisSorgu('doc_rows rezv (tura bağlı operasyon kayıtları)',_sbAll((a,b)=>sb.from('doc_rows').select(DOC).eq('col','rezv').in('data->>opsPkgId',pkgIds).in('data->>opsKalkis',kalkislar).order('id').range(a,b)),c).then(veri):Promise.resolve([]),
+    hepsi('doc_rows rezv (tura bağlı kartlar)',ids,k=>{ const i=k.indexOf('|'); return sb.from('doc_rows').select(DOC).eq('col','rezv').contains('data',{kartlar:[{turPkgId:k.slice(0,i),turKalkis:k.slice(i+1)}]}); }),
+    // transfer atamaları: satır kimliği seferle başlar
+    hepsi('doc_rows transfer (sefer atamaları)',ids.reduce((L,k)=>L.concat(['sat:'+k+'|','vsat:'+k+'|']),[]),on=>sb.from('doc_rows').select(DOC).eq('col','transfer').like('id',likeKac(on)+'%')),
+    _rehberDamgali('packages','packages (ilgili ürünler)',pkgIds,dP,id=>_pkgCache.find(x=>x&&x.id===id)||null,null,c)
+  ]);
+  opsEk.forEach(r=>opsVar.set(r.id,r));
+  const rezvM=new Map(); rezvR.concat(rezvOps,rezvKart).forEach(r=>{ if(r&&r.data&&_rehberRezvIlgili(r.data,SX)) rezvM.set(r.id,r); });
+  // verisi olan kardeş seferler: transfer atamaları + ürünleri de alınır (zincir listesiyle aynı anda)
+  const xVar=new Set(); resR.forEach(r=>{ if(r&&!S.has(r.id)) xVar.add(r.id); }); rezvM.forEach(r=>{ const k=r.data.pkgId+'|'+r.data.kalkis; if(SX.has(k)&&!S.has(k)) xVar.add(k); });
+  const xIds=[...xVar].sort(), xPkg=[...new Set(xIds.map(k=>k.slice(0,k.indexOf('|'))))].filter(id=>!pkgIds.includes(id)).sort();
+  const xP=Promise.all([
+    hepsi('doc_rows transfer (kardeş sefer atamaları)',xIds.reduce((L,k)=>L.concat(['sat:'+k+'|','vsat:'+k+'|']),[]),on=>sb.from('doc_rows').select(DOC).eq('col','transfer').like('id',likeKac(on)+'%')),
+    _rehberDamgali('packages','packages (kardeş ürünler)',xPkg,dP,id=>_pkgCache.find(x=>x&&x.id===id)||null,null,c)
+  ]);
+  // zincir: bu seferlerin voucher'larının BAŞKA seferdeki rezervasyonları (önce hafif liste, sonra yalnız eksik satırlar) + o seferlerin uçak listeleri
+  const V=new Set(); rezvM.forEach(r=>{ const d=r.data; if(d.tip==='urun'&&S.has(d.pkgId+'|'+d.kalkis)){ const v=String(d.voucher||'').trim(); if(v) V.add(v); } });
+  const zL=await hepsi('doc_rows rezv (aynı voucher — başka sefer, liste)',_rehberParca([...V].sort(),80),p=>sb.from('doc_rows').select('id,pkgId:data->>pkgId,kalkis:data->>kalkis').eq('col','rezv').in('data->>voucher',p));
+  const zEksik=zL.filter(x=>x&&!rezvM.has(x.id));
+  if(zEksik.length){
+    const zS=[...new Set(zEksik.map(x=>(x.pkgId||'')+'|'+(x.kalkis||'')).filter(k=>k.length>1&&!S.has(k)))].sort();
+    const [zR,zRes]=await Promise.all([
+      hepsi('doc_rows rezv (aynı voucher — başka sefer)',_rehberParca(zEksik.map(x=>x.id).sort(),60),p=>sb.from('doc_rows').select(DOC).eq('col','rezv').in('id',p)),
+      hepsi('doc_rows res (zincir seferlerin uçak listeleri)',_rehberParca(zS,60),p=>sb.from('doc_rows').select(DOC).eq('col','res').in('id',p))
+    ]);
+    zR.forEach(r=>{ if(r&&r.data&&_rehberRezvIlgili(r.data,SX,V)) rezvM.set(r.id,r); });
+    const resVar=new Set(resR.map(r=>r.id)); zRes.forEach(r=>{ if(r&&!resVar.has(r.id)) resR.push(r); });
+  }
+  const [trX,pkX]=await xP; pkX.forEach(r=>pkR.push(r));
+  const trM=new Map(); trSat.concat(trX).forEach(r=>{ if(r&&r.data&&SX.has(_rehberTrSefer(r.id))) trM.set(r.id,r); });
+  const trGrup=[...new Set([...trM.values()].map(r=>r.data.grup).filter(Boolean))].sort().map(g=>'grup:'+g);
+  const doc={ops:[...opsVar.values()],opsgrup:[...gruplar.values()].concat(meta),res:resR,rezv:[...rezvM.values()],transfer:[...trM.values()]};
+  // 4) ürünlerin operatörleri + bu satırların mezar taşları (silinmiş ama bulutta kalıntısı duran satır gösterilmez)
+  const opIds=[...new Set(pkR.map(r=>r&&r.data&&r.data.operatorId).filter(Boolean))].sort();
+  const silAday=[]; Object.keys(doc).forEach(col=>doc[col].forEach(r=>silAday.push(col+':'+r.id)));
+  ['ops','opsgrup'].forEach(col=>{ const uz=new Set(doc[col].map(r=>r.id)); _docSplit(col).forEach(r=>{ if(!uz.has(r.id)&&_docSig[col].get(r.id)!==_dsig(r.data)) silAday.push(col+':'+r.id); }); }); // yerelde bekleyen satır başka yerde silinmiş mi
+  const [opR,trG,silR]=await Promise.all([
+    _rehberDamgali('operators','operators (ilgili operatörler)',opIds,dO,id=>_opCache.find(x=>x&&x.id===id)||null,null,c),
+    hepsi('doc_rows transfer (araç görevleri)',_rehberParca(trGrup.concat(['meta:seq']),60),p=>sb.from('doc_rows').select(DOC).eq('col','transfer').in('id',p)),
+    hepsi('doc_rows sil (mezar taşları)',_rehberParca(silAday,60),p=>sb.from('doc_rows').select('col,id,data').eq('col','sil').in('id',p))
+  ]);
+  doc.transfer=doc.transfer.concat(trG);
+  _acilisCekimAg(c);
+  // 5) hepsi geldi → önbelleklere TEK seferde yerleştir
+  _rehberIlerle('Hazırlanıyor…',4);
+  _rehberDarUygula({pk:pkR,op:opR,doc:doc,sil:silR,S:S,SX:SX,V:V,ad:ad});
+  pkR.forEach(r=>{ if(r&&r.updated_at) yeniD.p[r.id]=r.updated_at; }); opR.forEach(r=>{ if(r&&r.updated_at) yeniD.o[r.id]=r.updated_at; });
+  idbSet('rehberDamga',yeniD); // ürün / operatör / tanımlar yerel depoya yazıldıktan SONRA (sıra korunur: yarıda kesilirse damga eski kalır → yeniden iner)
+  _acilisCekimBit(c);
+}
+// satır türünün yerel önbelleğini verilen satırlarla değiştirir (yalnız bellek + yerel depo; buluta bir şey gitmez, günlük yazılmaz)
+function _rehberDarYaz(col,rows){
+  const D=rows.map(r=>r.data).filter(Boolean);
+  if(col==='res'){ _resCache=D; idbSet('reservations',_resCache); }
+  else if(col==='rezv'){ _rezvCache=D; idbSet('rezervasyonlar',_rezvCache); }
+  else if(col==='pnr'){ _pnrCache=D; idbSet('pnrLedger',_pnrCache); }
+  else if(col==='ops'){ _opsCache=D; idbSet('operasyon',_opsCache); }
+  else if(col==='kontrat'){ _kontratCache=D; idbSet('kontratlar',_kontratCache); }
+  else if(col==='transfer'){
+    const t={seq:1,gruplar:{},sat:{},vsat:{}};
+    rows.forEach(r=>{ if(r.id==='meta:seq') t.seq=(r.data&&r.data.v)||1; else if(r.id.indexOf('grup:')===0) t.gruplar[r.id.slice(5)]=r.data; else if(r.id.indexOf('vsat:')===0) t.vsat[r.id.slice(5)]=r.data; else if(r.id.indexOf('sat:')===0) t.sat[r.id.slice(4)]=r.data; });
+    _trCache=t; idbSet('transfer',_trCache);
+  }
+  else if(col==='opsgrup'){
+    const g=getOpsGrup(); g.gruplar={}; // nesne korunur (yerel sayaçlar — seq, sayac — kaybolmaz)
+    rows.forEach(r=>{ if(r.id==='meta:seq'){ if(r.data&&r.data.v>(g.seq||0)) g.seq=r.data.v; } else if(r.id.indexOf('grup:')===0&&r.data) g.gruplar[r.id.slice(5)]=r.data; });
+    if(!g.seq) g.seq=1;
+    _ogCache=g; idbSet('opsgrup',_ogCache);
+  }
+}
+const _rehberIdSira=(a,b)=>a.id<b.id?-1:(a.id>b.id?1:0); // tam çekimle aynı sıra (order by id) — bazı ekranlar bellekteki sıraya duyarlı
+function _rehberDarUygula(P){
+  P.pk=P.pk.slice().sort(_rehberIdSira); P.op=P.op.slice().sort(_rehberIdSira);
+  // ürün / operatör: tam çekimdeki G-010 kurallarıyla (kirli tür: yerelde silinen geri gelmez, gönderilmemiş yerel kayıt korunur)
+  const pkB=_kirliSuz('packages',P.pk), opB=_kirliSuz('operators',P.op);
+  _pkgCache=pkB.map(r=>r.data).concat(_kirliYerelEk('packages',_pkgCache,pkB));
+  _opCache=opB.map(r=>r.data).concat(_kirliYerelEk('operators',_opCache,opB));
+  idbSet('packages',_pkgCache); idbSet('operators',_opCache);
+  _sigPkg.clear(); pkB.forEach(r=>_sigPkg.set(r.id,JSON.stringify(r.data)));
+  _sigOp.clear(); opB.forEach(r=>_sigOp.set(r.id,JSON.stringify(r.data)));
+  // mezar taşları: yalnız sorulan satırlar için bilinir
+  _silTomb=new Map(); (P.sil||[]).forEach(r=>{ if(r&&r.id) _silTomb.set(r.id,(r.data&&r.data.ts)||0); });
+  const YAZAR={ops:'operasyon',opsgrup:'opsgrup'}; // rehberin yazabildiği satır türleri (RLS: rls_sikilastir_v1.sql)
+  Object.keys(_docSig).forEach(col=>{
+    const sig=_docSig[col];
+    const R=(P.doc[col]||[]).filter(r=>r&&r.id&&r.data&&!_silTomb.has(col+':'+r.id));
+    const uzak=new Map(R.map(r=>[r.id,r]));
+    const yerel=new Map(_docSplit(col).map(r=>[r.id,r]));
+    // dar kümede olmayan yerel satır: yalnız rehberin yazabildiği türde VE gönderilmemişse korunur
+    //   - imzası var ama içerik farklı → bu cihazda değişmiş, gönderilmemiş (v799 kuralı)
+    //   - imzası yok → hiç gönderilmemiş; yalnız rehberin seferleriyle ilgiliyse (eski cihaz kalıntısı gönderilmesin)
+    const kalan=[];
+    if(YAZAR[col]) yerel.forEach((r,id)=>{
+      if(uzak.has(id)||_silTomb.has(col+':'+id)||id==='meta:seq') return;
+      const s=sig.get(id);
+      if(s!=null){ if(_dsig(r.data)!==s) kalan.push(r); return; }
+      const ilgili=col==='ops'?P.S.has(id):_rehberGrupSeferler(r.data||{}).some(k=>P.S.has(k));
+      if(ilgili) kalan.push(r);
+    });
+    // yerelde olup bulutta DEĞİŞMEMİŞ satır yerinde kalır (varsa gönderilmemiş değişikliğiyle); diğerleri aşağıda uygulanır
+    const uygula=[], tut=[];
+    R.forEach(r=>{ const y=yerel.get(r.id); if(y&&sig.get(r.id)===_dsig(r.data)) tut.push(y); else uygula.push(r); });
+    if(col==='opsgrup'){ const m=yerel.get('meta:seq'); if(m&&!uzak.has('meta:seq')) tut.push(m); }
+    _rehberDarYaz(col,tut.concat(kalan));
+    [...sig.keys()].forEach(id=>{ if(!uzak.has(id)) sig.delete(id); }); // imza = buluttaki dar küme (bekleyen satırların imzası yok → gönderilir)
+    uygula.forEach(r=>{ sig.set(r.id,_dsig(r.data)); _docApplyOne(col,r.id,r.data); }); // yerelde gönderilmemiş değişiklik varsa alan bazında birleşir (v800)
+    _rehberDarYaz(col,_docSplit(col).sort(_rehberIdSira)); // tam çekimdeki sıra
+  });
+  window._rehberDarKume={S:P.S,SX:P.SX||P.S,V:P.V||new Set(),ad:P.ad||'',zaman:Date.now()};
+  _rezvDedupe(); // (dar çekimde buluta yazmaz — rehber rezervasyon yazamaz)
+  _docSigSave(); _docBaseBaslat();
+  _paxMemoSifirla();
+  try{ window._tabSyncTs=''; localStorage.removeItem('dmcSyncTs'); }catch(e){} // önbellek dar: sonraki dar-olmayan çekim TAM olmalı
+}
+// hata verirse eski yola dönülür (true = dar çekim tamamlandı)
+async function _cloudPullRehberGuvenli(){
+  window._rehberCekimde=true;
+  try{ await _cloudPullRehber(); return true; }
+  catch(e){
+    const m=(e&&(e.message||e.error_description))||String(e);
+    window._rehberDarHata=m; window._rehberDarKume=null;
+    console.warn('Rehber dar çekimi başarısız — tam çekime dönüldü:',e);
+    try{ _hataKaydet('REHBER/dar çekim',m+' — tam çekime dönüldü'); }catch(e2){}
+    return false;
+  }
+  finally{ window._rehberCekimde=false; }
+}
+// çekimden sonra: rehberin gönderilmemiş operasyon / grup değişikliği varsa şimdi gönderilir
+function _rehberBekleyenGonder(){
+  try{
+    if(!_rehberDarMi()||!_cloudOn) return;
+    [['ops','operasyon'],['opsgrup','opsgrup']].forEach(x=>{ const sig=_docSig[x[0]];
+      if(_docSplit(x[0]).some(r=>sig.get(r.id)!==_dsig(r.data))) _cloudQueue(x[1]); });
+  }catch(e){ console.warn('rehber bekleyen',e); }
+}
+// uzaktan değişiklik dar kümeyi büyütüyorsa (yeni tur ataması, gruba yeni sefer) kısa süre sonra dar çekim yinelenir
+function _rehberDarYenile(neden){
+  clearTimeout(window._rehberYenileT);
+  window._rehberYenileT=setTimeout(async()=>{
+    if(!_rehberDarMi()||!_cloudOn||!sb) return;
+    if(window._pullBusy||window._pushBusy||((window._cloudBekleyen||new Set()).size)){ _rehberDarYenile(neden); return; }
+    window._pullBusy=true; window._rtSonTazele=Date.now();
+    try{ await _cloudPull(); console.log('Rehber verisi yenilendi ('+neden+')'); }
+    catch(e){ console.warn('rehber yenile',e); }
+    finally{ window._pullBusy=false; }
+    _rehberBekleyenGonder(); _rehberYerindeTazele();
+  },2500);
+}
+// realtime süzgeci (dar kipte): true → olay her zamanki gibi işlenir; false → yok sayılır (rehberin turlarıyla ilgisi yok)
+function _rehberDarDocOlay(p){
+  const K=window._rehberDarKume; if(!K) return true;
+  try{
+    const col=(p.new&&p.new.col)||(p.old&&p.old.col), id=(p.new&&p.new.id)||(p.old&&p.old.id); if(!col||!id||!_docSig[col]) return true;
+    const d=p.new&&p.new.data, izlenen=_docSig[col].has(id);
+    if(p.eventType==='DELETE') return izlenen;
+    const urunYok=k=>{ const pid=String(k||'').split('|')[0]; if(pid&&!_sigPkg.has(pid)) _rehberDarYenile('yeni kardeş sefer'); }; // kardeş seferin ürünü henüz inmedi
+    if(col==='res'){ if(izlenen) return true; if(!K.SX.has(id)) return false; urunYok(id); return true; }
+    if(col==='rezv'){ if(izlenen) return true; if(!_rehberRezvIlgili(d,K.SX,K.V)) return false; if(d&&K.SX.has(d.pkgId+'|'+d.kalkis)) urunYok(d.pkgId); return true; }
+    if(col==='transfer'){ if(izlenen||id==='meta:seq') return true;
+      if(id.indexOf('grup:')===0) return false; // araç görevi: yalnız rehberin seferlerinin kullandıkları izlenir
+      if(!K.SX.has(_rehberTrSefer(id))) return false;
+      if(d&&d.grup&&!_docSig.transfer.has('grup:'+d.grup)) _rehberDarYenile('yeni transfer ataması'); // görevin kendisi (taşımacı, plaka) henüz inmedi
+      return true; }
+    if(col==='ops'){ if(izlenen||K.S.has(id)) return true; if(_rehberKayitBenim(d,K.ad)) _rehberDarYenile('yeni tur ataması'); return false; }
+    if(col==='opsgrup'){ if(id==='meta:seq') return true;
+      const sef=_rehberGrupSeferler(d||{}); const dokunur=sef.some(k=>K.S.has(k));
+      if((izlenen||dokunur)&&sef.some(k=>!K.S.has(k))) _rehberDarYenile('gruba yeni sefer');
+      return izlenen||dokunur; }
+    return false; // pnr, kontrat: rehber ekranı kullanmaz
+  }catch(e){ return true; }
+}
+function _rehberDarOlay(kind,p){
+  const K=window._rehberDarKume; if(!K) return true;
+  try{
+    if(kind==='packages'){ const id=(p.new&&p.new.id)||(p.old&&p.old.id); return _sigPkg.has(id); }
+    if(kind==='operators'){ const id=(p.new&&p.new.id)||(p.old&&p.old.id); return _sigOp.has(id); }
+    if(kind==='kv'){ const k=p.new&&p.new.key; return k==='tanimlar'||k==='ekipek'||k==='rehbildirim'; }
+  }catch(e){}
+  return true;
 }
 // ═══ REHBER PANELİ ═══
 const _rehbNrm=x=>String(x||'').replace(/İ/g,'i').replace(/I/g,'i').toLocaleLowerCase('tr').trim();
@@ -17027,7 +17498,7 @@ function _rehbEsle(em){
   return (getTanimlar().rehberler||[]).find(r=>(r.email||'').trim()&&_rehbNrm(r.email)===_rehbNrm(em))||null;
 }
 function _rehbBen(){
-  const em=(sbUser&&sbUser.email)||'';
+  const em=(sbUser&&sbUser.email)||_rehberOnEmail(); // G-020: erken çizimde (oturum doğrulanmadan) son girişteki e-posta
   const ek=getEkipEk()[em]||{};
   if((ek.rehberAd||'').trim()) return ek.rehberAd.trim();
   const rh=_rehbEsle(em);
@@ -17085,6 +17556,7 @@ function renderRehberim(){
   const box=document.getElementById('rehberimBox'); if(!box) return;
   const ad=_rehbBen();
   if(!ad){
+    if(_rehberBekliyor()){ box.innerHTML=_rehberIskeletHtml(); return; } // G-020: veri yolda → iskelet + ilerleme (çekim bitince yerinde tazelenir)
     const veriYok=!((getTanimlar().rehberler||[]).length);
     box.innerHTML='<div class="card"><div class="card-title">🎤 Rehber Panelim</div><p class="section-tip">'+(veriYok
       ?'Veriler buluttan yükleniyor ya da bağlantı kurulamadı. Birkaç saniye bekleyip <b>sayfayı yenile</b>. Sorun sürerse yöneticine haber ver.'
@@ -18846,6 +19318,8 @@ window.dioOps.pansiyonFark=function(){
       kartlar:F.map(x=>({voucher:x.voucher,operator:x.operator,rezDurum:x.rezDurum,otel:x.otel,giris:x.giris,gece:x.gece,eski:x.eski,yeni:x.yeni,durum:x.durum,secili:x.secili,konfirmeli:x.konfirmeli,oteldeTanimli:x.otelde}))};
   }catch(e){ return {hata:String(e&&e.message||e)}; }
 };
+// G-020: açılış ölçümü (salt okunur) — adım adım süre (ms), çekilen sorgular (satır + bayt), yerel önbellek boyutları. İçerik dönmez.
+window.dioOps.acilis=function(){ return _acilisRapor(); };
 /* ══ REHBER TAKVİMİ (sürekli kayan şerit — aylar otomatik eklenir) ══ */
 window._rtSecSet=window._rtSecSet||new Set();
 let _rtGorunum=(()=>{try{return localStorage.getItem('dmc_rtGorunum')||'tur';}catch(e){return 'tur';}})();
@@ -21427,7 +21901,7 @@ function _ogResolve(){
   return window._ogResolveMemo=_ogResolveHesap();
 }
 function _ogResolveHesap(){
-  if((!window._ogBakimTs||Date.now()-window._ogBakimTs>5000)&&(window._cloudEsitlendi||!_cloudOn)){ // v835: bakım yalnız bulutla eşitlenmiş oturumda
+  if((!window._ogBakimTs||Date.now()-window._ogBakimTs>5000)&&(window._cloudEsitlendi||!_cloudOn)&&!window._rehberErken){ // v835: bakım yalnız bulutla eşitlenmiş oturumda (G-020: rehberin erken çiziminde — bulut gelmeden — çalışmaz)
     window._ogBakimTs=Date.now();
     _ogHayaletTemizle();
     _ogCiftBirlestir();
@@ -22667,7 +23141,7 @@ function renderTurDosyasi(box){
             ${(f.bacaklar&&f.bacaklar.length>1)?`<div style="display:flex;flex-direction:column;gap:1px"><b>✈ ${[_fmtDateTR(f.tarih),f.hy].filter(Boolean).map(esc).join(' · ')} · ${esc(f.rota)}</b>${f.bacaklar.map((b,bi)=>`<span style="font-size:.74rem;font-weight:700;opacity:.92">${bi===0?'🛫':'🔁'} ${[b.ucus,b.rota,b.saat].filter(Boolean).map(esc).join(' · ')}${bi<f.bacaklar.length-1&&b.saat&&b.saat.includes('-')?`<span style="opacity:.7;font-weight:600"> · ara iniş ${esc(b.saat.split('-')[1])}</span>`:''}</span>`).join('')}</div>`:`<b>✈ ${[_fmtDateTR(f.tarih),f.hy,f.ucus,f.rota,f.saat].filter(Boolean).map(esc).join(' · ')}</b>`}
             <span style="color:${ic?'rgba(255,255,255,.75)':'var(--muted)'}">· ${tekil.length} kişi</span>
             ${(!ic&&tr&&tr.grup&&(gr2.plaka||gr2.soforAd||gr2.soforTel))?`<span style="font-size:.7rem;font-weight:700;color:#0369a1">🚐 ${esc(gr2.plaka||'')}${gr2.soforAd?' · '+esc(gr2.soforAd):''}${gr2.soforTel?` · <a href="tel:${esc(gr2.soforTel)}" style="color:inherit">${esc(gr2.soforTel)}</a>`:''}</span>`:''}
-            ${ic?((tr&&tr.grup&&!hideDep)?`<span style="margin-left:auto;font-size:.72rem;font-weight:800;color:#fbbf24">Depar ${esc(_trDeparHesap(tr).saat||'—')}</span>`:''):(tr?(tr.grup?`<span style="margin-left:auto;font-size:.7rem;font-weight:700;color:#166534">🚌 ${esc(_trKodOf(tr.grup))} · ${esc([gr2.arac,gr2.arac2].filter(Boolean).join(' + ')||'—')} · Depar ${esc(_trDeparHesap(tr).saat||'—')}</span>`:'<span style="margin-left:auto;font-size:.7rem;font-weight:800;color:#b91c1c">🚌 transfer atanmamış</span>'):'')}
+            ${ic?((tr&&tr.grup&&!hideDep)?`<span style="margin-left:auto;font-size:.72rem;font-weight:800;color:#fbbf24">Depar ${esc(_trDeparHesap(tr).saat||'—')}</span>`:''):(tr?(tr.grup?`<span style="margin-left:auto;font-size:.7rem;font-weight:700;color:#166534">🚌 ${_trKodYazi(tr.grup)}${esc([gr2.arac,gr2.arac2].filter(Boolean).join(' + ')||'—')} · Depar ${esc(_trDeparHesap(tr).saat||'—')}</span>`:'<span style="margin-left:auto;font-size:.7rem;font-weight:800;color:#b91c1c">🚌 transfer atanmamış</span>'):'')}
           </div>
           <table style="width:100%;border-collapse:collapse">${tekil.map((x,i)=>`<tr>
             <td style="padding:3px 10px;font-size:.74rem;border-bottom:1px solid var(--border);width:26px;text-align:right;color:var(--muted)">${i+1}</td>
@@ -22690,7 +23164,7 @@ function renderTurDosyasi(box){
           h+=`<div style="border:2px solid #f26522;border-radius:14px;margin-bottom:12px;padding:8px 8px 0;background:#fff7ed">
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.78rem;font-weight:800;color:#9a3412;padding:2px 6px 8px">
               <span style="background:#f26522;color:#fff;border-radius:8px;padding:1px 9px;font-size:.72rem">TRANSFER ${ni+1}</span>
-              🚌 ${esc(_trKodOf(L2[0].gid))}${g2.firma?' · ('+esc(g2.firma)+')':''} · ${esc([g2.arac,g2.arac2].filter(Boolean).join(' + ')||'—')}${g2.plaka?' · '+esc(g2.plaka):''}${g2.soforAd?' · 👨‍✈️ '+esc(g2.soforAd):''}${g2.soforTel?` · <a href="tel:${esc(g2.soforTel)}" style="color:inherit">${esc(g2.soforTel)}</a>`:''} · ${topK} kişi
+              🚌 ${_trKodYazi(L2[0].gid)}${g2.firma?'('+esc(g2.firma)+') · ':''}${esc([g2.arac,g2.arac2].filter(Boolean).join(' + ')||'—')}${g2.plaka?' · '+esc(g2.plaka):''}${g2.soforAd?' · 👨‍✈️ '+esc(g2.soforAd):''}${g2.soforTel?` · <a href="tel:${esc(g2.soforTel)}" style="color:inherit">${esc(g2.soforTel)}</a>`:''} · ${topK} kişi
               <span style="margin-left:auto;font-size:.8rem;font-weight:800;color:#b91c1c">Depar ${esc(tekDep||'uçuşa göre')}</span>
             </div>${L2.map(b=>b.mk(true,!!tekDep)).join('')}</div>`;
         });
@@ -23602,7 +24076,9 @@ function _trKodMap(){
   Object.values(kume).forEach(L=>{ L.sort((a,b)=>a.saat-b.saat||a.id.localeCompare(b.id)); L.forEach((x,i)=>{ map[x.id]=x.f+x.h+String(i+1).padStart(2,'0'); }); });
   return map;
 }
-function _trKodOf(icId){ if(!icId) return ''; if(!window._trKod) window._trKod=_trKodMap(); return window._trKod[icId]||icId; }
+// G-020: görev kodu günün BÜTÜN transferlerinden sıralanır; rehberin dar verisiyle yanlış çıkar (ofiste "02" olan araç "01" görünür) → dar kipte gösterilmez.
+function _trKodOf(icId){ if(!icId) return ''; if(_rehberDarMi()) return ''; if(!window._trKod) window._trKod=_trKodMap(); return window._trKod[icId]||icId; }
+function _trKodYazi(icId){ const k=_trKodOf(icId); return k?esc(k)+' · ':''; } // tur dosyası satırlarında "KOD · " (kod yoksa boş)
 const _TRCOLS=[['tip','Tip',x=>x.r.tip,'sel'],['op','Operatör',x=>x.r.op,'sel'],['urun','Ürün',x=>x.r.urun,'txt'],['nereden','Nereden',x=>x.r.nereden,'txt'],['nereye','Nereye',x=>x.r.nereye,'txt'],['ucus','Uçuş',x=>x.r.ucus||'','txt'],['saat','Uçuş Saati',x=>x.r.saat||'','txt'],['depar','Depar',x=>x.dh.saat||'','txt'],['pax','Pax',x=>+x.r.pax||0,'txt'],['bolge','Bölge',x=>x.r.bolge||'','sel'],['gorev','Görev',x=>x.r.grup?_trKodOf(x.r.grup):'','sel'],['rehber','Rehber',x=>_trRehInfo(x.r).ad||'','sel'],['arac','Araç',x=>[_trGrupOf(x.r).arac,_trGrupOf(x.r).arac2].filter(Boolean).join(' + '),'sel'],['firma','Firma',x=>_trGrupOf(x.r).firma||'','sel'],['not','Not',x=>x.r.not||'','txt'],['durum','Durum',x=>x.r.grup?(x.r.onay?'onaylı':'atandı'):'atanmadı','sel']];
 function _trDayRows(){
   const all=_trGenRows(); const out=[];
