@@ -2151,6 +2151,10 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
       <div class="card-title">🏬 Silinmiş mağaza kayıtları <span style="font-weight:500;color:var(--muted);font-size:.7rem;margin-left:10px">Elle ya da kendiliğinden (kalıntı temizliği, birleşme) silinmiş mağaza muhasebe kayıtları — seçip geri getirebilirsiniz</span></div>
       <div id="ynMagSilinen" style="font-size:.78rem"></div>
     </div>
+    <div class="card" id="ynYerlerKart">
+      <div class="card-title">📍 Yerler sözlüğü <span style="font-weight:500;color:var(--muted);font-size:.7rem;margin-left:10px">Tek yer listesi (ülke → şehir → bölge; havalimanı ve gateway işaretli) — önce plana bakılır, sonra kurulur; hiçbir şey silinmez</span></div>
+      <div id="ynYerler" style="font-size:.78rem"></div>
+    </div>
     <div class="card" id="ynBildirimKart">
       <div class="card-title">✉ Bildirim ayarları <span style="font-weight:500;color:var(--muted);font-size:.7rem;margin-left:10px">Telegram hedefleri, deneme mesajı ve son gönderimler — mesajlar sunucudan gider</span></div>
       <div id="ynBildirim" style="font-size:.78rem"></div>
@@ -3177,7 +3181,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v892 · 13.12.2026';
+const APP_VER='v893 · 14.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -8146,6 +8150,73 @@ function compressImage(dataUrl, maxPx, quality){
 // ═══ G-009: cikti/450-cikti-excel dosyasından taşındı ═══
 function setDark(on){ document.body.classList.toggle('dark',on); try{localStorage.setItem('dmcDark',on?'1':'0');}catch(e){} const t=document.getElementById('themeToggle'); if(t) t.title=on?'Açık temaya geç':'Koyu temaya geç'; }
 function toggleDark(){ setDark(!document.body.classList.contains('dark')); }
+// ═══ G-031 (v893) YER SEÇİCİ — yazdıkça arayan kutu (ortak bileşen; bu sürümde yalnız Yönetim › Yerler sözlüğü › ELLE listesinde) ═══
+// yerSecici(kap, {baglam, deger, onSec, yerTutucu}): kap = boş bir kutu (element). baglam: otel | transfer | ucak | ust (motor/208 yerSecilebilir).
+// Sonuç satırı "Side — Manavgat, Antalya, Türkiye"; ↑ ↓ + Enter, Esc kapatır. Listede tam karşılığı yoksa ve rol yönetici / ürün ise
+// "＋ yeni yer ekle": tür + üst yer seçtirir, benzer adları (yerBenzer) uyarı olarak gösterir. Seçilince onSec(yer) çağrılır.
+// Dönen: {deger(): seçili id, sec(id), temizle()}. Arama ve yazma mantığı motor/208'dedir; burada yalnız ekran var.
+function yerSecici(kap,o){
+  o=o||{}; const baglam=o.baglam||'transfer'; let secili=(o.deger!=null&&yerGetir(o.deger))?o.deger:null; let aktif=-1, satirlar=[];
+  const el=(etiket,stil,metin)=>{ const e=document.createElement(etiket); if(stil) e.style.cssText=stil; if(metin!=null) e.textContent=metin; return e; };
+  kap.innerHTML=''; kap.style.position='relative';
+  const inp=el('input','width:100%;box-sizing:border-box;padding:4px 7px;border:1.5px solid var(--border);border-radius:7px;font-family:inherit;font-size:.76rem;background:#fff;color:var(--text)');
+  inp.type='text'; inp.autocomplete='off'; inp.placeholder=o.yerTutucu||'yer ara…'; inp.setAttribute('data-yersec','');
+  const liste=el('div','display:none;position:absolute;left:0;right:0;top:100%;z-index:60;background:#fff;border:1.5px solid var(--border);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.14);max-height:260px;overflow:auto;margin-top:2px;min-width:260px');
+  liste.setAttribute('data-yersec-liste','');
+  kap.appendChild(inp); kap.appendChild(liste);
+  const yaz=()=>{ inp.value=secili?yerSatirAd(secili):''; inp.title=secili?yerYol(secili):''; };
+  const kapat=()=>{ liste.style.display='none'; liste.innerHTML=''; satirlar=[]; aktif=-1; };
+  const boya=()=>{ satirlar.forEach((s,i)=>{ s.el.style.background=i===aktif?'#e0f2fe':''; }); if(satirlar[aktif]&&satirlar[aktif].el.scrollIntoView) try{ satirlar[aktif].el.scrollIntoView({block:'nearest'}); }catch(e){} };
+  const sec=id=>{ const y=yerGetir(id); if(!y||!yerSecilebilir(y,baglam)) return false; secili=y.id; yaz(); kapat(); if(typeof o.onSec==='function') o.onSec(y); return true; };
+  const satir=(metin,alt,fn,stil)=>{ const d=el('div','padding:5px 9px;cursor:pointer;font-size:.76rem;border-bottom:1px solid var(--border);'+(stil||''));
+    d.appendChild(el('span','font-weight:700',metin)); if(alt) d.appendChild(el('span','color:var(--muted)',alt));
+    const i=satirlar.length; d.addEventListener('mousedown',e=>{ e.preventDefault(); fn(); }); d.addEventListener('mouseenter',()=>{ aktif=i; boya(); });
+    satirlar.push({el:d,fn}); liste.appendChild(d); return d; };
+  const ara=()=>{ const q=inp.value.trim(); liste.innerHTML=''; satirlar=[]; aktif=-1;
+    if(!q){ kapat(); return; }
+    const R=yerBul(q,{hepsi:true,tur:_YER_BAGLAM[baglam]}).slice(0,12);
+    R.forEach(y=>{ const U=yerUstler(y.id); const d=satir(y.ad,U.length>1?' — '+U.slice(1).map(x=>x.ad).join(', '):'',()=>sec(y.id)); d.setAttribute('data-yer',y.id);
+      if(y.tur==='havalimani'||y.tur==='gateway') d.appendChild(el('span','margin-left:6px;font-size:.62rem;color:#0369a1;font-weight:700',_YER_TUR[y.tur])); });
+    if(!R.length) liste.appendChild(el('div','padding:6px 9px;font-size:.74rem;color:var(--muted)','Sözlükte bulunamadı'));
+    const tamVar=_yerTamBul(q,{tur:_YER_BAGLAM[baglam]}).length>0;
+    if(!tamVar&&_yerYazabilir()&&baglam!=='ust'){ const d=satir('＋ yeni yer ekle: ',q,()=>yeniForm(q),'color:#166534'); d.setAttribute('data-yer-yeni',''); }
+    liste.style.display=''; if(R.length){ aktif=0; boya(); } };
+  // yeni yer formu (liste kutusunun içinde açılır)
+  const yeniForm=ad0=>{ liste.innerHTML=''; satirlar=[]; aktif=-1; liste.style.display='';
+    const f=el('div','padding:9px;font-size:.74rem;display:flex;flex-direction:column;gap:6px'); f.setAttribute('data-yer-form','');
+    f.appendChild(el('div','font-weight:800','Yeni yer ekle'));
+    const alan='padding:4px 7px;border:1.5px solid var(--border);border-radius:7px;font-family:inherit;font-size:.76rem';
+    const adI=el('input',alan); adI.value=ad0; adI.setAttribute('data-yer-ad','');
+    const turS=el('select',alan); turS.setAttribute('data-yer-tur','');
+    (_YER_BAGLAM[baglam]||Object.keys(_YER_TUR)).filter(t=>t!=='ulke').forEach(t=>{ const op=el('option',null,_YER_TUR[t]); op.value=t; turS.appendChild(op); });
+    if([...turS.options].some(x=>x.value==='bolge')) turS.value='bolge';
+    const ustK=el('div'); ustK.setAttribute('data-yer-ust',''); let ustId=null;
+    const uyari=el('div','color:#b45309'); uyari.setAttribute('data-yer-benzer','');
+    const hata=el('div','color:#b91c1c;font-weight:700');
+    const benzer=()=>{ const B=yerBenzer(adI.value).slice(0,5); uyari.textContent=B.length?'Benzer kayıt var: '+B.map(y=>yerSatirAd(y.id)).join(' · ')+' — aynı yerse yenisini ekleme, listeden onu seç.':''; };
+    adI.addEventListener('input',benzer);
+    f.appendChild(el('label',null,'Ad')); f.appendChild(adI); f.appendChild(el('label',null,'Tür')); f.appendChild(turS);
+    f.appendChild(el('label',null,'Üst yer (ülke / şehir / bölge)')); f.appendChild(ustK); f.appendChild(uyari); f.appendChild(hata);
+    const dug=el('div','display:flex;gap:6px;justify-content:flex-end');
+    const vaz=el('button',null,'Vazgeç'); vaz.type='button'; vaz.className='btn btn-outline btn-sm';
+    const ekle=el('button',null,'Ekle'); ekle.type='button'; ekle.className='btn btn-primary btn-sm'; ekle.setAttribute('data-yer-ekle','');
+    vaz.addEventListener('click',()=>{ kapat(); yaz(); });
+    ekle.addEventListener('click',()=>{ const R=yerEkle({ad:adI.value,tur:turS.value,ust:ustId}); if(R.hata){ hata.textContent=R.hata; return; }
+      try{ showToast('Yer eklendi: '+yerYol(R.yer.id),'success'); }catch(e){}
+      if(!sec(R.yer.id)){ kapat(); yaz(); } });
+    dug.appendChild(vaz); dug.appendChild(ekle); f.appendChild(dug); liste.appendChild(f);
+    yerSecici(ustK,{baglam:'ust',yerTutucu:'üst yeri ara…',onSec:y=>{ ustId=y.id; }});
+    benzer(); };
+  inp.addEventListener('input',ara);
+  inp.addEventListener('focus',()=>{ try{ inp.select(); }catch(e){} });
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){ if(!satirlar.length){ if(e.key==='ArrowDown') ara(); return; } e.preventDefault(); aktif=(aktif+(e.key==='ArrowDown'?1:-1)+satirlar.length)%satirlar.length; boya(); }
+    else if(e.key==='Enter'){ if(satirlar[aktif]){ e.preventDefault(); satirlar[aktif].fn(); } }
+    else if(e.key==='Escape'){ kapat(); yaz(); } });
+  inp.addEventListener('blur',()=>{ setTimeout(()=>{ if(liste.querySelector('[data-yer-form]')) return; kapat(); yaz(); },150); });
+  yaz();
+  return {deger:()=>secili,sec,temizle:()=>{ secili=null; yaz(); kapat(); }};
+}
 // ═══════════════ HARİTA / GEO ═══════════════
 
 const GEO_CACHE_KEY = 'dmc_geocache_v1';
@@ -10413,6 +10484,7 @@ function renderYonetim(){
   try{ renderYnSefer(); }catch(e){}
   try{ renderYnMagSilinen(); }catch(e){} // G-022
   try{ renderYnBildirim(); }catch(e){} // G-021a
+  try{ renderYnYerler(); }catch(e){} // G-031
 }
 // ═══ v710: Sefer ↔ ürün sürümü düzeltme ═══
 // Aynı kod + aynı operatörün sezon sürümleri (2025/26, 2027…) arasında yanlış ürüne bağlanmış seferleri bulur.
@@ -10789,6 +10861,93 @@ function renderYnBildirim(){
     :'<p style="color:var(--muted)">Henüz gönderim yok.</p>';
   h+='<div style="font-size:.68rem;color:var(--muted);margin-top:6px">Mesajlar sunucudan gönderilir; bot anahtarı bu sayfada ya da tabloda tutulmaz. Bu parçada yalnız deneme mesajı vardır.</div>';
   el.innerHTML=h;
+}
+// ═══ G-031 (v893) YÖNETİM PANELİ › Yerler sözlüğü (yalnız yönetici): durum + [Planı göster] (yazmaz) + [Kur] (onaylı) + ELLE listesi ═══
+// Plan / kurulum mantığı: motor/208 (_yerKurPlan, _yerKur, _yerOtelBagla). Seçici: cekirdek/132 (yerSecici). Burası yalnız ekran.
+function _ynYrDurum(){ return window._ynYr=window._ynYr||{plan:false,elleYapilan:[]}; }
+function ynYerPlanGoster(){ const S=_ynYrDurum(); S.plan=!S.plan; renderYnYerler(); }
+function renderYnYerler(){
+  const el=document.getElementById('ynYerler'); if(!el) return;
+  if(!_yerKurYetki()){ el.innerHTML='<p style="color:var(--muted)">Bu bölümü yalnız yönetici kullanabilir.</p>'; return; }
+  const S=_ynYrDurum(); let Du, P=null;
+  try{ Du=_yerDurum(); if(S.plan) P=_yerKurPlan(); }catch(e){ el.innerHTML='<p style="color:#b91c1c">Plan çıkarılamadı: '+esc(e.message||e)+'</p>'; return; }
+  window._ynYrP=P;
+  const kart=(l,n,renk)=>`<div class="rzmet"><div class="n"${renk?' style="color:'+renk+'"':''}>${n}</div><div class="l">${l}</div></div>`;
+  let h=`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+    ${kart('Sözlük',Du.kurulu?'kurulu':'kurulu değil',Du.kurulu?'#166534':'#b45309')}${kart('Yer',Du.yer)}${kart('Otel bağlı',Du.bagli)}${kart('Otel bağsız',Du.bagsiz,Du.bagsiz?'#b45309':'')}${Du.atla?kart('Geçici kayıt',Du.atla):''}
+    <span style="flex:1"></span>
+    <button class="btn btn-outline btn-sm" onclick="ynYerPlanGoster()">${S.plan?'Planı gizle':'📋 Planı göster'}</button>
+    <button class="btn btn-primary btn-sm" onclick="ynYerKur()">⚙ Kur</button>
+  </div>`;
+  if(Du.kurulu&&Du.tohumEksik) h+=`<div style="color:#b45309;font-weight:700;margin-bottom:6px">Tohum listesinden ${Du.tohumEksik} yer henüz sözlükte yok — [Kur] yalnız eksikleri tamamlar.</div>`;
+  if(!P){ el.innerHTML=h+'<div style="font-size:.68rem;color:var(--muted)">[Planı göster] hiçbir şey yazmaz: eklenecek yerleri ve her otel için önerilen yeri listeler. [Kur] onay ister; yalnız kesin eşleşenleri yazar, hiçbir şeyi silmez. Eski şehir / bölge alanları yerinde kalır.</div>'; return; }
+  const D=P.dizin, O=P.oteller;
+  h+=`<div style="border-top:1px solid var(--border);padding-top:8px;margin-top:2px">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+      <b>Plan</b>
+      <span>eklenecek yer: <b>${P.yerler.ekle.length}</b>${P.yerler.ekle.length?' ('+Object.keys(_YER_TUR).filter(k=>P.yerler.turSay[k]).map(k=>P.yerler.turSay[k]+' '+_YER_TUR[k]).join(' · ')+')':''}</span>
+      <span>· yer yazılacak otel: <b>${O.kesin.length}</b></span><span>· elle seçilecek: <b>${O.elle.length}</b></span><span>· zaten bağlı: <b>${O.bagli.length}</b></span>
+      ${O.atla.length?`<span title="${esc(O.atla.map(k=>k.ad+(k.not?' — '+k.not:'')).join('\n'))}">· atlanan geçici kayıt: <b>${O.atla.length}</b></span>`:''}
+      <button class="btn btn-outline btn-sm" style="margin-left:auto" onclick="ynYerPlanExcel()">⬇ Excel</button>
+    </div>`;
+  // ELLE listesi: plandaki elle kalanlar + bu oturumda elle bağlananlar (yanlış seçim düzeltilebilsin)
+  const yap=new Map(S.elleYapilan.map(k=>[k.ad+'\u0001'+k.kod,k]));
+  const Lot=((getTanimlar()||{}).oteller)||[];
+  const satirlar=O.elle.map(k=>Object.assign({},k,{secili:null}));
+  O.bagli.forEach(k=>{ const y=yap.get(k.ad+'\u0001'+k.kod); if(y) satirlar.push(Object.assign({},k,{neden:y.neden||'',not:y.not||'',adaylar:y.adaylar||[],secili:k.yerId})); });
+  window._ynYrElle=satirlar;
+  if(satirlar.length){
+    h+=`<div style="font-weight:800;margin:4px 0">Elle seçilecek oteller (${O.elle.length})</div>
+    <div style="overflow:visible"><table class="rzmg"><tr><th>Otel</th><th>Eski şehir / bölge</th><th>Neden</th><th>Adaylar</th><th style="width:290px">Yer</th></tr>
+    ${satirlar.map((k,i)=>`<tr data-ynyr="${i}"${k.secili?' style="background:#f0fdf4"':''}>
+      <td style="padding:4px 7px"><b>${esc(k.ad||'(adsız)')}</b>${k.kod?` <span style="color:var(--muted)">${esc(k.kod)}</span>`:''}</td>
+      <td style="padding:4px 7px">${esc(k.sehir||'—')} / ${esc(k.bolge||'—')}</td>
+      <td style="padding:4px 7px;color:var(--muted)">${esc(k.neden||'')}${k.not?`<div style="font-size:.66rem">${esc(k.not)}</div>`:''}</td>
+      <td style="padding:4px 7px">${(k.adaylar||[]).map(id=>`<button class="btn btn-outline btn-sm" style="margin:1px 3px 1px 0;padding:1px 7px;font-size:.68rem" title="${esc(yerYol(id,D))}" onclick="ynYerElleSec(${i},'${esc(id)}')">${esc(yerKisaAd(id,D))}</button>`).join('')||'<span style="color:var(--muted)">—</span>'}</td>
+      <td style="padding:3px 5px"><div data-ynyr-sec="${i}"></div></td></tr>`).join('')}</table></div>`;
+    if(!Du.kurulu) h+='<div style="font-size:.68rem;color:#b45309;margin-top:4px">Elle seçim için önce sözlük kurulmalı ([Kur]).</div>';
+  } else h+='<p style="color:#166534;font-weight:700">Elle seçilecek otel yok.</p>';
+  h+=`<div style="font-weight:800;margin:10px 0 4px">Eski bölge tanımlarından sözlükte karşılığı olmayanlar (${P.karsiliksiz.length})</div>`;
+  h+=P.karsiliksiz.length?`<div style="overflow-x:auto"><table class="rzmg" style="max-width:640px"><tr><th>Eski bölge</th><th>Şehir</th><th style="text-align:right">Otel</th><th style="text-align:right">Transfer</th><th style="text-align:right">Ürün</th></tr>
+    ${P.karsiliksiz.map(b=>`<tr><td style="padding:4px 7px"><b>${esc(b.ad)}</b></td><td style="padding:4px 7px">${esc(b.sehir||'—')}</td><td style="padding:4px 7px;text-align:right">${b.otel||'—'}</td><td style="padding:4px 7px;text-align:right">${b.transfer||'—'}</td><td style="padding:4px 7px;text-align:right">${b.urun||'—'}</td></tr>`).join('')}</table></div>
+    <div style="font-size:.68rem;color:var(--muted);margin-top:4px">Bu kayıtlar silinmez ve değişmez; yalnız yeni sözlükte aynı adlı yer yok. Sayılar bugün nerede kullanıldıklarını gösterir.</div>`
+    :'<p style="color:#166534;font-weight:700">Bütün eski bölge tanımlarının sözlükte karşılığı var.</p>';
+  h+='</div>';
+  el.innerHTML=h;
+  if(Du.kurulu) satirlar.forEach((k,i)=>{ const kap=el.querySelector('[data-ynyr-sec="'+i+'"]'); if(kap) yerSecici(kap,{baglam:'otel',deger:k.secili,yerTutucu:'yer ara…',onSec:y=>ynYerElleSec(i,y.id)}); });
+}
+// ELLE listesinde bir otele yer seçildi (aday düğmesi ya da seçici)
+function ynYerElleSec(i,yerId){
+  const k=(window._ynYrElle||[])[i]; if(!k) return;
+  if(!getYerler().length){ showToast('Önce sözlüğü kur ([Kur]) — elle seçim ondan sonra yazılır','error',5000); return; }
+  const R=_yerOtelBagla(k,yerId); if(R.hata){ showToast(R.hata,'error'); return; }
+  const S=_ynYrDurum(); if(!S.elleYapilan.some(x=>x.ad===k.ad&&x.kod===k.kod)) S.elleYapilan.push({ad:k.ad,kod:k.kod,neden:k.neden,not:k.not,adaylar:k.adaylar});
+  showToast((k.ad||'Otel')+' → '+yerYol(R.yer.id),'success');
+  renderYnYerler();
+}
+function ynYerKur(){
+  if(!_yerKurYetki()){ showToast('Bu işlemi yalnız yönetici yapabilir','error'); return; }
+  let P; try{ P=_yerKurPlan(); }catch(e){ showToast('Plan çıkarılamadı: '+(e.message||e),'error'); return; }
+  const ny=P.yerler.ekle.length, no=P.oteller.kesin.length;
+  if(!ny&&!no){ showToast('Kurulacak bir şey yok — sözlük tam, kesin eşleşen bağsız otel yok'+(P.oteller.elle.length?' ('+P.oteller.elle.length+' otel elle seçilecek)':''),'success',6000); return; }
+  const mesaj=ny+' yer sözlüğe eklenecek, '+no+' otele yer bağlanacak. Hiçbir şey silinmeyecek; otellerin eski şehir / bölge alanları ve eski bölge tanımları değişmeyecek.'
+    +(P.oteller.elle.length?' '+P.oteller.elle.length+' otel elle seçilecek (onlara dokunulmaz).':'')
+    +(P.oteller.atla.length?' '+P.oteller.atla.length+' geçici kayıt atlanacak.':'')
+    +(P.oteller.bagli.length?' Zaten bağlı '+P.oteller.bagli.length+' otel olduğu gibi kalır.':'');
+  showConfirm('⚙','Yerler Sözlüğünü Kur',mesaj,'Kur',()=>{
+    const R=_yerKur();
+    if(R.hata){ showToast(R.hata,'error'); return; }
+    showToast(R.yer+' yer eklendi · '+R.otel+' otele yer bağlandı'+(R.elle?' · '+R.elle+' otel elle seçilecek':''),'success',6000);
+    _ynYrDurum().plan=true; renderYnYerler(); try{ renderYonetim(); }catch(e){}
+  });
+}
+function ynYerPlanExcel(){
+  let P; try{ P=_yerKurPlan(); }catch(e){ showToast('Plan çıkarılamadı: '+(e.message||e),'error'); return; }
+  if(typeof XLSX==='undefined'){ showToast('Excel kütüphanesi yüklenemedi','error'); return; }
+  const T=_yerPlanTablolar(P); const wb=XLSX.utils.book_new();
+  [['Özet',T.ozet,[40,14]],['Oteller',T.oteller,[38,10,18,22,10,44,20,60]],['Karşılıksız bölgeler',T.bolgeler,[28,18,8,10,8]],['Eklenecek yerler',T.yerler,[28,12,50,40]]]
+    .forEach(([ad,aoa,gen])=>{ const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=gen.map(w=>({wch:w})); XLSX.utils.book_append_sheet(wb,ws,ad); });
+  const ad=_opsToday()+'_yerler-sozlugu-plani.xlsx'; XLSX.writeFile(wb,ad); showToast('Excel indirildi: '+ad,'success');
 }
 // ═══════════════ REZERVASYON INTAKE ═══════════════
 let _rzCur=null;
@@ -12503,6 +12662,217 @@ function _vcModel(rid){
   }
   return {id:rid,kayitIds:kayitlar.map(r=>r.id),tek:kayitlar.length===1,fiyatGorur:fy,ust,kisiler,serit,kartlar,konfirme,kontrol,fiyat,uyariSay:kontrol.filter(c=>c.tur==='uyari').length};
 }
+// ═══ G-031 (v893) ORTAK SÖZLÜK 1 — YERLER AĞACI: motor (DOM'suz) ═══
+// Veri: tanimlar.yerler = [{id, ad, tur, ust, esAdlar[]}] — tur: ulke | sehir | bolge | havalimani | gateway; ust: üst yerin id'si (ülkede null).
+// Otel: isteğe bağlı otel.yerId. Eski alanlar (otel.sehir, otel.bolge, tanimlar.bolgeler) OKUNUR, DEĞİŞTİRİLMEZ, SİLİNMEZ.
+// Bu dosyada hiçbir ekran yok; ekran: yonetim/189 (kart) + cekirdek/132 (seçici). Tohum: motor/209 (_YER_TOHUM).
+const _YER_TUR={ulke:'ülke',sehir:'şehir',bolge:'bölge',havalimani:'havalimanı',gateway:'gateway'};
+const _YER_BAGLAM={otel:['sehir','bolge'],transfer:['ulke','sehir','bolge','havalimani','gateway'],ucak:['havalimani','gateway'],ust:['ulke','sehir','bolge']};
+// Karşılaştırma metni: büyük-küçük harf, Türkçe / aksanlı harf (ı/i, ş/s, ğ/g, ü/u, ö/o, ç/c, ä/a, é/e…), boşluk ve noktalama farkı yok sayılır
+function _yerNorm(s){
+  return String(s==null?'':s).toLocaleLowerCase('tr-TR').replace(/ı/g,'i').replace(/ß/g,'ss').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
+}
+function getYerler(){ const t=getTanimlar()||{}; return Array.isArray(t.yerler)?t.yerler:[]; }
+// Dizin: id → yer, üst → altlar, her yerin normalleştirilmiş adları. liste verilmezse kurulu sözlük (aynı dizi + aynı uzunluk için bir kez kurulur).
+let _yerDizinBellek=null;
+function _yerDizin(liste){
+  const L=liste||getYerler();
+  if(!liste&&_yerDizinBellek&&_yerDizinBellek.L===L&&_yerDizinBellek.n===L.length) return _yerDizinBellek;
+  const D={L,n:L.length,id:new Map(),alt:new Map(),ad:new Map()};
+  L.forEach(y=>{ if(!y||y.id==null||D.id.has(y.id)) return; D.id.set(y.id,y);
+    const u=y.ust==null?'':y.ust; if(!D.alt.has(u)) D.alt.set(u,[]); D.alt.get(u).push(y);
+    D.ad.set(y.id,[y.ad].concat(Array.isArray(y.esAdlar)?y.esAdlar:[]).map(_yerNorm).filter(Boolean)); });
+  if(!liste) _yerDizinBellek=D;
+  return D;
+}
+function _yerDizinSifirla(){ _yerDizinBellek=null; }
+function _yerD(D){ return D||_yerDizin(); }
+function yerGetir(id,D){ return (id==null||id==='')?null:(_yerD(D).id.get(id)||null); }
+// kendisinden köke: [yer, üstü, … , ülke] (döngüye karşı korumalı)
+function yerUstler(id,D){ D=_yerD(D); const out=[]; const gor=new Set(); let y=yerGetir(id,D);
+  while(y&&!gor.has(y.id)){ out.push(y); gor.add(y.id); y=yerGetir(y.ust,D); } return out; }
+// altlar: yalnız doğrudan çocuklar; {derin:true} → bütün alt ağaç (önce üst, sonra altları)
+function yerAltlar(id,o,D){ D=_yerD(D); const derin=!!(o&&o.derin); const out=[]; const gor=new Set([id]);
+  const gez=u=>{ (D.alt.get(u)||[]).forEach(y=>{ if(gor.has(y.id)) return; gor.add(y.id); out.push(y); if(derin) gez(y.id); }); };
+  gez(id==null?'':id); return out; }
+// "Türkiye › Antalya › Manavgat › Side"
+function yerYol(id,D){ return yerUstler(id,D).reverse().map(y=>y.ad).join(' › '); }
+// "Side · Antalya": en yakın üst ŞEHİR; yoksa ülkenin hemen altındaki üst (Göreme · Kapadokya); o da yoksa ülke (Antalya · Türkiye)
+function yerKisaAd(id,D){ const U=yerUstler(id,D); if(!U.length) return ''; const y=U[0]; const ust=U.slice(1); if(!ust.length) return y.ad;
+  const ek=ust.find(x=>x.tur==='sehir')||ust.filter(x=>x.tur!=='ulke').pop()||ust[ust.length-1];
+  return y.ad+' · '+ek.ad; }
+// seçici satırı: "Side — Manavgat, Antalya, Türkiye"
+function yerSatirAd(id,D){ const U=yerUstler(id,D); if(!U.length) return ''; return U[0].ad+(U.length>1?' — '+U.slice(1).map(y=>y.ad).join(', '):''); }
+function _yerTurSuz(tur){ if(!tur) return null; return new Set(Array.isArray(tur)?tur:[tur]); }
+// Arama: ad + eş adlarda. Derece: 3 = tam eşleşme, 2 = baştan eşleşme, 1 = içinde geçen. Dönen: [{yer, derece}] (derece ↓, sonra ad).
+function _yerAra(metin,o,D){ D=_yerD(D); const n=_yerNorm(metin); if(!n) return []; const T=_yerTurSuz(o&&o.tur); const out=[];
+  D.id.forEach(y=>{ if(T&&!T.has(y.tur)) return; let d=0;
+    (D.ad.get(y.id)||[]).forEach(a=>{ const x=a===n?3:(a.startsWith(n)?2:(a.includes(n)?1:0)); if(x>d) d=x; });
+    if(d) out.push({yer:y,derece:d}); });
+  out.sort((a,b)=>(b.derece-a.derece)||String(a.yer.ad).localeCompare(String(b.yer.ad),'tr')||String(a.yer.id).localeCompare(String(b.yer.id)));
+  return out; }
+// yerBul(metin,{tur,hepsi}): tam eşleşme > baştan eşleşme > içinde geçen. EN İYİ derecedeki adayların hepsi sıralı döner ("Side" → yalnız Side;
+// "Side bölgesi" eş adlı Manavgat karışmaz). {hepsi:true} → bütün dereceler sıralı (yazdıkça arayan kutu bunu kullanır).
+function yerBul(metin,o,D){ const R=_yerAra(metin,o,D); if(!R.length) return [];
+  if(o&&o.hepsi) return R.map(x=>x.yer); const en=R[0].derece; return R.filter(x=>x.derece===en).map(x=>x.yer); }
+function _yerTamBul(metin,o,D){ return _yerAra(metin,o,D).filter(x=>x.derece===3).map(x=>x.yer); }
+// düzenleme uzaklığı (Levenshtein); sinir aşılırsa sinir+1 döner
+function _yerUzaklik(a,b,sinir){ if(a===b) return 0; if(Math.abs(a.length-b.length)>sinir) return sinir+1;
+  let once=[]; for(let j=0;j<=b.length;j++) once[j]=j;
+  for(let i=1;i<=a.length;i++){ const sim=[i]; let enaz=i;
+    for(let j=1;j<=b.length;j++){ sim[j]=Math.min(once[j]+1,sim[j-1]+1,once[j-1]+(a[i-1]===b[j-1]?0:1)); if(sim[j]<enaz) enaz=sim[j]; }
+    if(enaz>sinir) return sinir+1; once=sim; }
+  return once[b.length]; }
+// Yeni ad eklenmeden ÖNCE benzer kayıtlar: normalleştirilmiş eşitlik ya da düzenleme uzaklığı ≤ 2 ("Londıra" → "Londra").
+// Kısa adlarda (4 harf ve altı; ör. havalimanı kodları) sınır 1'dir — yoksa her üç harfli yazı bütün kodlara benzer. Dönen: yakından uzağa yerler.
+function yerBenzer(metin,D){ D=_yerD(D); const n=_yerNorm(metin); if(!n) return []; const out=[];
+  D.id.forEach(y=>{ let en=9; (D.ad.get(y.id)||[]).forEach(a=>{ const sinir=Math.min(n.length,a.length)<=4?1:2; const u=_yerUzaklik(n,a,sinir); if(u<=sinir&&u<en) en=u; });
+    if(en<9) out.push({yer:y,u:en}); });
+  out.sort((a,b)=>(a.u-b.u)||String(a.yer.ad).localeCompare(String(b.yer.ad),'tr'));
+  return out.map(x=>x.yer); }
+// Kalıtımlı arama: fn(yer) bir değer (null / undefined dışında) döndürene kadar yukarı çıkar.
+// Dönen: {deger, yer: değerin geldiği düğüm} ya da hiçbiri yoksa null. (Transfer / tur fiyatı sonraki görevde bunu kullanacak.)
+function yerMiras(id,fn,D){ const U=yerUstler(id,D); for(let i=0;i<U.length;i++){ const v=fn(U[i]); if(v!==null&&v!==undefined) return {deger:v,yer:U[i]}; } return null; }
+// baglam: otel → yalnız şehir | bölge · transfer → hepsi · ucak → havalimanı | gateway · ust (yeni yerin üstü) → ülke | şehir | bölge
+function yerSecilebilir(yer,baglam){ if(!yer) return false; const T=_YER_BAGLAM[baglam]; return T?T.includes(yer.tur):true; }
+function _yerYazabilir(){ return !sbRol||sbRol==='yonetici'||sbRol==='urun'; }
+// YENİ YER (yalnız yönetici / ürün rolü): aynı üstün altında aynı adlı (normalleştirilmiş) yer varsa eklenmez. Dönen: {yer} ya da {hata}.
+function yerEkle(k){
+  if(!_yerYazabilir()) return {hata:'Yeni yeri yalnız yönetici ya da ürün rolü ekleyebilir'};
+  k=k||{}; const ad=String(k.ad||'').replace(/\s+/g,' ').trim(); const tur=String(k.tur||''); const ust=(k.ust==null||k.ust==='')?null:k.ust;
+  if(!ad||!_yerNorm(ad)) return {hata:'Yer adı boş olamaz'};
+  if(!_YER_TUR[tur]) return {hata:'Yer türü seçilmedi'};
+  const D=_yerDizin();
+  if(tur==='ulke'){ if(ust!==null) return {hata:'Ülkenin üst yeri olmaz'}; }
+  else { const u=yerGetir(ust,D); if(!u) return {hata:'Üst yer seçilmedi'}; if(!yerSecilebilir(u,'ust')) return {hata:'Üst yer ülke, şehir ya da bölge olmalı'}; }
+  const n=_yerNorm(ad); const ayni=(D.alt.get(ust==null?'':ust)||[]).find(y=>(D.ad.get(y.id)||[]).includes(n));
+  if(ayni) return {hata:'Bu yer zaten var: '+yerYol(ayni.id,D)};
+  const es=[...new Set((Array.isArray(k.esAdlar)?k.esAdlar:[]).map(x=>String(x||'').trim()).filter(x=>x&&_yerNorm(x)!==n))];
+  const yer={id:'y_'+genId(),ad,tur,ust,esAdlar:es};
+  const t=getTanimlar()||{}; t.yerler=Array.isArray(t.yerler)?t.yerler:[]; t.yerler.push(yer); setTanimlar(t); _yerDizinSifirla();
+  return {yer};
+}
+
+// ── TOHUM + KURULUM (plan → kur; _mmGeriGetirPlan kalıbı) ──
+// tohumdaki yol → kararlı id (aynı tohum → aynı id): "Türkiye/Antalya/Manavgat/Side" → "y.turkiye.antalya.manavgat.side"
+function _yerTohumId(yol){ return 'y.'+String(yol||'').split('/').map(_yerNorm).join('.'); }
+function _yerTohumYerler(){
+  return ((_YER_TOHUM&&_YER_TOHUM.yerler)||[]).map(y=>{ const yol=String(y.yol); const ad=y.ad||yol.split('/').pop(); const ust=yol.length>ad.length?yol.slice(0,yol.length-ad.length-1):null; // adında "/" olan yer (Karlsruhe/Baden) ad alanıyla gelir
+    return {id:_yerTohumId(y.yol),ad,tur:y.tur,ust:ust===null?null:_yerTohumId(ust),esAdlar:(y.esAdlar||[]).slice()}; });
+}
+// otel.bolge eski biçimi "Side · Antalya" (bölge · şehir) → {ad, sehir}
+function _yerBolgeAyir(b){ const p=String(b||'').split('·').map(x=>x.trim()); return {ad:p[0]||'',sehir:p.length>1?p.slice(1).join(' ').trim():''}; }
+function _yerOtelKim(o,ix){ return {ix,kod:String((o&&o.kod)||''),ad:String((o&&o.ad)||''),sehir:String((o&&o.sehir)||''),bolge:String((o&&o.bolge)||'')}; }
+// Tek otel için öneri (yazmaz). Sıra: (0) tohum sürüm 2: otelAtla (geçici kayıt → {atla}: plana ve ELLE listesine alınmaz, yerId yazılmaz) ve
+// otelAdOzel (otel ADIYLA kesin eşleme; ad karşılaştırması _yerNorm ile) · (a) tohumdaki özel eşleme (şehir + bölge çifti; yol:null → ELLE) · (b) otel.bolge adıyla tam eşleşme ·
+// (c) otel.sehir adıyla tam eşleşme. Tek ve kesin aday → {yerId, kaynak}; bulunamayan / birden çok adaylı → {elle, neden, adaylar[]}.
+// Güvenlik: bölge etiketi şehir taşıyorsa ("Merkez · İstanbul") ve o şehir sözlükte varsa, aday o şehrin ALTINDA olmalı; değilse ELLE.
+function _yerOtelOneri(o,D){
+  const sN=_yerNorm(o&&o.sehir), bTam=_yerNorm(o&&o.bolge), B=_yerBolgeAyir(o&&o.bolge), bN=_yerNorm(B.ad);
+  const otelde=L=>L.filter(y=>yerSecilebilir(y,'otel'));
+  const kismi=()=>{ const g=new Set(); const out=[]; [B.ad,o&&o.sehir].forEach(m=>{ if(!_yerNorm(m)) return; otelde(yerBul(m,{hepsi:true},D)).slice(0,5).forEach(y=>{ if(!g.has(y.id)){ g.add(y.id); out.push(y.id); } }); }); return out.slice(0,6); };
+  const aN=_yerNorm(o&&o.ad);
+  if(aN){ const at=((_YER_TOHUM&&_YER_TOHUM.otelAtla)||[]).find(x=>_yerNorm(x.ad)===aN); if(at) return {atla:true,not:String(at.not||'')};
+    const ao=((_YER_TOHUM&&_YER_TOHUM.otelAdOzel)||[]).find(x=>_yerNorm(x.ad)===aN);
+    if(ao){ const id=_yerTohumId(ao.yol); if(yerGetir(id,D)) return {yerId:id,kaynak:'otelAd'};
+      return {elle:true,neden:'otel adı eşlemesindeki yer sözlükte yok',adaylar:kismi()}; } }
+  const oz=((_YER_TOHUM&&_YER_TOHUM.otelEslemeOzel)||[]).find(x=>_yerNorm(x.sehir)===sN&&(_yerNorm(x.bolge)===bTam||_yerNorm(x.bolge)===bN));
+  if(oz){ if(!oz.yol) return {elle:true,neden:'özel eşleme: elle seçilecek',not:String(oz.not||''),adaylar:kismi()};
+    const id=_yerTohumId(oz.yol); if(yerGetir(id,D)) return {yerId:id,kaynak:'ozel'};
+    return {elle:true,neden:'özel eşlemedeki yer sözlükte yok',adaylar:kismi()}; }
+  if(bN){ const A=otelde(_yerTamBul(B.ad,null,D));
+    if(A.length>1) return {elle:true,neden:'bölge adı birden çok yere uyuyor',adaylar:A.map(y=>y.id)};
+    if(A.length===1){ const sehirler=B.sehir?_yerTamBul(B.sehir,null,D):[];
+      if(sehirler.length){ const ust=new Set(yerUstler(A[0].id,D).map(y=>y.id)); if(!sehirler.some(y=>ust.has(y.id))) return {elle:true,neden:'bölge adı başka şehirde bulundu ('+B.sehir+')',adaylar:[A[0].id]}; }
+      return {yerId:A[0].id,kaynak:'bolge'}; } }
+  if(sN){ const A=otelde(_yerTamBul(o.sehir,null,D));
+    if(A.length>1) return {elle:true,neden:'şehir adı birden çok yere uyuyor',adaylar:A.map(y=>y.id)};
+    if(A.length===1) return {yerId:A[0].id,kaynak:'sehir'}; }
+  return {elle:true,neden:(sN||bN)?'sözlükte karşılığı bulunamadı':'şehir / bölge boş',adaylar:kismi()};
+}
+// eski bölge tanımının kullanım sayısı: otel (otel.bolge) · transfer (araç firması güzergâh / hizmet bölgesi) · ürün (bölge, konaklama bölgesi, uzatma bölgesi)
+function _yerBolgeKullanim(b){
+  const ad=_yerNorm(b&&b.ad), et=_yerNorm(_bolgeLabel(b)); const uyar=v=>{ const n=_yerNorm(v); if(!n) return false; if(n===et) return true; const p=_yerBolgeAyir(v); return _yerNorm(p.ad)===ad&&(!_yerNorm(p.sehir)||!_yerNorm(b.sehir)||_yerNorm(p.sehir)===_yerNorm(b.sehir)); };
+  const t=getTanimlar()||{}; let otel=0, transfer=0, urun=0;
+  (t.oteller||[]).forEach(o=>{ if(o&&uyar(o.bolge)) otel++; });
+  (t.aracFirmalari||[]).forEach(f=>{ if(!f) return; (f.kRota||[]).forEach(r=>{ if(r&&(uyar(r.nereden)||uyar(r.nereye))) transfer++; }); (f.kHizmet||[]).forEach(h=>{ if(h&&uyar(h.bolge)) transfer++; }); });
+  try{ (getPackages()||[]).forEach(p=>{ if(!p) return; if(uyar(p.bolge)||(p.gunler||[]).some(g=>g&&uyar(g.konaklamaBolge))||(p.uzatma&&uyar(p.uzatma.bolge))) urun++; }); }catch(e){}
+  return {otel,transfer,urun};
+}
+// PLAN (hiçbir şey yazmaz). Dönen:
+//  yerler: {mevcut, ekle:[yer…], turSay:{tur:n}} — tohumdan EKLENECEK yerler (kurulu olanlar atlanır)
+//  oteller: {toplam, bagli:[…], kesin:[{ix,kod,ad,sehir,bolge,yerId,kaynak}], elle:[{ix,kod,ad,sehir,bolge,neden,not,adaylar[]}],
+//            atla:[{ix,kod,ad,sehir,bolge,not}] — tohumdaki geçici kayıtlar: ayrı sayılır, yerId yazılmaz}
+//  karsiliksiz: [{ad, sehir, otel, transfer, urun}] — eski bölge tanımlarından sözlükte tam karşılığı OLMAYANLAR
+//  dizin: kurulumdan SONRAKİ sözlüğün dizini (ekran yer adlarını bununla yazar)
+function _yerKurPlan(){
+  const t=getTanimlar()||{}; const var_=getYerler(); const varId=new Set(var_.map(y=>y&&y.id));
+  const ekle=_yerTohumYerler().filter(y=>!varId.has(y.id)); const turSay={}; ekle.forEach(y=>{ turSay[y.tur]=(turSay[y.tur]||0)+1; });
+  const D=_yerDizin(var_.concat(ekle));
+  const O={toplam:0,bagli:[],kesin:[],elle:[],atla:[]};
+  (Array.isArray(t.oteller)?t.oteller:[]).forEach((o,ix)=>{ if(!o) return; O.toplam++; const k=_yerOtelKim(o,ix);
+    if(o.yerId!=null&&o.yerId!==''){ O.bagli.push(Object.assign(k,{yerId:o.yerId,yerVar:!!yerGetir(o.yerId,D)})); return; }
+    const R=_yerOtelOneri(o,D);
+    if(R.atla) O.atla.push(Object.assign(k,{not:R.not||''}));
+    else if(R.yerId) O.kesin.push(Object.assign(k,{yerId:R.yerId,kaynak:R.kaynak}));
+    else O.elle.push(Object.assign(k,{neden:R.neden||'',not:R.not||'',adaylar:R.adaylar||[]})); });
+  const karsiliksiz=[];
+  (Array.isArray(t.bolgeler)?t.bolgeler:[]).forEach(b=>{ if(!b||!_yerNorm(b.ad)) return; if(_yerTamBul(b.ad,null,D).length) return;
+    karsiliksiz.push(Object.assign({ad:String(b.ad).trim(),sehir:String(b.sehir||'').trim()},_yerBolgeKullanim(b))); });
+  karsiliksiz.sort((a,b)=>((b.otel+b.transfer+b.urun)-(a.otel+a.transfer+a.urun))||a.ad.localeCompare(b.ad,'tr'));
+  return {yerler:{mevcut:var_.length,ekle,turSay},oteller:O,karsiliksiz,dizin:D};
+}
+function _yerKurYetki(){ return _mgYonetici()&&_acl('yonetim')==='e'; }
+// KUR (yalnız yönetici): tanimlar.yerler'e eksik tohum yerleri eklenir; KESİN eşleşen otellere yerId yazılır. ELLE listesindekilere ve yerId'si
+// olan otellere DOKUNULMAZ; hiçbir şey silinmez; otel.sehir / otel.bolge / tanimlar.bolgeler değişmez. Yapılacak iş yoksa hiçbir şey yazılmaz.
+// Dönen: {yer: eklenen yer sayısı, otel: yerId yazılan otel sayısı, elle: elle kalan otel sayısı, atla: atlanan geçici kayıt} ya da {hata}.
+function _yerKur(){
+  if(!_yerKurYetki()) return {yer:0,otel:0,elle:0,atla:0,hata:'Bu işlemi yalnız yönetici yapabilir'};
+  const P=_yerKurPlan(); const out={yer:P.yerler.ekle.length,otel:P.oteller.kesin.length,elle:P.oteller.elle.length,atla:P.oteller.atla.length};
+  if(!out.yer&&!out.otel) return out;
+  const t=getTanimlar()||{}; t.yerler=Array.isArray(t.yerler)?t.yerler:[];
+  P.yerler.ekle.forEach(y=>t.yerler.push(y));
+  const L=Array.isArray(t.oteller)?t.oteller:[]; let yazilan=0;
+  P.oteller.kesin.forEach(k=>{ const o=L[k.ix]; if(!o||String(o.ad||'')!==k.ad||String(o.kod||'')!==k.kod) return; if(o.yerId!=null&&o.yerId!=='') return; o.yerId=k.yerId; yazilan++; });
+  out.otel=yazilan;
+  setTanimlar(t); _yerDizinSifirla();
+  try{ _hataKaydet('YERLER/kurulum',out.yer+' yer eklendi · '+out.otel+' otele yer bağlandı · '+out.elle+' otel elle seçilecek'); }catch(e){}
+  return out;
+}
+// ELLE seçim (yalnız yönetici): tek otelin yerId'si yazılır. Otel sıra + kod + ad ile doğrulanır (sıra kaymışsa kod / ad ile bulunur).
+function _yerOtelBagla(k,yerId){
+  if(!_yerKurYetki()) return {hata:'Bu işlemi yalnız yönetici yapabilir'};
+  const y=yerGetir(yerId); if(!y) return {hata:'Yer sözlükte yok — önce sözlüğü kur'};
+  if(!yerSecilebilir(y,'otel')) return {hata:'Otel yalnız şehir ya da bölgeye bağlanır'};
+  const t=getTanimlar()||{}; const L=Array.isArray(t.oteller)?t.oteller:[]; const ayni=o=>o&&String(o.ad||'')===String(k.ad||'')&&String(o.kod||'')===String(k.kod||'');
+  let o=L[k.ix]; if(!ayni(o)){ const A=L.filter(ayni); if(A.length!==1) return {hata:'Otel bulunamadı: '+(k.ad||'')}; o=A[0]; }
+  if(o.yerId===yerId) return {otel:o,yer:y};
+  o.yerId=yerId; setTanimlar(t);
+  return {otel:o,yer:y};
+}
+// durum özeti (kart başlığı): kurulu yer sayısı, tohumdan eksik kalan, otel bağlı / bağsız
+function _yerDurum(){ const L=getYerler(); const varId=new Set(L.map(y=>y&&y.id)); const eksik=((_YER_TOHUM&&_YER_TOHUM.yerler)||[]).filter(y=>!varId.has(_yerTohumId(y.yol))).length;
+  const O=((getTanimlar()||{}).oteller||[]).filter(Boolean); const bagli=O.filter(o=>o.yerId!=null&&o.yerId!=='').length;
+  const atN=new Set(((_YER_TOHUM&&_YER_TOHUM.otelAtla)||[]).map(x=>_yerNorm(x.ad))); const atla=O.filter(o=>!(o.yerId!=null&&o.yerId!=='')&&atN.has(_yerNorm(o.ad))).length;
+  return {kurulu:L.length>0,yer:L.length,tohumEksik:eksik,otel:O.length,bagli,atla,bagsiz:O.length-bagli-atla}; }
+// Plan tabloları (Excel ve testler için düz satırlar; yazmaz)
+function _yerPlanTablolar(P){
+  const D=P.dizin; const yol=id=>yerYol(id,D)||''; const KAY={otelAd:'otel adı (tohum)',ozel:'özel eşleme',bolge:'bölge adı',sehir:'şehir adı'};
+  const ozet=[['Yerler sözlüğü — kurulum planı',''],['Kurulu yer',P.yerler.mevcut],['Eklenecek yer',P.yerler.ekle.length]]
+    .concat(Object.keys(_YER_TUR).map(k=>['  '+_YER_TUR[k],P.yerler.turSay[k]||0]))
+    .concat([['Otel (toplam)',P.oteller.toplam],['Zaten bağlı otel',P.oteller.bagli.length],['Yer yazılacak otel (kesin)',P.oteller.kesin.length],['ELLE seçilecek otel',P.oteller.elle.length],['Atlanan geçici kayıt',P.oteller.atla.length],['Sözlükte karşılığı olmayan eski bölge',P.karsiliksiz.length]]);
+  const oteller=[['Otel','Kod','Eski şehir','Eski bölge','Durum','Önerilen yer','Nereden','Adaylar / not']]
+    .concat(P.oteller.kesin.map(k=>[k.ad,k.kod,k.sehir,k.bolge,'KESİN',yol(k.yerId),KAY[k.kaynak]||k.kaynak,'']))
+    .concat(P.oteller.elle.map(k=>[k.ad,k.kod,k.sehir,k.bolge,'ELLE','',k.neden,[k.adaylar.map(yol).join(' | '),k.not].filter(Boolean).join(' — ')]))
+    .concat(P.oteller.atla.map(k=>[k.ad,k.kod,k.sehir,k.bolge,'ATLANDI','','geçici kayıt',k.not]))
+    .concat(P.oteller.bagli.map(k=>[k.ad,k.kod,k.sehir,k.bolge,'BAĞLI',yol(k.yerId)||('(yer yok: '+k.yerId+')'),'','']));
+  const bolgeler=[['Eski bölge','Şehir','Otel','Transfer','Ürün']].concat(P.karsiliksiz.map(b=>[b.ad,b.sehir,b.otel,b.transfer,b.urun]));
+  const yerler=[['Eklenecek yer','Tür','Yol','Eş adlar']].concat(P.yerler.ekle.map(y=>[y.ad,_YER_TUR[y.tur]||y.tur,yol(y.id),(y.esAdlar||[]).join(', ')]));
+  return {ozet,oteller,bolgeler,yerler};
+}
+// ═══ G-031 (v893) YERLER SÖZLÜĞÜ — TOHUM (gömülü kopya) ═══
+// ELLE DÜZENLEME: kaynak tohum/yerler-agaci.json (mimar yazdı, Emre onayladı). Yenilemek için: node araclar/tohum-gom.mjs
+const _YER_TOHUM={"surum":2,"yerler":[{"yol":"Türkiye","tur":"ulke"},{"yol":"Türkiye/Antalya","tur":"sehir"},{"yol":"Türkiye/Antalya/Antalya merkez","tur":"bolge","esAdlar":["Merkez"]},{"yol":"Türkiye/Antalya/Antalya merkez/Lara","tur":"bolge"},{"yol":"Türkiye/Antalya/Antalya merkez/Kundu","tur":"bolge"},{"yol":"Türkiye/Antalya/Antalya merkez/Konyaaltı","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer","tur":"bolge","esAdlar":["Kmr"]},{"yol":"Türkiye/Antalya/Kemer/Kemer merkez","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Göynük","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Beldibi","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Kiriş","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Çamyuva","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Tekirova","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Olimpos","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Çıralı","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Adrasan","tur":"bolge"},{"yol":"Türkiye/Antalya/Belek","tur":"bolge"},{"yol":"Türkiye/Antalya/Belek/Belek merkez","tur":"bolge"},{"yol":"Türkiye/Antalya/Belek/Kadriye","tur":"bolge"},{"yol":"Türkiye/Antalya/Belek/Boğazkent","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat","tur":"bolge","esAdlar":["Side bölgesi"]},{"yol":"Türkiye/Antalya/Manavgat/Side","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Kızılağaç","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Kumköy","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Sorgun","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Titreyengöl","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Çolaklı","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Gündoğdu","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Çenger","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Manavgat merkez","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Alanya merkez","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Okurcalar","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/İncekum","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Avsallar","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Türkler","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Konaklı","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Mahmutlar","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Kargıcak","tur":"bolge"},{"yol":"Türkiye/Antalya/Demre","tur":"bolge"},{"yol":"Türkiye/Antalya/Kaş","tur":"bolge"},{"yol":"Türkiye/Antalya/Finike","tur":"bolge"},{"yol":"Türkiye/Antalya/Antalya Havalimanı","tur":"havalimani","esAdlar":["AYT","AYT-Antalya Havaalanı","Antalya Airport"]},{"yol":"Türkiye/İstanbul","tur":"sehir","esAdlar":["Istanbul"]},{"yol":"Türkiye/İstanbul/Fatih","tur":"bolge"},{"yol":"Türkiye/İstanbul/Esenler","tur":"bolge"},{"yol":"Türkiye/İstanbul/Merter","tur":"bolge"},{"yol":"Türkiye/İstanbul/İstanbul Havalimanı","tur":"havalimani","esAdlar":["IST"]},{"yol":"Türkiye/İstanbul/Sabiha Gökçen Havalimanı","tur":"havalimani","esAdlar":["SAW"]},{"yol":"Türkiye/Kapadokya","tur":"bolge","esAdlar":["Kappadokien","Cappadocia","Nevşehir"]},{"yol":"Türkiye/Kapadokya/Göreme","tur":"bolge"},{"yol":"Türkiye/Kapadokya/Ürgüp","tur":"bolge"},{"yol":"Türkiye/Kapadokya/Avanos","tur":"bolge"},{"yol":"Türkiye/Kapadokya/Çavuşin","tur":"bolge"},{"yol":"Türkiye/Kapadokya/Nevşehir Havalimanı","tur":"havalimani","esAdlar":["NAV"]},{"yol":"Türkiye/Kapadokya/Kayseri Havalimanı","tur":"havalimani","esAdlar":["ASR"]},{"yol":"Türkiye/Muğla","tur":"sehir"},{"yol":"Türkiye/Muğla/Fethiye","tur":"bolge"},{"yol":"Türkiye/Muğla/Bodrum","tur":"bolge"},{"yol":"Türkiye/Muğla/Marmaris","tur":"bolge"},{"yol":"Türkiye/Muğla/Dalaman","tur":"bolge"},{"yol":"Türkiye/Muğla/Milas-Bodrum Havalimanı","tur":"havalimani","esAdlar":["BJV","Milas Bodrum Havalimanı"]},{"yol":"Türkiye/Muğla/Dalaman Havalimanı","tur":"havalimani","esAdlar":["DLM"]},{"yol":"Türkiye/Aydın","tur":"sehir"},{"yol":"Türkiye/Aydın/Kuşadası","tur":"bolge","esAdlar":["Kusadasi"]},{"yol":"Türkiye/İzmir","tur":"sehir","esAdlar":["Izmir"]},{"yol":"Türkiye/İzmir/Selçuk","tur":"bolge"},{"yol":"Türkiye/İzmir/Efes","tur":"bolge"},{"yol":"Türkiye/İzmir/Bergama","tur":"bolge"},{"yol":"Türkiye/İzmir/Adnan Menderes Havalimanı","tur":"havalimani","esAdlar":["ADB"]},{"yol":"Türkiye/Denizli","tur":"sehir"},{"yol":"Türkiye/Denizli/Pamukkale","tur":"bolge"},{"yol":"Türkiye/Balıkesir","tur":"sehir"},{"yol":"Türkiye/Balıkesir/Ayvalık","tur":"bolge","esAdlar":["Ayvalik"]},{"yol":"Türkiye/Çanakkale","tur":"sehir","esAdlar":["Canakkale"]},{"yol":"Türkiye/Bursa","tur":"sehir"},{"yol":"Türkiye/Ankara","tur":"sehir"},{"yol":"Türkiye/Ankara/Ankara Esenboğa Havalimanı","tur":"havalimani","esAdlar":["ESB"]},{"yol":"Türkiye/Konya","tur":"sehir"},{"yol":"Türkiye/Niğde","tur":"sehir","esAdlar":["Nigde"]},{"yol":"Türkiye/Adana","tur":"sehir"},{"yol":"Türkiye/Adıyaman","tur":"sehir","esAdlar":["Adiyaman"]},{"yol":"Türkiye/Adıyaman/Adıyaman Havalimanı","tur":"havalimani"},{"yol":"Türkiye/Hatay","tur":"sehir","esAdlar":["Antakya"]},{"yol":"Türkiye/Diyarbakır","tur":"sehir","esAdlar":["Diyarbakir"]},{"yol":"Türkiye/Gaziantep","tur":"sehir"},{"yol":"Türkiye/Kars","tur":"sehir"},{"yol":"Türkiye/Kars/Kars Havalimanı","tur":"havalimani"},{"yol":"Türkiye/Mardin","tur":"sehir"},{"yol":"Türkiye/Şanlıurfa","tur":"sehir","esAdlar":["Urfa"]},{"yol":"Türkiye/Van","tur":"sehir"},{"yol":"Türkiye/Bitlis","tur":"sehir"},{"yol":"Türkiye/Bitlis/Tatvan","tur":"bolge"},{"yol":"Türkiye/Ağrı","tur":"sehir"},{"yol":"Arnavutluk","tur":"ulke"},{"yol":"Arnavutluk/Tiran","tur":"sehir","esAdlar":["Tirana"]},{"yol":"Arnavutluk/Shkodra","tur":"sehir","esAdlar":["İşkodra"]},{"yol":"Arnavutluk/Durres","tur":"sehir","esAdlar":["Dıraç"]},{"yol":"Arnavutluk/Shengjin","tur":"sehir"},{"yol":"Karadağ","tur":"ulke"},{"yol":"Karadağ/Budva","tur":"sehir"},{"yol":"Karadağ/Herceg Novi","tur":"sehir"},{"yol":"Karadağ/Canj","tur":"sehir"},{"yol":"Hırvatistan","tur":"ulke"},{"yol":"Hırvatistan/Dubrovnik","tur":"sehir"},{"yol":"Hırvatistan/Zagreb","tur":"sehir","esAdlar":["Zagrep"]},{"yol":"Bosna Hersek","tur":"ulke"},{"yol":"Bosna Hersek/Saraybosna","tur":"sehir","esAdlar":["Sarajevo"]},{"yol":"Bosna Hersek/Medjugorje","tur":"sehir"},{"yol":"Kuzey Makedonya","tur":"ulke"},{"yol":"Kuzey Makedonya/Üsküp","tur":"sehir","esAdlar":["Skopje"]},{"yol":"Kuzey Makedonya/Ohri","tur":"sehir","esAdlar":["Ohrid"]},{"yol":"Sırbistan","tur":"ulke"},{"yol":"Sırbistan/Belgrad","tur":"sehir","esAdlar":["Belgrade"]},{"yol":"Yunanistan","tur":"ulke"},{"yol":"Yunanistan/Kos","tur":"sehir"},{"yol":"Yunanistan/Rodos","tur":"sehir"},{"yol":"Yunanistan/Atina","tur":"sehir"},{"yol":"Yunanistan/Atina/Atina Havalimanı","tur":"havalimani","esAdlar":["ATH"]},{"yol":"Kıbrıs","tur":"ulke","esAdlar":["KKTC"]},{"yol":"Kıbrıs/Girne","tur":"sehir"},{"yol":"Kıbrıs/Lefkoşa","tur":"sehir"},{"yol":"Kıbrıs/Lefkoşa/Ercan Havalimanı","tur":"havalimani","esAdlar":["ECN","Ercan"]},{"yol":"Fas","tur":"ulke"},{"yol":"Fas/Marakeş","tur":"sehir","esAdlar":["Marrakesh","Marrekesh","Marrakesch"]},{"yol":"Fas/Marakeş/Marakeş Havalimanı","tur":"havalimani","esAdlar":["RAK","Marrakesh Havalimanı","Marrakesh Airport"]},{"yol":"Fas/Agadir","tur":"sehir","esAdlar":["Agadır"]},{"yol":"Fas/Agadir/Agadir Havalimanı","tur":"havalimani","esAdlar":["AGA","Agadır Havalimanı"]},{"yol":"Fas/Kazablanka","tur":"sehir","esAdlar":["Casablanca"]},{"yol":"Fas/Meknes","tur":"sehir"},{"yol":"Fas/Erfoud","tur":"sehir"},{"yol":"Fas/Ouarzazate","tur":"sehir","esAdlar":["Quarzazat","Varzazat"]},{"yol":"Özbekistan","tur":"ulke","esAdlar":["Uzbekistan"]},{"yol":"Özbekistan/Taşkent","tur":"sehir","esAdlar":["Taschkent","Tashkent"]},{"yol":"Özbekistan/Semerkant","tur":"sehir","esAdlar":["Samarkand"]},{"yol":"Özbekistan/Buhara","tur":"sehir","esAdlar":["Buchara"]},{"yol":"Özbekistan/Hive","tur":"sehir","esAdlar":["Chiwa"]},{"yol":"Almanya","tur":"ulke"},{"yol":"Almanya/Bremen","tur":"gateway"},{"yol":"Almanya/Köln","tur":"gateway"},{"yol":"Almanya/Dresden","tur":"gateway"},{"yol":"Almanya/Dortmund","tur":"gateway"},{"yol":"Almanya/Düsseldorf","tur":"gateway","esAdlar":["Dussoldorf"]},{"yol":"Almanya/Erfurt","tur":"gateway","esAdlar":["Erfuld"]},{"yol":"Almanya/Friedrichshafen","tur":"gateway","esAdlar":["Frıedrıchhafen"]},{"yol":"Almanya/Karlsruhe/Baden","ad":"Karlsruhe/Baden","tur":"gateway"},{"yol":"Almanya/Münster","tur":"gateway"},{"yol":"Almanya/Hannover","tur":"gateway"},{"yol":"Almanya/Hamburg","tur":"gateway"},{"yol":"Almanya/Münih","tur":"gateway","esAdlar":["Munchen","München"]},{"yol":"Almanya/Memmingen","tur":"gateway"},{"yol":"Almanya/Frankfurt","tur":"gateway"},{"yol":"Almanya/Stuttgart","tur":"gateway"},{"yol":"Almanya/Nürnberg","tur":"gateway","esAdlar":["Nurnberg"]},{"yol":"Almanya/Leipzig","tur":"gateway","esAdlar":["Leıpzıg"]},{"yol":"Avusturya","tur":"ulke"},{"yol":"Avusturya/Graz","tur":"gateway"},{"yol":"Avusturya/Linz","tur":"gateway","esAdlar":["Lınz"]},{"yol":"Avusturya/Viyana","tur":"gateway","esAdlar":["Vıen","Wien","Vienna"]},{"yol":"Avusturya/Salzburg","tur":"gateway"},{"yol":"İsviçre","tur":"ulke"},{"yol":"İsviçre/Cenevre","tur":"gateway","esAdlar":["Geneva","Genf"]},{"yol":"İsviçre/Zürih","tur":"gateway","esAdlar":["Zurich","Zürich"]},{"yol":"İsviçre/Basel","tur":"gateway"},{"yol":"Polonya","tur":"ulke"},{"yol":"Polonya/Varşova","tur":"gateway","esAdlar":["Warsaw"]},{"yol":"Rusya","tur":"ulke"},{"yol":"Rusya/Moskova Vnukovo","tur":"gateway","esAdlar":["Vnukova"]}],"otelEslemeOzel":[{"sehir":"Antalya","bolge":"Antalya","yol":"Türkiye/Antalya/Antalya merkez"},{"sehir":"Antalya","bolge":"Side","yol":"Türkiye/Antalya/Manavgat/Side"},{"sehir":"Side","bolge":"Side","yol":"Türkiye/Antalya/Manavgat/Side"},{"sehir":"Antalya","bolge":"Manavgat","yol":"Türkiye/Antalya/Manavgat"},{"sehir":"Manavgat","bolge":"Manavgat","yol":"Türkiye/Antalya/Manavgat"},{"sehir":"Manavgat","bolge":"Alanya","yol":null,"not":"ELLE: CASA FORA BEACH RESORT — Manavgat mı Alanya mı?"},{"sehir":"Okurcalar","bolge":"Alanya","yol":"Türkiye/Antalya/Alanya/Okurcalar"},{"sehir":"Antalya","bolge":"Okurcalar","yol":"Türkiye/Antalya/Alanya/Okurcalar"},{"sehir":"Alanya","bolge":"Okurcalar","yol":"Türkiye/Antalya/Alanya/Okurcalar"},{"sehir":"Alanya","bolge":"Konakli","yol":"Türkiye/Antalya/Alanya/Konaklı"},{"sehir":"Alanya","bolge":"Alanya","yol":"Türkiye/Antalya/Alanya"},{"sehir":"Antalya","bolge":"Alanya","yol":"Türkiye/Antalya/Alanya"},{"sehir":"Kemer","bolge":"Kemer","yol":"Türkiye/Antalya/Kemer"},{"sehir":"Antalya","bolge":"Kemer","yol":"Türkiye/Antalya/Kemer"},{"sehir":"Belek","bolge":"Belek","yol":"Türkiye/Antalya/Belek"},{"sehir":"Antalya","bolge":"Belek","yol":"Türkiye/Antalya/Belek"},{"sehir":"Antalya","bolge":"Kadriye","yol":"Türkiye/Antalya/Belek/Kadriye"},{"sehir":"Antalya","bolge":"Kundu","yol":"Türkiye/Antalya/Antalya merkez/Kundu"},{"sehir":"Kapadokya","bolge":"Kapadokya","yol":"Türkiye/Kapadokya"},{"sehir":"Istanbul","bolge":"Istanbul","yol":"Türkiye/İstanbul"},{"sehir":"Istanbul","bolge":"Esenler","yol":"Türkiye/İstanbul/Esenler"},{"sehir":"Istanbul","bolge":"Fatih","yol":"Türkiye/İstanbul/Fatih"},{"sehir":"Antalya Airport","bolge":"Kemer · Antalya","yol":"Türkiye/Antalya/Kemer","not":"KEMER MARINA SERKAN YATCILIK"},{"sehir":"Antalya Airport","bolge":"Antalya Airport","yol":null,"not":"ELLE: 5 kayıt (ECHINUS, OPTIMUM LUXURY, TAMARA BUSINESS, HILTONGECICI 2, FERIBOT) — gerçek yeri Emre / ÜRÜN seçer"},{"sehir":"Marrakesh Airport","bolge":"Marrakesh Airport","yol":"Fas/Marakeş","not":"4* MARRAKESH HOTEL (yer tutucu otel)"},{"sehir":"Erfurt","bolge":"Erfurt","yol":"Fas/Erfoud","not":"BELERE HOTEL ERFOUD — şehir yanlış yazılmış (Erfurt)"},{"sehir":"Muğla","bolge":"Fethiye · Muğla","yol":"Türkiye/Muğla/Fethiye"},{"sehir":"Kusadasi","bolge":"Kuşadası · Aydın","yol":"Türkiye/Aydın/Kuşadası"},{"sehir":"Kusadasi","bolge":"Selcuk","yol":"Türkiye/İzmir/Selçuk"}],"otelAdOzel":[{"ad":"ECHINUS HOTEL","yol":"Türkiye/Antalya/Antalya merkez/Kundu"},{"ad":"OPTIMUM LUXURY HOTEL & SPA","yol":"Türkiye/Antalya/Antalya merkez"},{"ad":"TAMARA BUSINESS HOTEL","yol":"Türkiye/Antalya/Antalya merkez"},{"ad":"CASA FORA BEACH RESORT","yol":"Türkiye/Antalya/Manavgat/Çenger"}],"otelAtla":[{"ad":"HILTONGECICI 2","not":"geçici kayıt — yeni sisteme taşınmayacak (Emre 13.12)"},{"ad":"FERIBOT","not":"geçici kayıt — taşınmayacak (Emre 13.12)"}]};
 function rzOtelGoster(){ _rzCur=null; _otlPopAcik=null; _kntAcik=null; _kntKgor=false; _rzViewShow('rzVOtel'); rzOtelRender(); }
 function rzOtelRender(){
   const t=getTanimlar()||{}; const list=Array.isArray(t.oteller)?t.oteller:[];
