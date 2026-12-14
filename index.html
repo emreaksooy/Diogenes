@@ -35,6 +35,7 @@
   --shadow-lg:0 16px 40px rgba(16,24,40,.12);
   --sidebar-w:232px;
   --nav-h:60px;
+  --rail:#16263d;
 }
 body.dark{
   --primary:#ff7a3d;--primary-dark:#ff9560;--primary-soft:#3a2213;--accent:#ff7a3d;
@@ -2071,6 +2072,39 @@ body:has(#page-paket.active.ub-s-sablon) .pkg-summary{display:none!important}
 .eg-rozet{letter-spacing:.5px}
 .eg-suzgec{display:inline-flex;align-items:center;gap:6px;font-size:.76rem;font-weight:600;color:var(--muted);cursor:pointer;margin:0 10px 0 0}
 .eg-suzgec input{width:auto;margin:0}
+
+/* ═══ G-049: YENİ KABUK 1 (deneme) — ince menü şeridi + üstte sekmeler. Hepsi html.kbk2 altında; sınıf yalnız yöneticide, anahtar açıkken, >980 px'te eklenir ═══ */
+html.kbk2 body{padding-left:72px}
+html.kbk2 .sidebar,html.kbk2 #sbKenarBtn,html.kbk2 #sbToggleBtn{display:none !important}
+html.kbk2 .navbar .brand img{display:none}
+html.kbk2 #kbkRail{position:fixed;left:0;top:0;bottom:0;width:72px;background:var(--rail);z-index:100;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0;overflow-y:auto;scrollbar-width:none}
+html.kbk2 #kbkRail::-webkit-scrollbar{display:none}
+html.kbk2 #kbkRail img{width:36px;height:36px;margin-bottom:12px;cursor:pointer;flex-shrink:0}
+html.kbk2 #kbkRail button{position:relative;width:56px;padding:8px 0 6px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:4px;color:#9fb1c9;font:500 12px/1.2 inherit;font-family:inherit;background:none;border:none;cursor:pointer;flex-shrink:0}
+html.kbk2 #kbkRail button .ic{width:20px;height:20px}
+html.kbk2 #kbkRail button:hover{background:rgba(255,255,255,.06);color:#fff}
+html.kbk2 #kbkRail button.on{background:rgba(255,255,255,.1);color:#fff}
+html.kbk2 #kbkRail button.on .ic{color:var(--primary);stroke:var(--primary)}
+html.kbk2 #kbkRail button i{position:absolute;top:2px;right:6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--danger);color:#fff;font:700 10px/16px inherit;font-family:inherit;font-style:normal;text-align:center}
+html.kbk2 #kbkRail .sp{flex:1}
+html.kbk2 #kbkSekme{margin:0 0 14px}
+html.kbk2 #kbkSekme h1{font-size:22px;font-weight:700;color:var(--text);margin:0 0 10px}
+html.kbk2 .kbk-tabs{display:flex;flex-wrap:nowrap;gap:4px;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+html.kbk2 .kbk-tabs::-webkit-scrollbar{display:none}
+html.kbk2 .kbk-tabs button{flex:0 0 auto;white-space:nowrap;font:600 14px/1.3 inherit;font-family:inherit;color:var(--muted);padding:9px 14px;background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer}
+html.kbk2 .kbk-tabs button:hover{color:var(--text)}
+html.kbk2 .kbk-tabs button.on{color:var(--primary-dark);border-bottom-color:var(--primary)}
+/* sayfanın kendi (artık yinelenen) başlığı / iç düğmeleri: yalnız GİZLENİR, içerik değişmez */
+html.kbk2 #page-magmuh .mm-tabbar{display:none !important}
+html.kbk2 #opsListe > .card > .card-title:first-child{display:none}
+html.kbk2 #rzVListe > div > h2:first-child{font-size:0 !important}
+html.kbk2 #rzVListe > div > h2:first-child .ic{display:none}
+/* ürün ekranı: Kaydet + "Başka paket aç" + (Tümünü göster'de) "Bölüme git" sayfa başlığında */
+html.kbk2 #pkgTabBar .sidebar-pkg-footer{display:flex;align-items:center;gap:8px;padding:0;border:none;margin:0 0 0 auto;flex-shrink:0}
+html.kbk2 #pkgTabBar .sidebar-pkg-footer .btn{width:auto !important;margin:0 !important;white-space:nowrap}
+html.kbk2 #pkgTabBar .sidebar-pkg-footer select,html.kbk2 #kbkBolumSec{width:170px !important;padding:6px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:.78rem;font-family:inherit;color:var(--text);background:var(--bg)}
+html.kbk2 #kbkBolumSec{flex-shrink:0}
+@media print{ html.kbk2 body{padding-left:0} html.kbk2 #kbkRail,html.kbk2 #kbkSekme{display:none !important} }
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -3364,7 +3398,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v916 · 14.12.2026';
+const APP_VER='v917 · 14.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -3961,8 +3995,104 @@ function showPage(id, tabEl) {
     if (isPkgMode) { psum.classList.add('show'); renderPkgSummary(); }
     else psum.classList.remove('show');
   }
+  try{ _kbkGuncelle(); }catch(e){} // G-049: yeni menü açıksa şerit + sekmeler (kapalıyken hiçbir şey yapmaz)
 }
 
+// ═══ G-049: YENİ KABUK 1 — ince menü şeridi + iç menüler sayfa üstünde sekme (yalnız yönetici, "deneme" anahtarıyla) ═══
+// YALNIZ gezinme çerçevesi: sayfa içeriğine, hesaplara, rol / yetki kurallarına dokunmaz.
+// • Anahtar: kullanıcı menüsü › "Yeni menü (deneme)". Seçim cihazda (dmc_kbk2); varsayılan KAPALI.
+// • Açıkken <html> öğesine tek sınıf: kbk2. Bütün stiller bu sınıfın altında (stil.css sonu). Kapalıyken bu dosya DOM'a HİÇBİR ŞEY eklemez.
+// • Şerit ve sekmeler bugünkü menü düğmelerinden ÜRETİLİR (yeni kural yok): şeritte görünen = sol menüde görünen (.side-nav .nav-tab; _applyRoleNav);
+//   sekme = sol alt menüdeki madde (.pkg-section-item[data-ot|data-rt|data-mt]); tıklayınca O maddenin kendi onclick'i çalışır (opsTab / rzTab / mmTab).
+// • Telefon / tablet (≤980 px): bugünkü mobil kalıp aynen — sınıf hiç eklenmez (bkz. _kbkGenis).
+const _KBK_LS='dmc_kbk2';
+// sayfa · ikon · kısa ad (çizim: ui-01-ana-sayfa-v3). 'yonetim' şeridin en altında durur.
+const _KBK_RAIL=[['paketlerim','home','Bugün'],['urun','box','Ürün'],['rezervasyon','users','Rezerv.'],['ucak','plane','Uçak'],['operasyon','calendar','Operas.'],['magmuh','building','Mağaza'],['rapor','chart','Rapor'],['rehberim','map','Rehber'],['yonetim','gear','Yönetim']];
+// departman → sekmeler (1_Mimari/EKRAN-ENVANTERI.md "Yeni sekme" sütunu, soldan sağa). anahtar = sol alt menü maddesinin data-* değeri
+const _KBK_SEKME={
+  operasyon:{baslik:'Operasyon',kutu:'sidebarOperasyon',oz:'data-ot',liste:[['anasayfa','Bugün'],['turlar','Turlar'],['transfer','Transfer'],['tahsis','Tahsisler'],['hesap','Hesaplaşma'],['mutabakat','Araç mutabakatı'],['oren','Ören yeri'],['tanim','Tanımlar']]},
+  rezervasyon:{baslik:'Rezervasyon',kutu:'sidebarRezv',oz:'data-rt',liste:[['ekran','Rezervasyonlar'],['oteller','Oteller'],['demo','Monitör']]},
+  magmuh:{baslik:'Mağaza',kutu:'sidebarMagaza',oz:'data-mt',liste:[['firmalar','Mağazalar'],['muh','Muhasebe'],['plan','Operasyon'],['tahsilat','Tahsilatlar'],['ekstre','Ekstre'],['kalem','Kalemler'],['rehber','Rehber analizi']]}
+};
+let _kbkGozcu=null;
+function _kbkIstek(){ try{ return localStorage.getItem(_KBK_LS)==='1'; }catch(e){ return false; } }
+// gerçek rol yönetici mi (rol önizlemede de: yönetici başka rolün gözünden bakarken yeni menü açık kalır)
+function _kbkYonetici(){ try{ return ((typeof _rolGercek!=='undefined'&&_rolGercek)||sbRol)==='yonetici'; }catch(e){ return false; } }
+function _kbkGenis(){ try{ return !(window.matchMedia&&matchMedia('(max-width:980px)').matches); }catch(e){ return true; } }
+function _kbkAcik(){ return document.documentElement.classList.contains('kbk2'); }
+// tek karar noktası: istek + yönetici + geniş ekran → sınıf ve çerçeve; değilse hepsi geri alınır
+function _kbkUygula(){
+  const ac=_kbkIstek()&&_kbkYonetici()&&_kbkGenis();
+  if(ac&&!_kbkAcik()){ document.documentElement.classList.add('kbk2'); _kbkKur(); }
+  else if(!ac&&_kbkAcik()){ _kbkSok(); document.documentElement.classList.remove('kbk2'); }
+  if(ac) _kbkGuncelle();
+}
+function kbkAnahtar(){
+  if(!_kbkYonetici()){ showToast('Yeni menü denemesi yalnız yöneticiye açık','error'); return; }
+  const yeni=!_kbkIstek();
+  try{ localStorage.setItem(_KBK_LS,yeni?'1':'0'); }catch(e){}
+  _kbkUygula();
+  if(yeni&&!_kbkGenis()) showToast('Yeni menü açıldı — telefon / dar ekranda bugünkü görünüm kullanılır',null,4500);
+  else showToast(yeni?'Yeni menü (deneme) açıldı':'Yeni menü kapatıldı — eski görünüm',null,2500);
+}
+function _kbkKur(){
+  if(!document.getElementById('kbkRail')){ const r=document.createElement('nav'); r.id='kbkRail'; r.setAttribute('aria-label','Departmanlar'); document.body.insertBefore(r,document.body.firstChild); }
+  const kap=document.querySelector('.main-content .container');
+  if(kap&&!document.getElementById('kbkSekme')){ const s=document.createElement('div'); s.id='kbkSekme'; s.style.display='none'; kap.insertBefore(s,kap.firstChild); }
+  // ürün ekranı: "Paketi Kaydet" + "Başka paket aç" sol menünün dibinden sayfa başlığına (aynı öğeler taşınır; kapatınca yerine döner)
+  const tb=document.getElementById('pkgTabBar'), sp=document.getElementById('sidebarPkg');
+  const ayak=sp&&sp.querySelector(':scope > .sidebar-pkg-footer');
+  if(tb&&ayak){ ayak.setAttribute('data-kbk-tasindi','1'); tb.appendChild(ayak); }
+  if(tb&&!document.getElementById('kbkBolumSec')){ const sel=document.createElement('select'); sel.id='kbkBolumSec'; sel.title='Bölüme git'; sel.style.display='none';
+    sel.onchange=function(){ const i=+this.value; this.value=''; const L=_kbkBolumler(); if(L[i]) L[i].click(); }; tb.appendChild(sel); }
+  if(window.MutationObserver&&!_kbkGozcu){
+    _kbkGozcu=new MutationObserver(()=>{ try{ _kbkGuncelle(); }catch(e){} });
+    const g1=document.querySelector('.side-nav'), g2=document.querySelector('.sidebar-ctx');
+    if(g1) _kbkGozcu.observe(g1,{attributes:true,attributeFilter:['style','class'],subtree:true,childList:true,characterData:true});
+    if(g2) _kbkGozcu.observe(g2,{attributes:true,attributeFilter:['style','class'],subtree:true});
+  }
+}
+function _kbkSok(){
+  if(_kbkGozcu){ try{ _kbkGozcu.disconnect(); }catch(e){} _kbkGozcu=null; }
+  const sp=document.getElementById('sidebarPkg'), ayak=document.querySelector('.sidebar-pkg-footer[data-kbk-tasindi]');
+  if(ayak){ ayak.removeAttribute('data-kbk-tasindi'); if(sp) sp.appendChild(ayak); }
+  ['kbkRail','kbkSekme','kbkBolumSec'].forEach(id=>{ const el=document.getElementById(id); if(el) el.remove(); });
+}
+function _kbkBolumler(){ return [...document.querySelectorAll('#sidebarPkg > .sidebar-list > .pkg-section-item')]; }
+function kbkGit(pg){ showPage(pg,document.querySelector('.side-nav .nav-tab[data-page="'+pg+'"]')); }
+function kbkSekme(dep,anahtar){ const c=_KBK_SEKME[dep]; if(!c) return; const el=document.querySelector('#'+c.kutu+' .pkg-section-item['+c.oz+'="'+anahtar+'"]'); if(el) el.click(); }
+function _kbkRailHTML(){
+  const tabs=[...document.querySelectorAll('.side-nav .nav-tab[data-page]')];
+  const aktif=(tabs.find(t=>t.classList.contains('active'))||{getAttribute:()=>''}).getAttribute('data-page');
+  const logo=(document.querySelector('.navbar .brand img')||{}).src||'';
+  const dugme=([pg,ik,ad])=>{ const t=tabs.find(x=>x.getAttribute('data-page')===pg); if(!t||t.style.display==='none') return '';
+    const rz=[...t.querySelectorAll('span')].find(s=>s.style.display!=='none'&&/^\d+$/.test(s.textContent.trim())); // menüdeki sayı rozeti (ör. Ana Sayfa uyarı sayısı)
+    return '<button type="button" data-kbk-page="'+pg+'" class="'+(pg===aktif?'on':'')+'" title="'+esc(t.textContent.replace(/\s+/g,' ').trim())+'" onclick="kbkGit(\''+pg+'\')"><svg class="ic" aria-hidden="true"><use href="#i-'+ik+'"/></svg><span>'+ad+'</span>'+(rz?'<i>'+esc(rz.textContent.trim())+'</i>':'')+'</button>'; };
+  return (logo?'<img src="'+logo+'" alt="" onclick="kbkGit(\'paketlerim\')" title="Bugün">':'')
+    +_KBK_RAIL.filter(x=>x[0]!=='yonetim').map(dugme).join('')+'<span class="sp"></span>'+_KBK_RAIL.filter(x=>x[0]==='yonetim').map(dugme).join('');
+}
+function _kbkSekmeHTML(){
+  const c=_KBK_SEKME[_curPage]; if(!c) return '';
+  const kutu=document.getElementById(c.kutu); if(!kutu||kutu.style.display==='none') return '';
+  const d=c.liste.map(([k,ad])=>{ const el=kutu.querySelector('.pkg-section-item['+c.oz+'="'+k+'"]'); if(!el||el.style.display==='none') return '';
+    const on=el.classList.contains('active-ops');
+    return '<button type="button" role="tab" data-kbk-sekme="'+k+'" aria-selected="'+(on?'true':'false')+'" class="'+(on?'on':'')+'" onclick="kbkSekme(\''+_curPage+'\',\''+k+'\')">'+ad+'</button>'; }).join('');
+  return d?'<h1>'+c.baslik+'</h1><div class="kbk-tabs" role="tablist">'+d+'</div>':'';
+}
+function _kbkGuncelle(){
+  if(!_kbkAcik()) return;
+  const r=document.getElementById('kbkRail');
+  if(r){ const h=_kbkRailHTML(); if(r._kbkH!==h){ r._kbkH=h; r.innerHTML=h; } }
+  const s=document.getElementById('kbkSekme');
+  if(s){ const h=_kbkSekmeHTML(); if(s._kbkH!==h){ s._kbkH=h; s.innerHTML=h; s.style.display=h?'':'none';
+      const on=s.querySelector('.kbk-tabs .on'); if(on&&on.scrollIntoView){ try{ on.scrollIntoView({inline:'nearest',block:'nearest'}); }catch(e){} } } }
+  // ürün › "Tümünü göster": sol bölüm menüsü yerine üstte "Bölüme git" listesi (sekmeli düzende menü zaten yok — v908)
+  const sel=document.getElementById('kbkBolumSec'), sp=document.getElementById('sidebarPkg');
+  if(sel){ const gor=_curPage==='paket'&&!!sp&&!sp.classList.contains('ub-menusuz'); const L=gor?_kbkBolumler():[];
+    const h=L.length?'<option value="">Bölüme git…</option>'+L.map((el,i)=>'<option value="'+i+'">'+esc(el.textContent.replace(/\s+/g,' ').trim())+'</option>').join(''):'';
+    if(sel._kbkH!==h){ sel._kbkH=h; sel.innerHTML=h; } sel.style.display=h?'':'none'; }
+}
+try{ document.addEventListener('DOMContentLoaded',()=>{ try{ _kbkUygula(); }catch(e){} window.addEventListener('resize',()=>{ try{ _kbkUygula(); }catch(e){} }); }); }catch(e){}
 // ═══════════════ DASHBOARD ═══════════════
 let _dashCalYear  = new Date().getFullYear();
 let _dashCalMonth = new Date().getMonth();
@@ -11191,6 +11321,7 @@ function _applyRoleNav(){
     while(el&&!el.classList.contains('nav-group')){ if(el.classList&&el.classList.contains('nav-tab')&&el.style.display!=='none') vis=true; el=el.nextElementSibling; }
     g2.style.display=vis?'':'none';
   });
+  try{ _kbkUygula(); }catch(e){} // G-049: yeni menü (deneme) — rol belli olunca; yalnız yönetici
 }
 function _roBanner(show){ let b=document.getElementById('roBar'); if(show){ if(!b){ b=document.createElement('div'); b.id='roBar'; b.textContent='Salt-okunur — bu bölümde yalnızca görüntüleme yetkiniz var'; document.body.appendChild(b); } b.style.display=''; } else if(b){ b.style.display='none'; } }
 // ═══ ROL ÖNİZLEME (yönetici başka rolün gözünden bakar) ═══
@@ -20592,6 +20723,7 @@ function _userMenuAc(ev){
   const it=(txt,fn)=>'<div onclick="var m=document.getElementById(\'userMenu\');if(m)m.remove();'+fn+'" style="padding:10px 13px;font-size:.85rem;font-weight:600;cursor:pointer;border-radius:9px;color:var(--text)" onmouseover="this.style.background=\'var(--light)\'" onmouseout="this.style.background=\'transparent\'">'+txt+'</div>';
   let h=it('🔄 Buluttan tam eşitle','_tamEsitle()')+it('🌙 Açık / koyu tema','toggleDark()')+it('🔑 Şifremi değiştir','openPwModal()');
   if(sbRol==='yonetici') h+=it('👥 Ekip paneli','showPage(&quot;ekip&quot;)');
+  if(sbRol==='yonetici') h+=it('🧪 Yeni menü (deneme) · '+(_kbkIstek()?'kapat':'aç'),'kbkAnahtar()'); // G-049
   h+=it('🚪 Çıkış yap','doLogout()');
   m.innerHTML=h;
   document.body.appendChild(m);
