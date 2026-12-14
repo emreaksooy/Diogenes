@@ -3416,7 +3416,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v919 · 14.12.2026';
+const APP_VER='v920 · 15.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -5087,7 +5087,7 @@ const _EG_BOS={var:false,op:()=>false,opAd:()=>false,pkg:()=>false,pkgId:()=>fal
 function _egAd(t){ return String(t||'').toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/\s+/g,' ').trim(); }
 function opEgitim(op){ return !!(op&&op.egitim); }
 function egitimGoster(){ return !!window._egitimGoster; }
-function egitimGosterAyarla(on){ window._egitimGoster=!!on; window._trRowsMemo=null; try{ _paxMemoSifirla(); }catch(e){} }
+function egitimGosterAyarla(on){ window._egitimGoster=!!on; window._trRowsMemo=null; try{ _paxMemoSifirla(); }catch(e){} try{ refreshSidebarPkgSwitch(); }catch(e){} } // G-052: "Başka paket aç" listesi de yenilenir
 // Hangi kayıt eğitim kaydı? ("göster" ayarından BAĞIMSIZ — rozet bunu kullanır)
 function egitimKayit(){
   const ops=(getOperators()||[]).filter(opEgitim); if(!ops.length) return _EG_BOS;
@@ -6694,10 +6694,23 @@ function sidebarLoadPkg(id){
   doLoad(id);
 }
 
+// G-052 (v920): "Başka paket aç" — arşivli ürün ve (gizliyken) eğitim kaydı listede yok; AÇIK olan ürün her durumda kalır (G-023 kalıbı).
+// Eğitim ürünü görünüyorsa adının sonunda " · eğitim"; aynı kod + ad birden çok satırda varsa operatör adı da yazılır.
+function sidebarPkgSecenekler(){
+  const EG=egitimKayit(), ops=getOperators()||[];
+  const liste=getPackages().filter(p=>pkgSecicide(p)||p.id===currentId);
+  const anahtar=p=>_egAd(p.paketKodu)+'|'+_egAd(p.paketAdi);
+  const say={}; liste.forEach(p=>{ const k=anahtar(p); say[k]=(say[k]||0)+1; });
+  return liste.map(p=>{
+    let ad=(p.paketKodu?p.paketKodu+' — ':'')+(p.paketAdi||'İsimsiz');
+    if(say[anahtar(p)]>1){ const op=ops.find(o=>o.id===p.operatorId); if(op&&op.ad) ad+=' · '+op.ad; }
+    if(EG.pkg(p)) ad+=' · eğitim';
+    return {id:p.id,ad,acik:p.id===currentId};
+  });
+}
 function refreshSidebarPkgSwitch(){
-  const pkgs=getPackages();
   const opts='<option value=""><svg class="ic"><use href="#i-folder"/></svg> Paket aç...</option>'+
-    pkgs.map(p=>`<option value="${p.id}" ${p.id===currentId?'selected':''} style="${p.id===currentId?'font-weight:700':''}">${esc(p.paketKodu?p.paketKodu+' — ':'')}${esc(p.paketAdi||'İsimsiz')}</option>`).join('');
+    sidebarPkgSecenekler().map(o=>`<option value="${o.id}" ${o.acik?'selected':''} style="${o.acik?'font-weight:700':''}">${esc(o.ad)}</option>`).join('');
   ['sidebarPkgSwitch','sidebarPkgSwitchOps'].forEach(id=>{
     const sel=document.getElementById(id);
     if(sel) sel.innerHTML=opts;
@@ -21750,7 +21763,7 @@ function renderOperasyonPage(){
   const di=document.getElementById('opsDateInput'); if(di) di.value=_opsDate;
   // hızlı git operatörleri
   const fo=document.getElementById('opsFltOp');
-  if(fo && fo.options.length<=1){ const ops=getOperators().slice().sort((a,b)=>(a.ad||'').localeCompare(b.ad||'','tr')); fo.innerHTML='<option value="">Operatör…</option>'+ops.map(o=>`<option value="${o.id}">${esc(o.ad||'—')}</option>`).join(''); }
+  if(fo && (fo.options.length<=1||fo.dataset.eg!==String(egitimGoster()))){ const sv=fo.value; const ops=egOps().slice().sort((a,b)=>(a.ad||'').localeCompare(b.ad||'','tr')); fo.innerHTML='<option value="">Operatör…</option>'+ops.map(o=>`<option value="${o.id}">${esc(o.ad||'—')}</option>`).join(''); fo.dataset.eg=String(egitimGoster()); if(sv&&ops.some(o=>o.id===sv)) fo.value=sv; } // G-052: eğitim operatörü gizliyken yok
   const list=_opsActiveOn(_opsDate);
   const pax=list.reduce((n,it)=>n+_opsPax(it.pkg.id,it.kalkis),0);
   const eksik=list.filter(it=>!(_opsGet(it.pkg.id,it.kalkis).rehberAd||'').trim()).length;
@@ -21814,7 +21827,7 @@ function _opsGrupReh(pkgId,kalkis){
     return [...new Set(gs.map(g=>ad(g.rehberId)).filter(Boolean))].join(', ');
   }catch(e){ return ''; }
 }
-function _opsFltOp(){ const op=document.getElementById('opsFltOp').value; const fp=document.getElementById('opsFltPkg'); const pk=getPackages().filter(p=>p.operatorId===op); fp.innerHTML='<option value="">Ürün…</option>'+pk.map(p=>`<option value="${p.id}">${esc((p.paketKodu?p.paketKodu+' · ':'')+(p.paketAdi||'Adsız'))}</option>`).join(''); document.getElementById('opsFltTarih').innerHTML='<option value="">Tarih…</option>'; }
+function _opsFltOp(){ const op=document.getElementById('opsFltOp').value; const fp=document.getElementById('opsFltPkg'); const pk=egPkgs().filter(p=>p.operatorId===op); /* G-052: eğitim ürünü gizliyken yok; arşivli ürün KALIR (kaydına gidilir — G-023 K) */ fp.innerHTML='<option value="">Ürün…</option>'+pk.map(p=>`<option value="${p.id}">${esc((p.paketKodu?p.paketKodu+' · ':'')+(p.paketAdi||'Adsız'))}</option>`).join(''); document.getElementById('opsFltTarih').innerHTML='<option value="">Tarih…</option>'; }
 function _opsFltPkg(){ const id=document.getElementById('opsFltPkg').value; const pkg=getPackages().find(p=>p.id===id); const ts=document.getElementById('opsFltTarih'); const dates=pkg?_opsTarihler(pkg):[]; ts.innerHTML='<option value="">Tarih…</option>'+dates.map(d=>`<option value="${d}">${_fmtDateTR(d)}</option>`).join(''); }
 function _opsFltTarih(){ const id=document.getElementById('opsFltPkg').value, dt=document.getElementById('opsFltTarih').value; if(id&&dt) opsOpen(id,dt); }
 
