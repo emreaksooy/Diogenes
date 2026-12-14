@@ -2056,6 +2056,21 @@ tr.knt-kisit td{background:var(--light);padding:8px 10px}
 #page-paket.ub-sekmeli #sectionStash > .card > .card-title .sec-chev{display:none}
 body:has(#page-paket.active.ub-s-sablon) .pkg-summary{display:none!important}
 @media(max-width:640px){.ub-sekme{padding:8px 9px;font-size:.82rem}.ub-tumu{margin-left:0;width:100%}}
+
+/* G-046 (v914): Paket Kodu'nun altındaki sistem önerisi + ürün kartındaki dış kodlar (yeni renk yok) */
+.uk-oneri{margin-top:5px;font-size:.76rem;color:var(--muted);line-height:1.5}
+.uk-oneri:empty{display:none}
+.uk-oneri .uk-bas{font-weight:600}
+.uk-oneri .uk-kod{font-family:monospace;font-weight:700;letter-spacing:1px;color:var(--navy)}
+.uk-oneri .uk-eksik{margin:2px 0 0 16px;padding:0}
+.uk-oneri .uk-bag{background:none;border:none;padding:0;font:inherit;font-weight:600;color:var(--primary);text-decoration:underline;cursor:pointer}
+.pkg-diskod{font-family:monospace;font-size:.7rem;color:var(--muted)}
+.pkg-card-header .pkg-diskod{color:inherit;opacity:.65}
+
+/* G-047 (v915): eğitim kaydı — rozet arşiv rozetinin kalıbında, süzgeç düz onay kutusu (yeni renk yok) */
+.eg-rozet{letter-spacing:.5px}
+.eg-suzgec{display:inline-flex;align-items:center;gap:6px;font-size:.76rem;font-weight:600;color:var(--muted);cursor:pointer;margin:0 10px 0 0}
+.eg-suzgec input{width:auto;margin:0}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -2333,6 +2348,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
         <button class="btn btn-primary btn-sm" onclick="newPackageForCurrentOp()">+ Yeni Paket</button>
       </div>
     </div>
+    <input id="opdetayAra" class="ynp-ara" placeholder="ürün ara: kod, ad ya da Sejour / operatör kodu…" autocomplete="off" oninput="renderOpDetailPkgGrid()" style="max-width:420px;margin-bottom:.8rem">
     <div id="opdetayYearFilter" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1.1rem;align-items:center"></div>
     <div class="pkg-grid" id="opdetayPkgGrid"></div>
   </div>
@@ -2420,13 +2436,10 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
         <div class="field"><label>Paket Adı</label><input type="text" id="paketAdi" placeholder="örn. Kapadokya 4G/3N" oninput="markDirty()"></div>
         <div class="field">
           <label>Paket Kodu</label>
-          <div style="display:flex;gap:6px;align-items:center">
-            <input type="text" id="paketKodu" placeholder="THVCAP72027" maxlength="20"
-              style="font-family:monospace;font-size:1rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;min-width:0"
-              oninput="this.value=this.value.toUpperCase();markDirty()">
-            <button onclick="autoGeneratePaketKodu()" title="İsimden otomatik oluştur"
-              style="padding:8px 11px;background:var(--accent);color:white;border:none;border-radius:8px;cursor:pointer;font-size:.8rem;white-space:nowrap;font-family:inherit;font-weight:600;flex-shrink:0"><svg class="ic"><use href="#i-plus"/></svg> Oluştur</button>
-          </div>
+          <input type="text" id="paketKodu" placeholder="EU-KAP7-27" maxlength="20"
+            style="font-family:monospace;font-size:1rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;min-width:0"
+            oninput="this.value=this.value.toUpperCase();markDirty()">
+          <div id="paketKoduOneri" class="uk-oneri"></div>
         </div>
         <div class="field">
           <label>Sejour / operatör kodu <span style="font-weight:400;color:var(--muted)">(opsiyonel)</span></label>
@@ -3219,12 +3232,14 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
         </div>
         <div class="grid-2">
           <div class="field field-full"><label>Operatör / Acenta Adı *</label><input type="text" id="opAd" placeholder="XYZ Travel Agency" oninput="updateOpInitials()"></div>
+          <div class="field"><label>Kısa kod <span style="font-weight:500;color:var(--muted)">(2 harf — ürün kodunun başı)</span></label><input type="text" id="opKisaKod" maxlength="2" placeholder="EU" autocomplete="off" style="font-family:monospace;font-weight:700;text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"></div>
           <div class="field"><label>Yetkili Kişi</label><input type="text" id="opYetkili" placeholder="Ad Soyad"></div>
           <div class="field"><label>Ülke <span style="font-weight:500;color:var(--muted)">(kontrat pazarı bu seçime bakar)</span></label><select id="opUlkeKod"><option value="">— seçilmedi —</option></select></div>
           <div class="field"><label>Pazar notu <span style="font-weight:500;color:var(--muted)">(serbest metin)</span></label><input type="text" id="opUlke" placeholder="Almanya, Rusya..."></div>
           <div class="field"><label>E-posta</label><input type="email" id="opEmail" placeholder="info@acenta.com"></div>
           <div class="field"><label>Telefon</label><input type="tel" id="opTel" placeholder="+49 123 456 789"></div>
           <div class="field field-full"><label>Adres</label><input type="text" id="opAdres" placeholder="Firma adresi"></div>
+          <div class="field field-full"><label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer"><input type="checkbox" id="opEgitim" style="width:auto"> Eğitim / deneme kaydı <span style="font-weight:500;color:var(--muted)">— bu operatörün ürünleri ve kayıtları raporlarda, sayılarda ve seçicilerde yer almaz</span></label></div>
           <div class="field field-full"><label>Notlar</label><textarea id="opNotlar" placeholder="VIP müşteri, tercih ettiği otel kategorisi vb." style="min-height:60px"></textarea></div>
         </div>
       </div>
@@ -3349,7 +3364,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v912 · 14.12.2026';
+const APP_VER='v915 · 14.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -3953,8 +3968,8 @@ let _dashCalYear  = new Date().getFullYear();
 let _dashCalMonth = new Date().getMonth();
 
 function getDashboardStats(){
-  const pkgs = getPackages();
-  const ops  = getOperators();
+  const pkgs = egPkgs(); // G-047
+  const ops  = egOps();
   const today = new Date(); today.setHours(0,0,0,0);
   const weekEnd  = new Date(today); weekEnd.setDate(weekEnd.getDate()+7);
   const monthEnd = new Date(today); monthEnd.setDate(monthEnd.getDate()+30);
@@ -3971,7 +3986,7 @@ function getDashboardStats(){
 }
 
 function getAllDepartureDates(){
-  const pkgs = getPackages();
+  const pkgs = egPkgs(); // G-047
   const ops  = getOperators();
   const today = new Date(); today.setHours(0,0,0,0);
   const results = [];
@@ -4128,8 +4143,8 @@ function _ynVeri(){
   const bugun=_opsToday(); const yil=+bugun.slice(0,4); const ayIdx=+bugun.slice(5,7);
   // tüm seferler (uçak listeleri + rezervasyon kayıtları)
   const sefer=new Map();
-  try{ getReservations().forEach(g=>{ if(g&&g.pkgId&&g.kalkis) sefer.set(g.pkgId+'|'+g.kalkis,{pkgId:g.pkgId,kalkis:g.kalkis}); }); }catch(e){}
-  try{ (getRezv()||[]).forEach(r=>{ if(r&&r.tip==='urun'&&r.pkgId&&r.kalkis&&r.durum!=='iptal') sefer.set(r.pkgId+'|'+r.kalkis,{pkgId:r.pkgId,kalkis:r.kalkis}); }); }catch(e){}
+  try{ egUcak().forEach(g=>{ if(g&&g.pkgId&&g.kalkis) sefer.set(g.pkgId+'|'+g.kalkis,{pkgId:g.pkgId,kalkis:g.kalkis}); }); }catch(e){}
+  try{ (egRezv()||[]).forEach(r=>{ if(r&&r.tip==='urun'&&r.pkgId&&r.kalkis&&r.durum!=='iptal') sefer.set(r.pkgId+'|'+r.kalkis,{pkgId:r.pkgId,kalkis:r.kalkis}); }); }catch(e){}
   const pkgs=getPackages();
   const aylik=Array(12).fill(0), aylikK=Array(12).fill(0);
   let sezonP=0,sezonK=0,oncekiP=0,g30P=0,g30K=0;
@@ -4188,8 +4203,8 @@ function ynSayiMutabakat(){
   const M=m=>(m||[]).filter(x=>!x.iptal&&((x.ad||'').trim()||(x.soyad||'').trim())).length;
   // panelin saydığı seferler
   const sefer=new Map();
-  try{ getReservations().forEach(g=>{ if(g&&g.pkgId&&g.kalkis) sefer.set(g.pkgId+'|'+g.kalkis,1); }); }catch(e){}
-  try{ (getRezv()||[]).forEach(r=>{ if(r&&r.tip==='urun'&&r.pkgId&&r.kalkis&&r.durum!=='iptal') sefer.set(r.pkgId+'|'+r.kalkis,1); }); }catch(e){}
+  try{ egUcak().forEach(g=>{ if(g&&g.pkgId&&g.kalkis) sefer.set(g.pkgId+'|'+g.kalkis,1); }); }catch(e){}
+  try{ (egRezv()||[]).forEach(r=>{ if(r&&r.tip==='urun'&&r.pkgId&&r.kalkis&&r.durum!=='iptal') sefer.set(r.pkgId+'|'+r.kalkis,1); }); }catch(e){}
   let sayilanRezv=0, sayilanUcak=0, seferN=0;
   sefer.forEach((v,kk)=>{
     const p=kk.split('|'); if(+p[1].slice(0,4)!==yil) return;
@@ -4199,7 +4214,7 @@ function ynSayiMutabakat(){
   });
   // sayılmayan rezervasyon müşterileri (kalem kalem)
   let iptalM=0, personelM=0, urunsuz=0, kalkissiz=0, yilDisi=0, toplamM=0;
-  (getRezv()||[]).forEach(r=>{
+  (egRezv()||[]).forEach(r=>{
     if(!r||r.tip!=='urun') return;
     const n=(r.musteriler||[]).length; toplamM+=n;
     const na=M(r.musteriler);
@@ -4456,7 +4471,8 @@ function renderOpMainGrid(){
 }
 function _opCardsHTML(){
   const pkgs = getPackages();
-  return getOperators().map(op=>{
+  const _egK=egitimKayit(); // G-047
+  return egOps().map(op=>{
       const opPkgs = pkgs.filter(p=>p.operatorId===op.id&&pkgSecilebilir(p)); // G-023: arşivli ürün ürün listesinde sayılmaz
       const aktifCount   = opPkgs.filter(p=>isPkgActive(p)).length;
       const inaktifCount = opPkgs.length - aktifCount;
@@ -4468,7 +4484,7 @@ function _opCardsHTML(){
       return `<div class="op-main-card" onclick="showOpPackages('${op.id}')">
         <button class="op-main-edit" title="Operatörü düzenle" onclick="event.stopPropagation();openOpModal('${op.id}')"><svg class="ic"><use href="#i-pencil"/></svg></button>
         <div class="op-main-avatar">${avatarInner}</div>
-        <div class="op-main-name">${esc(op.ad)}</div>
+        <div class="op-main-name">${esc(op.ad)}${_egK.op(op)?egitimRozet():''}</div>
         <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:4px">
           ${aktifCount?`<span style="background:#d1fae5;color:#065f46;border-radius:20px;padding:1px 8px;font-size:.7rem;font-weight:700">${aktifCount} aktif</span>`:''}
           ${inaktifCount?`<span style="background:var(--light);color:var(--muted);border-radius:20px;padding:1px 8px;font-size:.7rem;font-weight:600">${inaktifCount} inaktif</span>`:''}
@@ -4524,6 +4540,8 @@ function _pkgCardHTML(pkg){
     <div class="pkg-card-header">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         ${pkg.paketKodu?`<span style="font-family:monospace;font-size:.95rem;font-weight:700;letter-spacing:1.5px;background:var(--primary);color:white;border-radius:5px;padding:2px 10px">${esc(pkg.paketKodu)}</span>`:'<span style="font-size:.72rem;color:#fff;opacity:.6;font-style:italic">kodsuz</span>'}
+        ${egitimKayit().pkg(pkg)?egitimRozet():''}
+        ${urunDisKodlar(pkg).length?`<span class="pkg-diskod" title="Sejour / operatör kodu">${esc(urunDisKodlar(pkg).join(' · '))}</span>`:''}
         ${isEditing?'<span style="font-size:.68rem;background:var(--accent);border-radius:4px;padding:1px 5px">Düzenleniyor</span>':''}
       </div>
       <div class="pkg-name" style="margin-top:6px">${esc(pkg.paketAdi||'İsimsiz Paket')}</div>
@@ -4582,6 +4600,14 @@ function renderOpDetailPkgGrid(){
       yearBar.innerHTML = '';
       yearBar.style.display = 'none';
     }
+  }
+
+  // G-046: arama (Paket Kodu + ad + Sejour / operatör kodu). Arama doluyken klasörler atlanır, bütün yıllarda aranır.
+  const _araEl=document.getElementById('opdetayAra'); const _ara=_rzUrunNorm(_araEl?_araEl.value:'');
+  if(_ara){
+    const B=opPkgs.filter(p=>_rzUrunNorm(urunAraMetin(p)).includes(_ara)).sort((a,b)=>(a.paketKodu||'').localeCompare(b.paketKodu||'','tr',{numeric:true,sensitivity:'base'}));
+    grid.innerHTML=(B.length?B.map(p=>_pkgCardHTML(p)).join(''):'<div style="grid-column:1/-1;text-align:center;padding:2.5rem;color:var(--muted)"><p style="font-weight:600">Aramaya uyan ürün yok</p></div>')+arsLink;
+    return;
   }
 
   // ── KLASÖR GÖRÜNÜMÜ (varsayılan, birden çok yıl varsa) ──
@@ -4671,7 +4697,7 @@ function durumBadge(p){
 }
 
 // ═══ G-009: ucak/160-ucak-v3-model dosyasından taşındı ═══
-function _opsAktifListe(){ const out=[]; const pkgs=getPackages(); (getReservations()||[]).forEach(function(g){ if(!g||!g.rows) return; const pk=pkgs.find(function(x){return x.id===g.pkgId;}); (g.rows||[]).forEach(function(y){ if(!_isim(y)) return; const st=_opsStat(y); if(st) out.push({pkgId:g.pkgId,kalkis:g.kalkis,ad:((y.soyad||'')+' '+(y.ad||'')).trim(),resno:y.resno||'',pnr:(y.g_pnr||y.d_pnr||''),stat:st,kod:pk?(pk.paketKodu||pk.paketAdi||''):''}); }); }); out.sort(function(a,b){return String(a.stat.tarih).localeCompare(String(b.stat.tarih));}); return out; }
+function _opsAktifListe(){ const out=[]; const pkgs=getPackages(); (egUcak()||[]).forEach(function(g){ if(!g||!g.rows) return; const pk=pkgs.find(function(x){return x.id===g.pkgId;}); (g.rows||[]).forEach(function(y){ if(!_isim(y)) return; const st=_opsStat(y); if(st) out.push({pkgId:g.pkgId,kalkis:g.kalkis,ad:((y.soyad||'')+' '+(y.ad||'')).trim(),resno:y.resno||'',pnr:(y.g_pnr||y.d_pnr||''),stat:st,kod:pk?(pk.paketKodu||pk.paketAdi||''):''}); }); }); out.sort(function(a,b){return String(a.stat.tarih).localeCompare(String(b.stat.tarih));}); return out; }
 function _opsGit(pkgId,kalkis){ try{showPage('ucak');}catch(e){} setTimeout(function(){ try{ ucakOpen(pkgId,kalkis); }catch(e){} },60); }
 // ═══ ÜRÜN MOTORU (paket tarihleri, aktif operatör, uzatma kodu, konum) — G-009: ev modül taşımasıyla oluşturuldu ═══
 // ── kaynak: yonetim/030-yonetim-pano ──
@@ -4708,7 +4734,36 @@ function isPkgActive(pkg){
 function pkgArsivli(p){ return !!p&&pkgDurum(p)==='arsiv'; }
 function pkgSecilebilir(p){ return !!p&&pkgDurum(p)!=='arsiv'; } // yeni rezervasyon / ürün seçimi: arşivli ürün gizli
 function pkgKayitGoster(p){ return !!p; }                         // kayıt gösterimi / hesap: arşivli de olsa görünür
-function arsivRozet(p){ if(typeof p==='string') p=getPackages().find(x=>x.id===p); return pkgArsivli(p)?'<span class="arsiv-rozet" title="Ürün arşivde: yeni rezervasyona kapalı; kayıtları görünmeye devam eder">arşiv</span>':''; }
+function arsivRozet(p){ if(typeof p==='string') p=getPackages().find(x=>x.id===p); return (pkgArsivli(p)?'<span class="arsiv-rozet" title="Ürün arşivde: yeni rezervasyona kapalı; kayıtları görünmeye devam eder">arşiv</span>':'')+((p&&p.operatorId&&egitimKayit().pkg(p))?egitimRozet():''); } // G-047: eğitim operatörünün ürünü EĞİTİM rozeti de taşır
+// ═══ G-047 (v915) EĞİTİM / DENEME KAYDI OPERATÖRÜ ═══
+// Operatör tanımındaki işaret (op.egitim). İşaretli operatörün ürünleri / rezervasyonları / seferleri / transferleri listelerde, sayılarda ve seçicilerde
+// varsayılan olarak GÖRÜNMEZ; "Eğitim kayıtlarını göster" (oturumluk; kaydedilmez) açılınca EĞİTİM rozetiyle görünür. Hiçbir kayıt silinmez / değişmez.
+// HAM okuyucular (getPackages / getRezv / getReservations / getOperators) SÜZMEZ: kayıt, eşitleme, yedek ve eşleştirme onları kullanır.
+// Süzme yalnız OKUYAN ekran / rapor kaynaklarında, aşağıdaki eg* okuyucularıyla yapılır. İşaretli operatör yokken hepsi listeyi AYNEN döndürür.
+const _EG_BOS={var:false,op:()=>false,opAd:()=>false,pkg:()=>false,pkgId:()=>false,rz:()=>false};
+function _egAd(t){ return String(t||'').toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/\s+/g,' ').trim(); }
+function opEgitim(op){ return !!(op&&op.egitim); }
+function egitimGoster(){ return !!window._egitimGoster; }
+function egitimGosterAyarla(on){ window._egitimGoster=!!on; window._trRowsMemo=null; try{ _paxMemoSifirla(); }catch(e){} }
+// Hangi kayıt eğitim kaydı? ("göster" ayarından BAĞIMSIZ — rozet bunu kullanır)
+function egitimKayit(){
+  const ops=(getOperators()||[]).filter(opEgitim); if(!ops.length) return _EG_BOS;
+  const ids=new Set(ops.map(o=>o.id)), adlar=new Set(ops.map(o=>_egAd(o.ad)).filter(Boolean));
+  const pk=new Set((getPackages()||[]).filter(p=>p&&ids.has(p.operatorId)).map(p=>p.id));
+  return {var:true,op:o=>!!o&&ids.has(o.id),opAd:ad=>adlar.has(_egAd(ad)),pkg:p=>!!p&&ids.has(p.operatorId),pkgId:id=>pk.has(id),
+    rz:r=>!!r&&((!!r.pkgId&&pk.has(r.pkgId))||adlar.has(_egAd(r.operator)))}; }
+// Şu an GİZLİ olanlar ("göster" açıksa hiçbiri)
+function egitimGizli(){ return egitimGoster()?_EG_BOS:egitimKayit(); }
+function egOps(){ const G=egitimGizli(); return G.var?getOperators().filter(o=>!G.op(o)):getOperators(); }
+function egPkgs(){ const G=egitimGizli(); return G.var?getPackages().filter(p=>!G.pkg(p)):getPackages(); }
+function egRezv(){ const G=egitimGizli(); return G.var?(getRezv()||[]).filter(r=>!G.rz(r)):getRezv(); }
+function egUcak(){ const G=egitimGizli(); return G.var?(getReservations()||[]).filter(g=>!(g&&G.pkgId(g.pkgId))):getReservations(); }
+// Seçiciler (yeni rezervasyon / sefer / filtre): arşivli de eğitim ürünü de gizli. Eşleştirme kuralı (pkgSecilebilir) DEĞİŞMEZ.
+function pkgSecicide(p){ return pkgSecilebilir(p)&&!egitimGizli().pkg(p); }
+function egitimRozet(){ return '<span class="arsiv-rozet eg-rozet" title="Eğitim / deneme kaydı: raporlarda ve sayılarda yer almaz">EĞİTİM</span>'; }
+// "Eğitim kayıtlarını göster" süzgeci — yalnız işaretli operatör VARSA çizilir. yenile: süzgeç değişince çalışacak ifade.
+function egitimSuzgec(yenile){ if(!egitimKayit().var) return '';
+  return '<label class="eg-suzgec"><input type="checkbox" data-eg-suzgec'+(egitimGoster()?' checked':'')+' onchange="egitimGosterAyarla(this.checked);'+(yenile||'')+'"> Eğitim kayıtlarını göster</label>'; }
 function arsivRozetCoklu(ids){ const P=getPackages(); return (ids||[]).some(id=>pkgArsivli(P.find(x=>x.id===id)))?arsivRozet({durum:'arsiv'}):''; }
 // Pano / ürün takvimi: arşivli üründe yalnız kaydı olan kalkışlar (boş gelecek kalkış "yaklaşan sefer" sayılmaz)
 function _pkgTarihlerKayitli(pkg){ const L=_allPkgDates(pkg); if(!pkgArsivli(pkg)) return L; const K=_arsivKayitliKalkislar(pkg.id); const iso=d=>d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); return L.filter(d=>K.has(iso(d))); }
@@ -4879,7 +4934,7 @@ function renderOpList() {
 function renderOperatorSelect() {
   const sel = document.getElementById('operatorSelect');
   if(!sel) return;
-  const ops = getOperators();
+  const _egG = egitimGizli(); const ops = getOperators().filter(op=>!_egG.op(op)||op.id===currentOpId); // G-047: eğitim operatörü seçicide yok (açık ürünün kendi operatörü kalır)
   sel.innerHTML = `<option value="">— Operatör seç —</option>` +
     ops.map(op=>`<option value="${op.id}" ${op.id===currentOpId?'selected':''}>${esc(op.ad)}${op.ulke?' ('+esc(op.ulke)+')':''}</option>`).join('')
     + ((currentOpId&&!ops.some(op=>op.id===currentOpId))?`<option value="${esc(currentOpId)}" selected>(listede olmayan operatör — bağ korunur)</option>`:''); // v901 (G-034 P6)
@@ -4937,6 +4992,8 @@ function openOpModal(id=null) {
   document.getElementById('opModalTitle').textContent = id ? 'Operatör Düzenle' : 'Operatör Ekle';
   const setV = (elId, val) => document.getElementById(elId).value = val||'';
   setV('opAd', op?.ad); setV('opYetkili', op?.yetkili); setV('opUlke', op?.ulke);
+  { const kk=document.getElementById('opKisaKod'); if(kk) kk.value=op?.kisaKod||''; }
+  { const eg=document.getElementById('opEgitim'); if(eg){ eg.checked=opEgitim(op); eg.disabled=!_mgYonetici(); } } // G-047: işareti yalnız yönetici koyar // G-046: ürün kodunun başındaki 2 harf
   // G-016a: ülke (ISO kodu, tek seçim) — kontrat pazarı bu alana bakar; mevcut operatörlerde boş
   const ulkeSel=document.getElementById('opUlkeKod');
   if(ulkeSel){ const sec=String(op?.ulkeKod||''); ulkeSel.innerHTML='<option value="">— seçilmedi —</option>'+KNT_ULKE.slice().sort((a,b)=>a[1].localeCompare(b[1],'tr')).map(u=>`<option value="${u[0]}" ${u[0]===sec?'selected':''}>${esc(u[1])} (${u[0]})</option>`).join(''); ulkeSel.value=sec; }
@@ -5033,6 +5090,10 @@ function saveOperator(){
   const ad = document.getElementById('opAd').value.trim();
   if(!ad){ showToast('❌ Operatör adı zorunludur','error'); return; }
   const ops = getOperators();
+  // G-046: kısa kod (2 harf, operatörler arasında benzersiz; boş bırakılabilir)
+  const KK = opKisaKodDenetle((document.getElementById('opKisaKod')||{}).value, editingOpId, ops);
+  if(KK.hata){ showToast(KK.hata,'error',6000); return; }
+  const _egEl=document.getElementById('opEgitim'), _egYaz=!!_egEl&&_mgYonetici(), _egIsaret=!!(_egEl&&_egEl.checked); // G-047
   const data = {
     ad, logo: tempOpLogo||null,
     yetkili: document.getElementById('opYetkili').value.trim(),
@@ -5047,11 +5108,14 @@ function saveOperator(){
   };
   if(editingOpId){
     const i = ops.findIndex(o=>o.id===editingOpId);
-    if(i>=0) ops[i]={...ops[i],...data};
+    if(i>=0){ ops[i]={...ops[i],...data}; if(KK.kod) ops[i].kisaKod=KK.kod; else delete ops[i].kisaKod;
+      if(_egYaz){ if(_egIsaret) ops[i].egitim=true; else delete ops[i].egitim; } }
   } else {
-    ops.push({id:genId(),...data});
+    ops.push({id:genId(),...data,...(KK.kod?{kisaKod:KK.kod}:{}),...((_egYaz&&_egIsaret)?{egitim:true}:{})});
   }
+  window._trRowsMemo=null; try{ _paxMemoSifirla(); }catch(e){} // G-047: işaret değişmiş olabilir
   setOperators(ops);
+  try{ urunKodOneriCiz(); }catch(e){} // G-046: açık ürün formundaki kod önerisi yenilensin
   closeModal('modalOp');
   renderOpList();          // sidebar + select
   renderOperatorSelect();  // form select güncelle
@@ -5169,74 +5233,52 @@ function renderOrenPlani(){
 
 const v = id => { const el=document.getElementById(id); return el?el.value:''; };
 
-// ═══ PAKET KODU ÜRETİMİ — G-009: ev modül taşımasıyla oluşturuldu ═══
-// ── kaynak: motor/050-motor-paket-kodu ──
-function _trNorm(s){
-  return (s||'').toUpperCase()
-    .replace(/İ/g,'I').replace(/Ğ/g,'G').replace(/Ü/g,'U')
-    .replace(/Ş/g,'S').replace(/Ö/g,'O').replace(/Ç/g,'C')
-    .replace(/[^A-Z0-9]/g,'');
-}
-function generatePaketKodu(paketAdi, destinasyon, gece, opAd){
-  // 1) Operatör kodu: kelimelerin baş harfleri, max 2 karakter
-  let opCode = '';
-  if(opAd){
-    const words = opAd.trim().split(/\s+/);
-    opCode = words.map(w=>_trNorm(w)[0]||'').join('').slice(0,2);
-  }
-  if(opCode.length < 2){
-    // Paket adından doldur
-    opCode = (_trNorm(paketAdi||'')+'XX').slice(0,2-opCode.length);
-    opCode = (_trNorm(opAd||paketAdi||'')+'XX').slice(0,2);
-  }
-
-  // 2) Destinasyon kodu: ülkenin ilk 2 harfi (Türkçe normalize edilmiş)
-  let destCode = _trNorm(destinasyon||'').slice(0,2);
-  if(destCode.length < 2){
-    destCode = (_trNorm(document.getElementById('destinasyonSehir')?.value||'')+'XX').slice(0,2);
-  }
-  if(destCode.length < 2) destCode = (_trNorm(paketAdi||'')+'XX').slice(0,2);
-
-  // 3) Geceleme kodu: sayı, 2 hane (max 99)
-  const n = Math.min(parseInt(gece)||0, 99);
-  const nightCode = String(n).padStart(2,'0');
-
-  return (opCode + destCode + nightCode).toUpperCase().slice(0,6);
-}
-function autoGeneratePaketKodu(){
-  const paketAdi    = document.getElementById('paketAdi')?.value||'';
-  const destinasyon = document.getElementById('destinasyon')?.value||'';
-  const gece        = document.getElementById('gece')?.value||'0';
-  const ops = getOperators();
-  const op  = ops.find(o=>o.id===currentOpId);
-  const opAd = op?.ad||'';
-
-  const base = generatePaketKodu(paketAdi, destinasyon, gece, opAd);
-
-  // Benzersizlik kontrolü: mevcut paketlerdeki kodlara bak (aktif paketi hariç tut)
-  const usedCodes = new Set(
-    getPackages()
-      .filter(p => p.id !== currentId)
-      .map(p => (p.paketKodu||'').toUpperCase())
-      .filter(Boolean)
-  );
-
-  let kod = base;
-  if(usedCodes.has(kod)){
-    // İlk 5 karakter sabit, son haneye A-Z suffix ekle
-    const prefix = base.slice(0,5);
-    for(let i=0; i<26; i++){
-      const candidate = prefix + String.fromCharCode(65+i);
-      if(!usedCodes.has(candidate)){ kod = candidate; break; }
-    }
-  }
-
-  const el = document.getElementById('paketKodu');
-  if(el){ el.value=kod; markDirty(); }
-  el.style.transition='background .2s';
-  el.style.background='#fef3c7';
-  setTimeout(()=>{ el.style.background=''; },800);
-}
+// ═══ PAKET KODU — SİSTEM ÖNERİSİ (G-046, v914) ═══
+// Eski "Oluştur" düğmesi (isimden 6 karakter) kaldırıldı. Kodu motor/213 (urunKodUret) önerir; bu dosya yalnız ekranı çizer.
+// Kural: sistem kodu kendiliğinden YAZMAZ. Öneri Paket Kodu'nun altında durur; yönetici "Uygula" derse kutuya yazılır, ürün kaydedilince geçerli olur.
+// Uygulanınca eski kod "Sejour / operatör kodu" alanına eklenir (G-041 kuralı: aktarım eski kodla ürünü bulmaya devam eder).
+function _ukFormUrun(){ const d=collectData(); d.id=currentId||''; d.sablon=urunSablon; return d; }
+function _ukFormOneri(){ try{ return urunKodUret(_ukFormUrun(),getPackages()); }catch(e){ return {kod:'',eksik:[{tip:'hata',metin:'öneri hesaplanamadı'}],neden:'öneri hesaplanamadı'}; } }
+function _ukEksikHtml(e,yon){
+  let b='';
+  if(e.tip==='opKisa'&&yon) b='<button type="button" class="uk-bag" onclick="openOpModal(\''+esc(e.id)+'\')">Operatör tanımını aç</button>';
+  else if(e.tip==='sablon'||e.tip==='yerSecilmedi'||e.tip==='gece') b='<button type="button" class="uk-bag" onclick="urunSekmeAc(\'sablon\')">Şablon bölümüne git</button>';
+  else if(e.tip==='yer'&&_yerYazabilir()) b='<button type="button" class="uk-bag" onclick="urunKodYerAc(\''+esc(e.id)+'\')">Yer tanımını aç</button>';
+  return '<li>'+esc(e.metin)+(b?' — '+b:'')+'</li>'; }
+function urunKodOneriCiz(){
+  const kutu=document.getElementById('paketKodu'), el=document.getElementById('paketKoduOneri'); if(!kutu) return;
+  const yon=_mgYonetici();
+  kutu.readOnly=!yon; kutu.title=yon?'':'Paket Kodunu yalnız yönetici değiştirir';
+  if(!el) return;
+  const R=_ukFormOneri(); const kod=String(kutu.value||'').trim();
+  if(!R.kod){ el.innerHTML='<span class="uk-bas">Sistem önerisi üretilemiyor:</span><ul class="uk-eksik">'+R.eksik.map(e=>_ukEksikHtml(e,yon)).join('')+'</ul>'; return; }
+  if(_urunKodNorm(kod)===_urunKodNorm(R.kod)){ el.innerHTML='<span class="uk-bas">Sistem önerisi:</span> <span class="uk-kod">'+esc(R.kod)+'</span> · kutudaki kodla aynı'; return; }
+  el.innerHTML='<span class="uk-bas">Sistem önerisi:</span> <span class="uk-kod">'+esc(R.kod)+'</span>'
+    +(yon?' · <button type="button" class="btn btn-outline btn-sm" onclick="urunKodOneriUygula()">Uygula</button>':' · kodu yönetici uygular'); }
+// "Uygula" (yalnız yönetici): öneriyi kutuya yazar; eski kodu dış kod alanına ekler. KAYDETMEZ — ürün kaydedilince geçerli olur.
+function urunKodOneriUygula(){
+  if(!_mgYonetici()){ showToast('Paket Kodunu yalnız yönetici değiştirir','error'); return false; }
+  const kutu=document.getElementById('paketKodu'); if(!kutu) return false;
+  const R=_ukFormOneri(); if(!R.kod){ showToast('Sistem önerisi üretilemiyor — '+R.neden,'error',6000); return false; }
+  const eski=String(kutu.value||'').trim().toLocaleUpperCase('tr-TR');
+  if(_urunKodNorm(eski)===_urunKodNorm(R.kod)) return true;
+  const dis=document.getElementById('disKod');
+  if(eski&&dis){ const L=urunDisKodlar({disKod:dis.value}); if(!L.some(k=>_urunKodNorm(k)===_urunKodNorm(eski))){ L.push(eski); dis.value=L.join(', '); } }
+  kutu.value=R.kod; markDirty(); urunKodOneriCiz();
+  showToast('Kod kutuya yazıldı: '+R.kod+(eski?' — eski kod ('+eski+') “Sejour / operatör kodu” alanında duruyor':'')+'. Ürünü kaydedince geçerli olur.','success',6000);
+  return true; }
+// Şablon onaylandıktan sonra (urun/095 usbOnayla): kod boşsa ya da eski kısa koddaysa öneri SORULUR. Kendiliğinden yazılmaz.
+function urunKodOnaySonrasi(){
+  const kutu=document.getElementById('paketKodu'); if(!kutu) return;
+  const kod=String(kutu.value||'').trim(); if(kod&&urunKodYeniBicim(kod)) return;
+  const R=_ukFormOneri(); if(!R.kod||_urunKodNorm(R.kod)===_urunKodNorm(kod)) return;
+  if(!_mgYonetici()){ showToast('Kaydedildi ve onaylandı. Sistem önerisi: '+R.kod+' — kodu yönetici uygular','success',7000); return; }
+  showConfirm('💾','Ürün kodu önerisi','Sistem önerisi: '+R.kod+(kod?' (şimdiki kod: '+kod+' — “Sejour / operatör kodu” alanına taşınır, aktarım onunla bulmaya devam eder)':'')+'. Uygulansın mı?','Uygula',()=>{ if(urunKodOneriUygula()){ try{ saveCurrentPackage(); }catch(e){} urunKodOneriCiz(); } }); }
+// Eksik yer kısaltması → Yönetim › Tanımlar › o yer
+function urunKodYerAc(id){
+  const git=()=>{ showPage('yonetim'); try{ ynSekme('tanimlar'); }catch(e){} const S=_ynTnDurum(); S.sec=id; S.mod=''; S.ara='';
+    try{ yerUstler(id).forEach(u=>S.acik.add(u.id)); }catch(e){} renderYnTanimlar(); const k=document.getElementById('ynYerKisa'); if(k) try{ k.focus(); }catch(e){} };
+  if(isDirty&&currentId) showConfirm('⚠️','Kaydedilmemiş Değişiklikler','Ürün kaydedilmedi. Yer tanımına geçilsin mi?','Geç',git); else git(); }
 // ═══════════════ ÇEVİRİ ═══════════════
 // Katman sırası: sağlayıcı (Google/Claude) → koruma maskeleri → toplu istek → IndexedDB önbellek → düzenlenebilir çıktı
 let _txCache=null, _txSaveT=null; const _txDirty=new Set();
@@ -5709,6 +5751,7 @@ function doLoad(id){
   if(!pkg) return;
   if(id!==_urunOtoYeniId) _urunOtoYeniId=null;
   currentId=id; localStorage.setItem('dmc_lastPkg',id); fillForm(pkg); isDirty=false;
+  try{ urunKodOneriCiz(); }catch(e){}
   window._urunYukluKod={id:id,kod:String(pkg.paketKodu||'').trim()}; // G-041: ürün açıldığındaki kod (kod değişirse eski kod dış kod alanına saklanır)
   _undoStack=[]; _updateUndoBtn();
   history.replaceState(null,'','#pkg='+id);
@@ -5773,6 +5816,7 @@ function pkgYeniTip(tip){
   if(window._pkgTipOpId){ currentOpId=window._pkgTipOpId; const sel=document.getElementById('operatorSelect'); if(sel) sel.value=currentOpId; try{onOperatorSelectChange&&onOperatorSelectChange();}catch(e){} }
   window._pkgTipOpId=null;
   showPage('paket');
+  try{ urunKodOneriCiz(); }catch(e){}
   // tip şablonları
   if(tip==='otel'){
     const c=document.getElementById('otelUrunChk'); if(c){ c.checked=true; }
@@ -6000,17 +6044,18 @@ function urunBilgiAc(pkgId){
   document.getElementById('modalUrunBilgi').classList.add('open');
 }
 function renderUrunPage(){
-  const ops=getOperators().slice().sort((a,b)=>(a.ad||'').localeCompare(b.ad||'','tr'));
+  const ops=egOps().slice().sort((a,b)=>(a.ad||'').localeCompare(b.ad||'','tr')); // G-047: eğitim operatörü varsayılan olarak yok
   const fo=document.getElementById('urunFltOp');
   if(fo) fo.innerHTML='<option value="">Operatör…</option>'+ops.map(o=>`<option value="${o.id}">${esc(o.ad||'—')}</option>`).join('');
   const fp=document.getElementById('urunFltPkg'); if(fp) fp.innerHTML='<option value="">Ürün kodu…</option>';
   const grid=document.getElementById('urunOpGrid');
-  if(grid) grid.innerHTML = getOperators().length ? _opCardsHTML() : `<div style="grid-column:1/-1;text-align:center;padding:2rem;color:var(--muted);font-size:.88rem">Henüz operatör yok. Üstteki "Operatör Ekle" ile başlayın.</div>`;
+  const _egSz=egitimSuzgec('renderUrunPage()'); // G-047: "Eğitim kayıtlarını göster" (yalnız işaretli operatör varsa çizilir)
+  if(grid) grid.innerHTML = getOperators().length ? (_egSz?`<div style="grid-column:1/-1">${_egSz}</div>`:'')+_opCardsHTML() : `<div style="grid-column:1/-1;text-align:center;padding:2rem;color:var(--muted);font-size:.88rem">Henüz operatör yok. Üstteki "Operatör Ekle" ile başlayın.</div>`;
 }
 function _urunFltOp(){
   const op=document.getElementById('urunFltOp').value;
   const fp=document.getElementById('urunFltPkg');
-  const pk=getPackages().filter(p=>p.operatorId===op&&pkgSecilebilir(p)).sort((a,b)=>(a.paketKodu||'').localeCompare(b.paketKodu||''));
+  const pk=getPackages().filter(p=>p.operatorId===op&&pkgSecicide(p)).sort((a,b)=>(a.paketKodu||'').localeCompare(b.paketKodu||''));
   fp.innerHTML='<option value="">Ürün kodu…</option>'+pk.map(p=>`<option value="${p.id}">${esc((p.paketKodu?p.paketKodu+' · ':'')+(p.paketAdi||'Adsız'))}</option>`).join('');
 }
 function _urunFltPkg(){ const id=document.getElementById('urunFltPkg').value; if(id) loadPackage(id); }
@@ -7008,6 +7053,7 @@ function renderAirportCalendar(i){
 
 // ═══ SAĞ ÖZET SIDEBAR (ürün düzenleme ekranı) — G-007: cekirdek/020-cekirdek-gezinme dosyasından taşındı ═══
 function renderPkgSummary(){
+  try{ urunKodOneriCiz(); }catch(e){} // G-046: Paket Kodu'nun altındaki sistem önerisi form değiştikçe yenilenir
   try{ urunSekmeRozet(); }catch(e){} // v902 (G-034 P7): üst şerit + sekme başlıkları form değiştikçe yenilenir
   const el = document.getElementById('pkgSummary');
   if (!el || !el.classList.contains('show')) return;
@@ -7206,6 +7252,7 @@ function _usbEditorIc(b,s){
     h+=_usbAlan('Gece','<input type="number" min="1" style="width:64px" value="'+(_sbGece(s)||1)+'" onchange="usbSet(\''+b+'\',\''+id+'\',\'gece\',this.value)">');
     if(s.tur==='otelDisi') h+=_usbAlan('Not',_usbYaz(b,id,'not',s.not,'placeholder="ör. yataklı tren Ankara → Kars"'),'flex:1 1 220px');
     else h+=_usbAlan('Programdaki ad (yalnız bilgi)',_usbYaz(b,id,'programAd',s.programAd,'placeholder="örnek otel / tekne adı"'),'flex:1 1 180px');
+    if(s.tur==='tekne') h+=_usbAlan('Kısa kod (ürün kodu için · isteğe bağlı)','<input data-usb-kisa maxlength="3" style="width:74px;font-family:monospace;font-weight:700;text-transform:uppercase" placeholder="3 harf" value="'+esc(s.kisaKod||'')+'" onchange="usbSet(\''+b+'\',\''+id+'\',\'kisaKod\',this.value)">');
   }
   h+='<span class="usb-islem"><button type="button" class="vc-btn" title="Yukarı taşı" onclick="usbSatirTasi(\''+b+'\',\''+id+'\',-1)">↑</button><button type="button" class="vc-btn" title="Aşağı taşı" onclick="usbSatirTasi(\''+b+'\',\''+id+'\',1)">↓</button>'
     +'<button type="button" class="vc-btn usb-sil" onclick="usbSatirSil(\''+b+'\',\''+id+'\')">Sil</button><button type="button" class="vc-btn" onclick="usbSatirAc(\''+b+'\',\''+id+'\')">Tamam</button></span>';
@@ -7332,6 +7379,8 @@ function usbSet(b,id,alan,deger){ if(_usbRO()) return; const s=_usbSatir(b,id); 
     const y=_sbSatirDuz(Object.assign({},s,{tur:deger,gece:deger==='ulasim'?0:(onceUlasim?1:s.gece),saglayan:deger==='ulasim'?(_SB_SAGLAYAN.includes(s.saglayan)?s.saglayan:'biz'):(onceUlasim?'':s.saglayan)}));
     Object.keys(s).forEach(k=>delete s[k]); Object.assign(s,y); _usbDegisti(); renderUrunSablon(); return; }
   if(alan==='gece') s.gece=s.tur==='ulasim'?0:Math.max(1,parseInt(deger)||1);
+  else if(alan==='kisaKod'){ if(s.tur!=='tekne') return; const k=_sbTekneKisa('tekne',{kisaKod:deger}).kisaKod; if(_sbMetin(deger)&&!k){ showToast('Kısa kod tam 3 harf olmalı (ör. FET)','error'); renderUrunSablon(); return; }
+    if(k) s.kisaKod=k; else delete s.kisaKod; markDirty(); _usbGuncelle(); try{ urunKodOneriCiz(); }catch(e){} return; } // G-046: onay izine girmez → onay düşmez
   else if(['kategori','pansiyon','programAd','saglayan','not'].includes(alan)) s[alan]=_sbMetin(deger);
   else return;
   _usbDegisti(); _usbGuncelle(); }
@@ -7411,6 +7460,7 @@ function usbOnayla(){
     showToast('Şablon onaylanmadı — ürün kaydedilemedi','error',6000); return false; }
   _usbAcik=null; renderUrunSablon();
   showToast('Kaydedildi ve onaylandı — rezervasyon açılımı artık bu şablondan yapılır','success',4500);
+  try{ urunKodOnaySonrasi(); }catch(e){} // G-046: kod boş / eski kısa koddaysa sistem önerisi sorulur (kendiliğinden yazılmaz)
   return true; }
 // G-034 P1: "Mevcut rezervasyonlar" listesindeki voucher → o rezervasyonu açar (hiçbir şeyi değiştirmez)
 function usbRezvAc(id){ if(!(getRezv()||[]).some(r=>r&&r.id===id)){ showToast('Rezervasyon bulunamadı','error'); return false; }
@@ -9591,7 +9641,7 @@ function renderUcakGenel(){
   const resAll=getReservations();
   const _iptalMap={}; try{ (getRezv()||[]).forEach(r=>{ if(r&&r.tip==='urun'&&r.pkgId&&r.kalkis&&r.durum==='iptal'){ const k=r.pkgId+'|'+_pdate(r.kalkis); const a=_iptalMap[k]=_iptalMap[k]||[]; if(r.voucher)a.push(String(r.voucher).trim()); if(r.asilVoucher)a.push(String(r.asilVoucher).trim()); } }); }catch(e){}
   const _rezvIptN=(pid,kal,real)=>{ const iv=_iptalMap[pid+'|'+_pdate(kal)]; return (iv&&iv.length)?real.filter(x=>_rowRezvIptal(x,iv)).length:0; };
-  const pkgs=getPackages().filter(pkgKayitGoster); // G-023: arşivli ürünün kayıtlı kalkışları da listelenir
+  const pkgs=egPkgs().filter(pkgKayitGoster); // G-023: arşivli ürünün kayıtlı kalkışları da listelenir · G-047: eğitim ürünleri varsayılan olarak yok
   const _arsK={}; const _arsSet=pkg=>pkgArsivli(pkg)?(_arsK[pkg.id]||(_arsK[pkg.id]=_arsivKayitliKalkislar(pkg.id))):null;
   let items=[];
   pkgs.forEach(pkg=>{
@@ -9664,7 +9714,7 @@ function renderUcakGenel(){
   const anyF=fo||fp||ft||(_ucakFilter.voucher||'').trim();
   const tarihler=uniq(items.map(x=>x.kalkis).filter(Boolean)).sort();
   const fltHtml=`<div class="ucak-filter" id="ucFiltrePanel">
-    <span class="uf-lbl"><svg class="ic"><use href="#i-search"/></svg> Filtre</span>
+    <span class="uf-lbl"><svg class="ic"><use href="#i-search"/></svg> Filtre</span>${egitimSuzgec("showPage('ucak')")}
     <input id="fltOp" value="${esc(_ucakFilter.op||'')}" oninput="_ucakFltLive('op',this)" list="fltOpL" placeholder="Operatör…" class="ops-jump" style="min-width:120px" autocomplete="off">
     <datalist id="fltOpL">${ops.map(o=>`<option value="${esc(o.ad||'')}">`).join('')}</datalist>
     <input id="fltPkg" value="${esc(_ucakFilter.pkg||'')}" oninput="_ucakFltLive('pkg',this)" list="fltPkgL" placeholder="Ürün kodu…" class="ops-jump" style="min-width:110px" autocomplete="off">
@@ -9783,7 +9833,7 @@ function resPkgFChange(){
 function renderRezervasyonPage(){
   renderUcakGenel();
   const sel=document.getElementById('resPkgSel'); if(!sel) return;
-  const pkgs=getPackages();
+  const _egG=egitimGizli(); const pkgs=getPackages().filter(p=>p.id===_resPkgId||!_egG.pkg(p)); // G-047: eğitim ürünü seçicide yok (açık olan kalır)
   if(window._resFOp===undefined){ try{ const v=JSON.parse(localStorage.getItem('dmc_resPkgF')||'{}'); window._resFOp=v.op||''; window._resFYil=v.yil||''; }catch(e){ window._resFOp=''; window._resFYil=''; } }
   const yilCache={};
   const pYil=p=>yilCache[p.id]||(yilCache[p.id]=(function(){ try{ return [...new Set(_resDepartureDates(p).map(d=>String(d).slice(0,4)))]; }catch(e){ return []; } })());
@@ -9798,7 +9848,7 @@ function renderRezervasyonPage(){
   const uygun=p=>p.id===_resPkgId||((!window._resFOp||_resOpAd(p)===window._resFOp)&&(!window._resFYil||pYil(p).includes(window._resFYil)));
   const _opt=p=>`<option value="${p.id}" ${p.id===_resPkgId?'selected':''}>${esc((p.paketKodu?p.paketKodu+' · ':'')+(p.paketAdi||'Adsız'))}</option>`;
   const aktifler=pkgs.filter(p=>pkgDurum(p)==='aktif'&&uygun(p));
-  const digerler=pkgs.filter(p=>pkgDurum(p)!=='aktif'&&(pkgSecilebilir(p)||p.id===_resPkgId)&&uygun(p)); // G-023: açık olan arşivli ürün listede kalır
+  const digerler=pkgs.filter(p=>pkgDurum(p)!=='aktif'&&(pkgSecicide(p)||p.id===_resPkgId)&&uygun(p)); // G-023: açık olan arşivli ürün listede kalır
   sel.innerHTML='<option value="">— Paket seçin —</option>'
     +(aktifler.length?'<optgroup label="Aktif — Satışta">'+aktifler.map(_opt).join('')+'</optgroup>':'')
     +(digerler.length?'<optgroup label="Henüz aktif değil">'+digerler.map(_opt).join('')+'</optgroup>':'');
@@ -10553,7 +10603,7 @@ function _ukeUrunDoldur(opSel){
   const urunSel=opSel.parentElement.querySelector('select[data-kod]'); if(!urunSel) return;
   const opId=opSel.value;
   const kod=urunSel.getAttribute('data-kod');
-  const pkgs=getPackages().filter(p=>pkgSecilebilir(p)&&(!opId||p.operatorId===opId));
+  const pkgs=getPackages().filter(p=>pkgSecicide(p)&&(!opId||p.operatorId===opId)); // G-047
   // aynı kodlu ürünler öne
   pkgs.sort((a,b)=>{
     const ak=urunKodEslesir(a,kod)?0:1, bk=urunKodEslesir(b,kod)?0:1;
@@ -11826,6 +11876,9 @@ function _ynTnSagIc(S,D,OS){
   let h='<div class="ynp-bb"><b>'+esc(y.ad)+'</b><span class="vc-chip vc-c-gri">'+_YER_TUR[y.tur]+'</span></div><div class="ynp-acik" id="ynYerYol">'+esc(ust.slice().reverse().map(u=>u.ad).join(' › '))+'</div>';
   h+='<label class="ynp-f"><span>Eş adlar (virgülle)</span><input id="ynYerEs" value="'+esc((y.esAdlar||[]).join(', '))+'"'+(yaz?' onchange="ynYerEsKaydet()"':' disabled')+'></label>'
     +'<div class="ynp-acik">Belgelerde ve eski kayıtlarda bu adla geçen her şey bu yeri bulur.</div>';
+  { const KK=yerKisaKod(y.id,D); const miras=KK&&KK.yer.id!==y.id; // G-046: ürün kodundaki 3 harf
+    h+='<label class="ynp-f"><span>Kısa kod (3 harf — ürün kodunda kullanılır)</span><input id="ynYerKisa" maxlength="3" autocomplete="off" style="max-width:90px;font-family:monospace;font-weight:700;text-transform:uppercase" value="'+esc(y.kisaKod||'')+'"'+(yaz?' onchange="ynYerKisaKaydet()"':' disabled')+'></label>'
+      +'<div class="ynp-acik" id="ynYerKisaBilgi">'+(y.kisaKod?'Ürün kodunda bu yer “'+esc(y.kisaKod)+'” diye geçer.':(miras?'Boş — üst yerden gelir: '+esc(KK.kod)+' ('+esc(KK.yer.ad)+').':'Boş — üst yerlerinde de kısa kod yok; bu yerde geceleyen ürünün kodu önerilemez.'))+'</div>'; }
   h+='<div class="ynp-satir"><div class="ynp-n">'+n+'</div><div class="ynp-m"><div class="ynp-ad">Bağlı otel (altlarıyla)</div></div>'+(n?'<button type="button" class="btn btn-outline btn-sm" onclick="ynYerOteller()">'+(S.oteller?'Otelleri gizle':'Otelleri göster')+'</button>':'')+'</div>';
   if(S.oteller&&n){ const ids=new Set([y.id].concat(yerAltlar(y.id,{derin:true},D).map(a=>a.id)));
     h+='<div class="ynp-otel" id="ynYerOtelListe">'+((getTanimlar()||{}).oteller||[]).filter(o=>o&&ids.has(o.yerId)).sort((a,b)=>String(a.ad).localeCompare(String(b.ad),'tr')).map(o=>'<div>'+esc(o.ad||'—')+' <span class="ynp-acik">'+esc(yerKisaAd(o.yerId,D))+'</span></div>').join('')+'</div>'; }
@@ -11851,7 +11904,10 @@ function renderYnTanimlar(){
   const el=document.getElementById('ynTanimlar'); if(!el) return; const S=_ynTnDurum(); const D=_yerDizin(); const OS=yerOtelSayilari(D);
   if(S.sec&&!yerGetir(S.sec,D)){ S.sec=null; S.mod=''; S.hedef=null; }
   let h='<div class="card"><div class="ynp-altsekme"><button type="button" class="ynp-sk aktif">Yerler</button>'+_YN_TN_KISAYOL.map(k=>'<button type="button" class="ynp-sk" title="Bugünkü ekranına götürür" onclick="'+k[1]+'">'+k[0]+' ↗</button>').join('')+'</div>'
-    +'<div class="ynp-acik">Sistemin ortak sözlüğü. Otel, ürün şablonu ve (ileride) transfer aynı yer listesinden okur.</div></div>';
+    +'<div class="ynp-acik">Sistemin ortak sözlüğü. Otel, ürün şablonu ve (ileride) transfer aynı yer listesinden okur.</div>'
+    +(()=>{ if(!_ynTnYaz()) return ''; let P; try{ P=yerKisaKodTohumPlan(); }catch(e){ return ''; } if(!P.yaz.length) return '';
+      return '<div class="ynp-satir" id="ynYerKisaTohum"><div class="ynp-n">'+P.yaz.length+'</div><div class="ynp-m"><div class="ynp-ad">Yerin kısa kodu boş (ürün kodu için)</div><div class="ynp-acik">Hazır listedeki 3 harfli kodlar yazılır (ör. Kapadokya KAP). Elle girdiğiniz kodlar değişmez.</div></div><button type="button" class="btn btn-outline btn-sm" onclick="ynYerKisaTohum()">Kısa kodları doldur</button></div>'; })()
+    +'</div>';
   h+='<div class="ynp-iki"><div class="card ynp-sol"><div class="ynp-bb"><b>Yerler</b><span>'+D.id.size+' yer</span></div>'
     +'<input id="ynYerAra" class="ynp-ara" placeholder="yer ara…" value="'+esc(S.ara)+'" oninput="ynYerAra(this.value)" autocomplete="off"><div id="ynYerAgac" class="ynp-agac">'+_ynTnAgacIc(S,D,OS)+'</div></div>'
     +'<div class="card ynp-sag" id="ynYerSag">'+_ynTnSagIc(S,D,OS)+'</div></div>';
@@ -11868,6 +11924,11 @@ function ynYerMod(m){ if(!_ynTnYaz()) return; const S=_ynTnDurum(); S.mod=(S.mod
 function _ynTnSonuc(R,ok){ if(R&&R.hata){ showToast(R.hata,'error',6000); return false; } showToast(ok,'success',4500); return true; }
 function ynYerEsKaydet(){ if(!_ynTnYaz()) return false; const S=_ynTnDurum(); const e=document.getElementById('ynYerEs'); if(!e||!S.sec) return false;
   const ok=_ynTnSonuc(yerEsAdYaz(S.sec,e.value),'Eş adlar kaydedildi'); renderYnTanimlar(); return ok; }
+function ynYerKisaKaydet(){ if(!_ynTnYaz()) return false; const S=_ynTnDurum(); const e=document.getElementById('ynYerKisa'); if(!e||!S.sec) return false;
+  const ok=_ynTnSonuc(yerKisaKodYaz(S.sec,e.value),'Kısa kod kaydedildi'); renderYnTanimlar(); return ok; }
+// G-046: tohumdaki kısa kodları kurulu sözlüğe yazar (yalnız BOŞ olanlara; çakışan yazılmaz). Yazılacak bir şey kalmayınca düğme görünmez.
+function ynYerKisaTohum(){ if(!_ynTnYaz()) return false; const R=yerKisaKodTohumKur(); if(R.hata){ showToast(R.hata,'error',6000); return false; }
+  renderYnTanimlar(); showToast(R.n+' yere kısa kod yazıldı'+(R.cakisan.length?' · '+R.cakisan.length+' yer atlandı (kod başka yerde kullanılıyor: '+R.cakisan.slice(0,4).map(c=>c.ad+' '+c.kod).join(', ')+')':''),'success',7000); return true; }
 // Yeni alt yer: benzer adlı kayıt varsa önce sorulur (yerBenzer); aynı üstte aynı ad zaten reddedilir (yerEkle)
 function ynYerEkle(){ if(!_ynTnYaz()) return false; const S=_ynTnDurum(); const g=id=>{ const e=document.getElementById(id); return e?e.value:''; };
   const ad=String(g('ynYerYeniAd')||'').replace(/\s+/g,' ').trim(), tur=g('ynYerYeniTur')||'bolge'; if(!ad){ showToast('Yer adı boş olamaz','error'); return false; }
@@ -11909,9 +11970,9 @@ function _vEsit(a,b){
 // yolcunun rezervasyonu THIL14'te, uçak listesi satırı THIL7 seferinde olabilir)
 function _kardesPkgIds(pkgId){ try{ const pk=getPackages().find(p=>p.id===pkgId); if(!pk||!pk.operatorId) return [pkgId]; return getPackages().filter(p=>p.operatorId===pk.operatorId).map(p=>p.id); }catch(e){ return [pkgId]; } }
 function _mutIssues(){
-  const out=[]; const pkgs=getPackages(); const grids=getReservations();
+  const out=[]; const pkgs=getPackages(); const grids=egUcak(); /* G-047 */
   const gridMap={}; grids.forEach(g=>{ gridMap[g.pkgId+'|'+g.kalkis]=g; });
-  const rezvler=(getRezv()||[]).filter(r=>r.tip==='urun'&&r.pkgId&&r.kalkis&&String(r.voucher||'').trim());
+  const rezvler=(egRezv()||[]).filter(r=>r.tip==='urun'&&r.pkgId&&r.kalkis&&String(r.voucher||'').trim());
   rezvler.forEach(r=>{
     if(r.durum==='iptal') return; // iptal rezervasyon uyarı üretmez (eşleşme setinde kalır — uçaktaki satırı 'rezvde yok' uyarısına da düşürmez)
     const v=String(r.voucher).trim();
@@ -12225,6 +12286,7 @@ const rzR=()=>(_rzTaslak&&_rzTaslak.id===_rzCur)?_rzTaslak:getRezv().find(r=>r.i
 const rzSave=()=>{ const t=_rzTaslakAcik(); if(t){ if(!_rzKimligiVar(t)) return false; getRezv().push(t); _rzTaslak=null; } return setRezv(getRezv()); };
 const rzDurum=r=>r.tip!=='urun'?'—':((r.kartlar||[]).length?'acildi':'bekliyor');
 const _rzOpAdlar=()=>getOperators().map(o=>o.ad).filter(Boolean);
+const _rzOpAdlarSecici=()=>egOps().map(o=>o.ad).filter(Boolean); // G-047: seçici listeleri (doğrulama _rzOpAdlar ile, hepsiyle yapılır)
 
 // v713: eski içe aktarmalardan kalan sayısal olmayan bölüm değerlerini ("GM.G","A.K") temizle — bunlar grubu yanlış bölüyordu
 function _rzBolumOnar(){
@@ -12296,7 +12358,7 @@ function _sjmOtelAdi(r){ // Sejour: ürün görünümünde ürün adı, normalde
 function _sjmArsRozet(r){ return (r&&r.tip==='urun'&&r.pkgId)?arsivRozet(r.pkgId):''; } // G-023: arşivli ürünün rezervasyonu gri rozetle
 function _sjmListe(){
   const F=window._sjmF; const bugun=_opsToday(); const fold=t=>String(t||'').toLocaleLowerCase('tr').replace(/ı/g,'i');
-  let L=(getRezv()||[]).filter(r=>r&&r.tip!=='transfer');
+  let L=(egRezv()||[]).filter(r=>r&&r.tip!=='transfer'); // G-047
   if(F.urun) L=L.filter(r=>r.tip==='urun'); else L=L.filter(r=>r.tip!=='urun'||(r.kartlar||[]).length); // normal: otel kartları + açılmış ürünlerin otel satırları
   if(F.aktif) L=L.filter(r=>r.durum!=='iptal'); if(F.iptal) L=L.filter(r=>r.durum==='iptal');
   if(F.op) L=L.filter(r=>fold(r.operator).includes(fold(F.op)));
@@ -12435,7 +12497,7 @@ function sjkIptal(v){ window._rzCur=null; const r=_sjkR(); if(!r) return; const 
 function sjkRezTip(t){ const r=_sjkR(); if(!r) return; if(t==='iptal'){ sjkIptal(true); return; } if(r.durum==='iptal'){ sjkIptal(false); return; } r.rezTip=(t==='degisiklik'?'degisiklik':''); if(t==='degisiklik'&&!r.degisiklikTarihi) r.degisiklikTarihi=new Date().toISOString().slice(0,10); rzSave(); _sjkRefresh(); }
 function sjkOprKonf(v){ const r=_sjkR(); if(!r) return; r.oprKonf=!!v; if(v&&!r.oprKonfTarih) r.oprKonfTarih=new Date().toISOString().slice(0,10); if(!v) r.oprKonfTarih=''; rzSave(); _sjkRefresh(); }
 function sjkUrun(v){ const r=_sjkR(); if(!r) return; v=String(v||'').trim(); if(!v){ r.pkgId=''; r.urunKod=''; rzSave(); _sjkRefresh(); return; }
-  const norm=t=>String(t||'').toLocaleLowerCase('tr').replace(/ı/g,'i'); let pkgs=getPackages().filter(p=>pkgSecilebilir(p)||p.id===r.pkgId);
+  const norm=t=>String(t||'').toLocaleLowerCase('tr').replace(/ı/g,'i'); let pkgs=getPackages().filter(p=>pkgSecicide(p)||p.id===r.pkgId);
   if(r.operator){ const op=getOperators().find(o=>(o.ad||'').toLocaleLowerCase('tr')===r.operator.toLocaleLowerCase('tr')); if(op){ const l=pkgs.filter(p=>p.operatorId===op.id); if(l.length) pkgs=l; } }
   let pkg=pkgs.find(p=>norm(p.paketKodu)===norm(v));
   { const dis=pkgs.filter(p=>urunDisKodEslesir(p,v)); if(dis.length){ const tum=pkgs.filter(p=>norm(p.paketKodu)===norm(v)||urunDisKodEslesir(p,v)); pkg=_pkgSecKodTarih(tum,null,r.kalkis)||pkg; } } // G-041: Sejour / operatör kodu da eşleşir; çok aday → kalkış tarihi
@@ -12477,7 +12539,7 @@ function _sjkHtml(r){
   const I=(val,on,ek)=>`<input class="v" value="${esc(val==null?'':val)}" ${on?`onchange="${on}"`:''} ${ek||''}${dis}>`;
   const D=(val,on,ek)=>`<input class="v" type="date" value="${esc(val||'')}" onchange="${on}" ${ek||''}${dis}>`;
   const otelDL=`<datalist id="sjkOtelL">${_rzOtelOpts('')}</datalist>`;
-  const opDL=`<datalist id="sjkOpL"><option value="DIOGENES TRAVEL">şirket içi (rehber odası / kendi konaklamamız)</option>${_rzOpAdlar().map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`;
+  const opDL=`<datalist id="sjkOpL"><option value="DIOGENES TRAVEL">şirket içi (rehber odası / kendi konaklamamız)</option>${_rzOpAdlarSecici().map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`;
   const urunDL=`<datalist id="sjkUrunL">${(()=>{ const eski=_rzCur; _rzCur=r.id; let l=[]; try{ l=_rzUrunler(); }catch(e){} _rzCur=eski; return l.map(x=>`<option value="${esc(x.paketKodu||x.paketAdi||'')}">${esc(x.paketAdi||'')}</option>`).join(''); })()}</datalist>`;
   const musT=(r.musteriler||[]).map((m,i)=>{ const sira=hk.map((x,ki)=>(x.k.uyeler||[]).includes(m.id)?ki+1:null).filter(x=>x).join('-');
     return `<tr${m.iptal?' style="background:#fef2f2"':''}><td>${i+1}</td><td><input value="${esc(m.unvan||'')}" style="width:46px" title="1=Mr. 2=Mrs. 3=Chd. 4=Inf." onchange="sjkMSet(${i},'unvan',this.value)"${dis}></td><td><input value="${esc(m.soyad||'')}" placeholder="SOYAD" style="width:120px;font-weight:700" onchange="sjkMSet(${i},'soyad',this.value)"${dis}> <input value="${esc(m.ad||'')}" placeholder="Ad" style="width:110px" onchange="sjkMSet(${i},'ad',this.value)"${dis}></td><td><input type="date" value="${esc(m.dogum||'')}" onchange="sjkMSet(${i},'dogum',this.value)"${dis}></td><td><input value="${esc(m.gelis||'')}" style="width:70px" placeholder="VIEAYT" onchange="sjkMSet(${i},'gelis',this.value)"${dis}></td><td><input value="${esc(m.milliyet||'')}" style="width:40px" onchange="sjkMSet(${i},'milliyet',this.value)"${dis}></td><td><input value="${esc(m.donus||'')}" style="width:70px" onchange="sjkMSet(${i},'donus',this.value)"${dis}></td><td>${_rzYas(m.dogum,g)||''}</td><td>${sira}</td><td><input value="${esc(m.pasaport||'')}" style="width:90px" onchange="sjkMSet(${i},'pasaport',this.value)"${dis}></td><td style="white-space:nowrap"><label style="font-size:.66rem;color:#b91c1c;cursor:pointer"><input type="checkbox" ${m.iptal?'checked':''} onchange="sjkMIptal(${i},this.checked)"${dis}> iptal</label> <button style="background:none;border:none;color:#b91c1c;cursor:pointer" onclick="sjkMSil(${i})" title="Sil"${dis}>✕</button></td></tr>`; }).join('');
@@ -13730,7 +13792,7 @@ function yerEkle(k){
 function _yerTohumId(yol){ return 'y.'+String(yol||'').split('/').map(_yerNorm).join('.'); }
 function _yerTohumYerler(){
   return ((_YER_TOHUM&&_YER_TOHUM.yerler)||[]).map(y=>{ const yol=String(y.yol); const ad=y.ad||yol.split('/').pop(); const ust=yol.length>ad.length?yol.slice(0,yol.length-ad.length-1):null; // adında "/" olan yer (Karlsruhe/Baden) ad alanıyla gelir
-    return {id:_yerTohumId(y.yol),ad,tur:y.tur,ust:ust===null?null:_yerTohumId(ust),esAdlar:(y.esAdlar||[]).slice()}; });
+    return {id:_yerTohumId(y.yol),ad,tur:y.tur,ust:ust===null?null:_yerTohumId(ust),esAdlar:(y.esAdlar||[]).slice(),...(y.kisaKod?{kisaKod:y.kisaKod}:{})}; }); // G-046: kısa kod (varsa)
 }
 // otel.bolge eski biçimi "Side · Antalya" (bölge · şehir) → {ad, sehir}
 function _yerBolgeAyir(b){ const p=String(b||'').split('·').map(x=>x.trim()); return {ad:p[0]||'',sehir:p.length>1?p.slice(1).join(' ').trim():''}; }
@@ -13912,7 +13974,7 @@ function yerAyriIsaretle(aId,bId){
   t.yerAyri=L; setTanimlar(t); return {kod}; }
 // ═══ G-031 (v893) YERLER SÖZLÜĞÜ — TOHUM (gömülü kopya) ═══
 // ELLE DÜZENLEME: kaynak tohum/yerler-agaci.json (mimar yazdı, Emre onayladı). Yenilemek için: node araclar/tohum-gom.mjs
-const _YER_TOHUM={"surum":2,"yerler":[{"yol":"Türkiye","tur":"ulke"},{"yol":"Türkiye/Antalya","tur":"sehir"},{"yol":"Türkiye/Antalya/Antalya merkez","tur":"bolge","esAdlar":["Merkez"]},{"yol":"Türkiye/Antalya/Antalya merkez/Lara","tur":"bolge"},{"yol":"Türkiye/Antalya/Antalya merkez/Kundu","tur":"bolge"},{"yol":"Türkiye/Antalya/Antalya merkez/Konyaaltı","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer","tur":"bolge","esAdlar":["Kmr"]},{"yol":"Türkiye/Antalya/Kemer/Kemer merkez","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Göynük","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Beldibi","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Kiriş","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Çamyuva","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Tekirova","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Olimpos","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Çıralı","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Adrasan","tur":"bolge"},{"yol":"Türkiye/Antalya/Belek","tur":"bolge"},{"yol":"Türkiye/Antalya/Belek/Belek merkez","tur":"bolge"},{"yol":"Türkiye/Antalya/Belek/Kadriye","tur":"bolge"},{"yol":"Türkiye/Antalya/Belek/Boğazkent","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat","tur":"bolge","esAdlar":["Side bölgesi"]},{"yol":"Türkiye/Antalya/Manavgat/Side","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Kızılağaç","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Kumköy","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Sorgun","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Titreyengöl","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Çolaklı","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Gündoğdu","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Çenger","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Manavgat merkez","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Alanya merkez","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Okurcalar","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/İncekum","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Avsallar","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Türkler","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Konaklı","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Mahmutlar","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Kargıcak","tur":"bolge"},{"yol":"Türkiye/Antalya/Demre","tur":"bolge"},{"yol":"Türkiye/Antalya/Kaş","tur":"bolge"},{"yol":"Türkiye/Antalya/Finike","tur":"bolge"},{"yol":"Türkiye/Antalya/Antalya Havalimanı","tur":"havalimani","esAdlar":["AYT","AYT-Antalya Havaalanı","Antalya Airport"]},{"yol":"Türkiye/İstanbul","tur":"sehir","esAdlar":["Istanbul"]},{"yol":"Türkiye/İstanbul/Fatih","tur":"bolge"},{"yol":"Türkiye/İstanbul/Esenler","tur":"bolge"},{"yol":"Türkiye/İstanbul/Merter","tur":"bolge"},{"yol":"Türkiye/İstanbul/İstanbul Havalimanı","tur":"havalimani","esAdlar":["IST"]},{"yol":"Türkiye/İstanbul/Sabiha Gökçen Havalimanı","tur":"havalimani","esAdlar":["SAW"]},{"yol":"Türkiye/Kapadokya","tur":"bolge","esAdlar":["Kappadokien","Cappadocia","Nevşehir"]},{"yol":"Türkiye/Kapadokya/Göreme","tur":"bolge"},{"yol":"Türkiye/Kapadokya/Ürgüp","tur":"bolge"},{"yol":"Türkiye/Kapadokya/Avanos","tur":"bolge"},{"yol":"Türkiye/Kapadokya/Çavuşin","tur":"bolge"},{"yol":"Türkiye/Kapadokya/Nevşehir Havalimanı","tur":"havalimani","esAdlar":["NAV"]},{"yol":"Türkiye/Kapadokya/Kayseri Havalimanı","tur":"havalimani","esAdlar":["ASR"]},{"yol":"Türkiye/Muğla","tur":"sehir"},{"yol":"Türkiye/Muğla/Fethiye","tur":"bolge"},{"yol":"Türkiye/Muğla/Bodrum","tur":"bolge"},{"yol":"Türkiye/Muğla/Marmaris","tur":"bolge"},{"yol":"Türkiye/Muğla/Dalaman","tur":"bolge"},{"yol":"Türkiye/Muğla/Milas-Bodrum Havalimanı","tur":"havalimani","esAdlar":["BJV","Milas Bodrum Havalimanı"]},{"yol":"Türkiye/Muğla/Dalaman Havalimanı","tur":"havalimani","esAdlar":["DLM"]},{"yol":"Türkiye/Aydın","tur":"sehir"},{"yol":"Türkiye/Aydın/Kuşadası","tur":"bolge","esAdlar":["Kusadasi"]},{"yol":"Türkiye/İzmir","tur":"sehir","esAdlar":["Izmir"]},{"yol":"Türkiye/İzmir/Selçuk","tur":"bolge"},{"yol":"Türkiye/İzmir/Efes","tur":"bolge"},{"yol":"Türkiye/İzmir/Bergama","tur":"bolge"},{"yol":"Türkiye/İzmir/Adnan Menderes Havalimanı","tur":"havalimani","esAdlar":["ADB"]},{"yol":"Türkiye/Denizli","tur":"sehir"},{"yol":"Türkiye/Denizli/Pamukkale","tur":"bolge"},{"yol":"Türkiye/Balıkesir","tur":"sehir"},{"yol":"Türkiye/Balıkesir/Ayvalık","tur":"bolge","esAdlar":["Ayvalik"]},{"yol":"Türkiye/Çanakkale","tur":"sehir","esAdlar":["Canakkale"]},{"yol":"Türkiye/Bursa","tur":"sehir"},{"yol":"Türkiye/Ankara","tur":"sehir"},{"yol":"Türkiye/Ankara/Ankara Esenboğa Havalimanı","tur":"havalimani","esAdlar":["ESB"]},{"yol":"Türkiye/Konya","tur":"sehir"},{"yol":"Türkiye/Niğde","tur":"sehir","esAdlar":["Nigde"]},{"yol":"Türkiye/Adana","tur":"sehir"},{"yol":"Türkiye/Adıyaman","tur":"sehir","esAdlar":["Adiyaman"]},{"yol":"Türkiye/Adıyaman/Adıyaman Havalimanı","tur":"havalimani"},{"yol":"Türkiye/Hatay","tur":"sehir","esAdlar":["Antakya"]},{"yol":"Türkiye/Diyarbakır","tur":"sehir","esAdlar":["Diyarbakir"]},{"yol":"Türkiye/Gaziantep","tur":"sehir"},{"yol":"Türkiye/Kars","tur":"sehir"},{"yol":"Türkiye/Kars/Kars Havalimanı","tur":"havalimani"},{"yol":"Türkiye/Mardin","tur":"sehir"},{"yol":"Türkiye/Şanlıurfa","tur":"sehir","esAdlar":["Urfa"]},{"yol":"Türkiye/Van","tur":"sehir"},{"yol":"Türkiye/Bitlis","tur":"sehir"},{"yol":"Türkiye/Bitlis/Tatvan","tur":"bolge"},{"yol":"Türkiye/Ağrı","tur":"sehir"},{"yol":"Arnavutluk","tur":"ulke"},{"yol":"Arnavutluk/Tiran","tur":"sehir","esAdlar":["Tirana"]},{"yol":"Arnavutluk/Shkodra","tur":"sehir","esAdlar":["İşkodra"]},{"yol":"Arnavutluk/Durres","tur":"sehir","esAdlar":["Dıraç"]},{"yol":"Arnavutluk/Shengjin","tur":"sehir"},{"yol":"Karadağ","tur":"ulke"},{"yol":"Karadağ/Budva","tur":"sehir"},{"yol":"Karadağ/Herceg Novi","tur":"sehir"},{"yol":"Karadağ/Canj","tur":"sehir"},{"yol":"Hırvatistan","tur":"ulke"},{"yol":"Hırvatistan/Dubrovnik","tur":"sehir"},{"yol":"Hırvatistan/Zagreb","tur":"sehir","esAdlar":["Zagrep"]},{"yol":"Bosna Hersek","tur":"ulke"},{"yol":"Bosna Hersek/Saraybosna","tur":"sehir","esAdlar":["Sarajevo"]},{"yol":"Bosna Hersek/Medjugorje","tur":"sehir"},{"yol":"Kuzey Makedonya","tur":"ulke"},{"yol":"Kuzey Makedonya/Üsküp","tur":"sehir","esAdlar":["Skopje"]},{"yol":"Kuzey Makedonya/Ohri","tur":"sehir","esAdlar":["Ohrid"]},{"yol":"Sırbistan","tur":"ulke"},{"yol":"Sırbistan/Belgrad","tur":"sehir","esAdlar":["Belgrade"]},{"yol":"Yunanistan","tur":"ulke"},{"yol":"Yunanistan/Kos","tur":"sehir"},{"yol":"Yunanistan/Rodos","tur":"sehir"},{"yol":"Yunanistan/Atina","tur":"sehir"},{"yol":"Yunanistan/Atina/Atina Havalimanı","tur":"havalimani","esAdlar":["ATH"]},{"yol":"Kıbrıs","tur":"ulke","esAdlar":["KKTC"]},{"yol":"Kıbrıs/Girne","tur":"sehir"},{"yol":"Kıbrıs/Lefkoşa","tur":"sehir"},{"yol":"Kıbrıs/Lefkoşa/Ercan Havalimanı","tur":"havalimani","esAdlar":["ECN","Ercan"]},{"yol":"Fas","tur":"ulke"},{"yol":"Fas/Marakeş","tur":"sehir","esAdlar":["Marrakesh","Marrekesh","Marrakesch"]},{"yol":"Fas/Marakeş/Marakeş Havalimanı","tur":"havalimani","esAdlar":["RAK","Marrakesh Havalimanı","Marrakesh Airport"]},{"yol":"Fas/Agadir","tur":"sehir","esAdlar":["Agadır"]},{"yol":"Fas/Agadir/Agadir Havalimanı","tur":"havalimani","esAdlar":["AGA","Agadır Havalimanı"]},{"yol":"Fas/Kazablanka","tur":"sehir","esAdlar":["Casablanca"]},{"yol":"Fas/Meknes","tur":"sehir"},{"yol":"Fas/Erfoud","tur":"sehir"},{"yol":"Fas/Ouarzazate","tur":"sehir","esAdlar":["Quarzazat","Varzazat"]},{"yol":"Özbekistan","tur":"ulke","esAdlar":["Uzbekistan"]},{"yol":"Özbekistan/Taşkent","tur":"sehir","esAdlar":["Taschkent","Tashkent"]},{"yol":"Özbekistan/Semerkant","tur":"sehir","esAdlar":["Samarkand"]},{"yol":"Özbekistan/Buhara","tur":"sehir","esAdlar":["Buchara"]},{"yol":"Özbekistan/Hive","tur":"sehir","esAdlar":["Chiwa"]},{"yol":"Almanya","tur":"ulke"},{"yol":"Almanya/Bremen","tur":"gateway"},{"yol":"Almanya/Köln","tur":"gateway"},{"yol":"Almanya/Dresden","tur":"gateway"},{"yol":"Almanya/Dortmund","tur":"gateway"},{"yol":"Almanya/Düsseldorf","tur":"gateway","esAdlar":["Dussoldorf"]},{"yol":"Almanya/Erfurt","tur":"gateway","esAdlar":["Erfuld"]},{"yol":"Almanya/Friedrichshafen","tur":"gateway","esAdlar":["Frıedrıchhafen"]},{"yol":"Almanya/Karlsruhe/Baden","ad":"Karlsruhe/Baden","tur":"gateway"},{"yol":"Almanya/Münster","tur":"gateway"},{"yol":"Almanya/Hannover","tur":"gateway"},{"yol":"Almanya/Hamburg","tur":"gateway"},{"yol":"Almanya/Münih","tur":"gateway","esAdlar":["Munchen","München"]},{"yol":"Almanya/Memmingen","tur":"gateway"},{"yol":"Almanya/Frankfurt","tur":"gateway"},{"yol":"Almanya/Stuttgart","tur":"gateway"},{"yol":"Almanya/Nürnberg","tur":"gateway","esAdlar":["Nurnberg"]},{"yol":"Almanya/Leipzig","tur":"gateway","esAdlar":["Leıpzıg"]},{"yol":"Avusturya","tur":"ulke"},{"yol":"Avusturya/Graz","tur":"gateway"},{"yol":"Avusturya/Linz","tur":"gateway","esAdlar":["Lınz"]},{"yol":"Avusturya/Viyana","tur":"gateway","esAdlar":["Vıen","Wien","Vienna"]},{"yol":"Avusturya/Salzburg","tur":"gateway"},{"yol":"İsviçre","tur":"ulke"},{"yol":"İsviçre/Cenevre","tur":"gateway","esAdlar":["Geneva","Genf"]},{"yol":"İsviçre/Zürih","tur":"gateway","esAdlar":["Zurich","Zürich"]},{"yol":"İsviçre/Basel","tur":"gateway"},{"yol":"Polonya","tur":"ulke"},{"yol":"Polonya/Varşova","tur":"gateway","esAdlar":["Warsaw"]},{"yol":"Rusya","tur":"ulke"},{"yol":"Rusya/Moskova Vnukovo","tur":"gateway","esAdlar":["Vnukova"]}],"otelEslemeOzel":[{"sehir":"Antalya","bolge":"Antalya","yol":"Türkiye/Antalya/Antalya merkez"},{"sehir":"Antalya","bolge":"Side","yol":"Türkiye/Antalya/Manavgat/Side"},{"sehir":"Side","bolge":"Side","yol":"Türkiye/Antalya/Manavgat/Side"},{"sehir":"Antalya","bolge":"Manavgat","yol":"Türkiye/Antalya/Manavgat"},{"sehir":"Manavgat","bolge":"Manavgat","yol":"Türkiye/Antalya/Manavgat"},{"sehir":"Manavgat","bolge":"Alanya","yol":null,"not":"ELLE: CASA FORA BEACH RESORT — Manavgat mı Alanya mı?"},{"sehir":"Okurcalar","bolge":"Alanya","yol":"Türkiye/Antalya/Alanya/Okurcalar"},{"sehir":"Antalya","bolge":"Okurcalar","yol":"Türkiye/Antalya/Alanya/Okurcalar"},{"sehir":"Alanya","bolge":"Okurcalar","yol":"Türkiye/Antalya/Alanya/Okurcalar"},{"sehir":"Alanya","bolge":"Konakli","yol":"Türkiye/Antalya/Alanya/Konaklı"},{"sehir":"Alanya","bolge":"Alanya","yol":"Türkiye/Antalya/Alanya"},{"sehir":"Antalya","bolge":"Alanya","yol":"Türkiye/Antalya/Alanya"},{"sehir":"Kemer","bolge":"Kemer","yol":"Türkiye/Antalya/Kemer"},{"sehir":"Antalya","bolge":"Kemer","yol":"Türkiye/Antalya/Kemer"},{"sehir":"Belek","bolge":"Belek","yol":"Türkiye/Antalya/Belek"},{"sehir":"Antalya","bolge":"Belek","yol":"Türkiye/Antalya/Belek"},{"sehir":"Antalya","bolge":"Kadriye","yol":"Türkiye/Antalya/Belek/Kadriye"},{"sehir":"Antalya","bolge":"Kundu","yol":"Türkiye/Antalya/Antalya merkez/Kundu"},{"sehir":"Kapadokya","bolge":"Kapadokya","yol":"Türkiye/Kapadokya"},{"sehir":"Istanbul","bolge":"Istanbul","yol":"Türkiye/İstanbul"},{"sehir":"Istanbul","bolge":"Esenler","yol":"Türkiye/İstanbul/Esenler"},{"sehir":"Istanbul","bolge":"Fatih","yol":"Türkiye/İstanbul/Fatih"},{"sehir":"Antalya Airport","bolge":"Kemer · Antalya","yol":"Türkiye/Antalya/Kemer","not":"KEMER MARINA SERKAN YATCILIK"},{"sehir":"Antalya Airport","bolge":"Antalya Airport","yol":null,"not":"ELLE: 5 kayıt (ECHINUS, OPTIMUM LUXURY, TAMARA BUSINESS, HILTONGECICI 2, FERIBOT) — gerçek yeri Emre / ÜRÜN seçer"},{"sehir":"Marrakesh Airport","bolge":"Marrakesh Airport","yol":"Fas/Marakeş","not":"4* MARRAKESH HOTEL (yer tutucu otel)"},{"sehir":"Erfurt","bolge":"Erfurt","yol":"Fas/Erfoud","not":"BELERE HOTEL ERFOUD — şehir yanlış yazılmış (Erfurt)"},{"sehir":"Muğla","bolge":"Fethiye · Muğla","yol":"Türkiye/Muğla/Fethiye"},{"sehir":"Kusadasi","bolge":"Kuşadası · Aydın","yol":"Türkiye/Aydın/Kuşadası"},{"sehir":"Kusadasi","bolge":"Selcuk","yol":"Türkiye/İzmir/Selçuk"}],"otelAdOzel":[{"ad":"ECHINUS HOTEL","yol":"Türkiye/Antalya/Antalya merkez/Kundu"},{"ad":"OPTIMUM LUXURY HOTEL & SPA","yol":"Türkiye/Antalya/Antalya merkez"},{"ad":"TAMARA BUSINESS HOTEL","yol":"Türkiye/Antalya/Antalya merkez"},{"ad":"CASA FORA BEACH RESORT","yol":"Türkiye/Antalya/Manavgat/Çenger"}],"otelAtla":[{"ad":"HILTONGECICI 2","not":"geçici kayıt — yeni sisteme taşınmayacak (Emre 13.12)"},{"ad":"FERIBOT","not":"geçici kayıt — taşınmayacak (Emre 13.12)"}]};
+const _YER_TOHUM={"surum":2,"yerler":[{"yol":"Türkiye","tur":"ulke"},{"yol":"Türkiye/Antalya","tur":"sehir","kisaKod":"AYT"},{"yol":"Türkiye/Antalya/Antalya merkez","tur":"bolge","esAdlar":["Merkez"]},{"yol":"Türkiye/Antalya/Antalya merkez/Lara","tur":"bolge"},{"yol":"Türkiye/Antalya/Antalya merkez/Kundu","tur":"bolge"},{"yol":"Türkiye/Antalya/Antalya merkez/Konyaaltı","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer","tur":"bolge","esAdlar":["Kmr"],"kisaKod":"KEM"},{"yol":"Türkiye/Antalya/Kemer/Kemer merkez","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Göynük","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Beldibi","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Kiriş","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Çamyuva","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Tekirova","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Olimpos","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Çıralı","tur":"bolge"},{"yol":"Türkiye/Antalya/Kemer/Adrasan","tur":"bolge"},{"yol":"Türkiye/Antalya/Belek","tur":"bolge","kisaKod":"BEL"},{"yol":"Türkiye/Antalya/Belek/Belek merkez","tur":"bolge"},{"yol":"Türkiye/Antalya/Belek/Kadriye","tur":"bolge"},{"yol":"Türkiye/Antalya/Belek/Boğazkent","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat","tur":"bolge","esAdlar":["Side bölgesi"],"kisaKod":"MAN"},{"yol":"Türkiye/Antalya/Manavgat/Side","tur":"bolge","kisaKod":"SID"},{"yol":"Türkiye/Antalya/Manavgat/Kızılağaç","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Kumköy","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Sorgun","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Titreyengöl","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Çolaklı","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Gündoğdu","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Çenger","tur":"bolge"},{"yol":"Türkiye/Antalya/Manavgat/Manavgat merkez","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya","tur":"bolge","kisaKod":"ALA"},{"yol":"Türkiye/Antalya/Alanya/Alanya merkez","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Okurcalar","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/İncekum","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Avsallar","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Türkler","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Konaklı","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Mahmutlar","tur":"bolge"},{"yol":"Türkiye/Antalya/Alanya/Kargıcak","tur":"bolge"},{"yol":"Türkiye/Antalya/Demre","tur":"bolge","kisaKod":"DEM"},{"yol":"Türkiye/Antalya/Kaş","tur":"bolge","kisaKod":"KAS"},{"yol":"Türkiye/Antalya/Finike","tur":"bolge","kisaKod":"FIN"},{"yol":"Türkiye/Antalya/Antalya Havalimanı","tur":"havalimani","esAdlar":["AYT","AYT-Antalya Havaalanı","Antalya Airport"]},{"yol":"Türkiye/İstanbul","tur":"sehir","esAdlar":["Istanbul"],"kisaKod":"IST"},{"yol":"Türkiye/İstanbul/Fatih","tur":"bolge"},{"yol":"Türkiye/İstanbul/Esenler","tur":"bolge"},{"yol":"Türkiye/İstanbul/Merter","tur":"bolge"},{"yol":"Türkiye/İstanbul/İstanbul Havalimanı","tur":"havalimani","esAdlar":["IST"]},{"yol":"Türkiye/İstanbul/Sabiha Gökçen Havalimanı","tur":"havalimani","esAdlar":["SAW"]},{"yol":"Türkiye/Kapadokya","tur":"bolge","esAdlar":["Kappadokien","Cappadocia","Nevşehir"],"kisaKod":"KAP"},{"yol":"Türkiye/Kapadokya/Göreme","tur":"bolge"},{"yol":"Türkiye/Kapadokya/Ürgüp","tur":"bolge"},{"yol":"Türkiye/Kapadokya/Avanos","tur":"bolge"},{"yol":"Türkiye/Kapadokya/Çavuşin","tur":"bolge"},{"yol":"Türkiye/Kapadokya/Nevşehir Havalimanı","tur":"havalimani","esAdlar":["NAV"]},{"yol":"Türkiye/Kapadokya/Kayseri Havalimanı","tur":"havalimani","esAdlar":["ASR"]},{"yol":"Türkiye/Muğla","tur":"sehir","kisaKod":"MUG"},{"yol":"Türkiye/Muğla/Fethiye","tur":"bolge","kisaKod":"FET"},{"yol":"Türkiye/Muğla/Bodrum","tur":"bolge","kisaKod":"BOD"},{"yol":"Türkiye/Muğla/Marmaris","tur":"bolge","kisaKod":"MAR"},{"yol":"Türkiye/Muğla/Dalaman","tur":"bolge","kisaKod":"DLM"},{"yol":"Türkiye/Muğla/Milas-Bodrum Havalimanı","tur":"havalimani","esAdlar":["BJV","Milas Bodrum Havalimanı"]},{"yol":"Türkiye/Muğla/Dalaman Havalimanı","tur":"havalimani","esAdlar":["DLM"]},{"yol":"Türkiye/Aydın","tur":"sehir","kisaKod":"AYD"},{"yol":"Türkiye/Aydın/Kuşadası","tur":"bolge","esAdlar":["Kusadasi"],"kisaKod":"KUS"},{"yol":"Türkiye/İzmir","tur":"sehir","esAdlar":["Izmir"],"kisaKod":"IZM"},{"yol":"Türkiye/İzmir/Selçuk","tur":"bolge","kisaKod":"SEL"},{"yol":"Türkiye/İzmir/Efes","tur":"bolge","kisaKod":"EFE"},{"yol":"Türkiye/İzmir/Bergama","tur":"bolge","kisaKod":"BER"},{"yol":"Türkiye/İzmir/Adnan Menderes Havalimanı","tur":"havalimani","esAdlar":["ADB"]},{"yol":"Türkiye/Denizli","tur":"sehir","kisaKod":"DNZ"},{"yol":"Türkiye/Denizli/Pamukkale","tur":"bolge","kisaKod":"PAM"},{"yol":"Türkiye/Balıkesir","tur":"sehir","kisaKod":"BLK"},{"yol":"Türkiye/Balıkesir/Ayvalık","tur":"bolge","esAdlar":["Ayvalik"],"kisaKod":"AYV"},{"yol":"Türkiye/Çanakkale","tur":"sehir","esAdlar":["Canakkale"],"kisaKod":"CAN"},{"yol":"Türkiye/Bursa","tur":"sehir","kisaKod":"BUR"},{"yol":"Türkiye/Ankara","tur":"sehir","kisaKod":"ANK"},{"yol":"Türkiye/Ankara/Ankara Esenboğa Havalimanı","tur":"havalimani","esAdlar":["ESB"]},{"yol":"Türkiye/Konya","tur":"sehir","kisaKod":"KON"},{"yol":"Türkiye/Niğde","tur":"sehir","esAdlar":["Nigde"],"kisaKod":"NIG"},{"yol":"Türkiye/Adana","tur":"sehir","kisaKod":"ADA"},{"yol":"Türkiye/Adıyaman","tur":"sehir","esAdlar":["Adiyaman"],"kisaKod":"ADY"},{"yol":"Türkiye/Adıyaman/Adıyaman Havalimanı","tur":"havalimani"},{"yol":"Türkiye/Hatay","tur":"sehir","esAdlar":["Antakya"],"kisaKod":"HAT"},{"yol":"Türkiye/Diyarbakır","tur":"sehir","esAdlar":["Diyarbakir"],"kisaKod":"DIY"},{"yol":"Türkiye/Gaziantep","tur":"sehir","kisaKod":"GAZ"},{"yol":"Türkiye/Kars","tur":"sehir","kisaKod":"KRS"},{"yol":"Türkiye/Kars/Kars Havalimanı","tur":"havalimani"},{"yol":"Türkiye/Mardin","tur":"sehir","kisaKod":"MRD"},{"yol":"Türkiye/Şanlıurfa","tur":"sehir","esAdlar":["Urfa"],"kisaKod":"URF"},{"yol":"Türkiye/Van","tur":"sehir","kisaKod":"VAN"},{"yol":"Türkiye/Bitlis","tur":"sehir","kisaKod":"BIT"},{"yol":"Türkiye/Bitlis/Tatvan","tur":"bolge","kisaKod":"TAT"},{"yol":"Türkiye/Ağrı","tur":"sehir","kisaKod":"AGR"},{"yol":"Arnavutluk","tur":"ulke"},{"yol":"Arnavutluk/Tiran","tur":"sehir","esAdlar":["Tirana"],"kisaKod":"TIR"},{"yol":"Arnavutluk/Shkodra","tur":"sehir","esAdlar":["İşkodra"],"kisaKod":"SHK"},{"yol":"Arnavutluk/Durres","tur":"sehir","esAdlar":["Dıraç"],"kisaKod":"DUR"},{"yol":"Arnavutluk/Shengjin","tur":"sehir","kisaKod":"SHE"},{"yol":"Karadağ","tur":"ulke"},{"yol":"Karadağ/Budva","tur":"sehir","kisaKod":"BUD"},{"yol":"Karadağ/Herceg Novi","tur":"sehir","kisaKod":"HER"},{"yol":"Karadağ/Canj","tur":"sehir","kisaKod":"CNJ"},{"yol":"Hırvatistan","tur":"ulke"},{"yol":"Hırvatistan/Dubrovnik","tur":"sehir","kisaKod":"DBV"},{"yol":"Hırvatistan/Zagreb","tur":"sehir","esAdlar":["Zagrep"],"kisaKod":"ZAG"},{"yol":"Bosna Hersek","tur":"ulke"},{"yol":"Bosna Hersek/Saraybosna","tur":"sehir","esAdlar":["Sarajevo"],"kisaKod":"SAR"},{"yol":"Bosna Hersek/Medjugorje","tur":"sehir","kisaKod":"MED"},{"yol":"Kuzey Makedonya","tur":"ulke"},{"yol":"Kuzey Makedonya/Üsküp","tur":"sehir","esAdlar":["Skopje"],"kisaKod":"USK"},{"yol":"Kuzey Makedonya/Ohri","tur":"sehir","esAdlar":["Ohrid"],"kisaKod":"OHR"},{"yol":"Sırbistan","tur":"ulke"},{"yol":"Sırbistan/Belgrad","tur":"sehir","esAdlar":["Belgrade"],"kisaKod":"BEG"},{"yol":"Yunanistan","tur":"ulke"},{"yol":"Yunanistan/Kos","tur":"sehir","kisaKod":"KOS"},{"yol":"Yunanistan/Rodos","tur":"sehir","kisaKod":"ROD"},{"yol":"Yunanistan/Atina","tur":"sehir","kisaKod":"ATI"},{"yol":"Yunanistan/Atina/Atina Havalimanı","tur":"havalimani","esAdlar":["ATH"]},{"yol":"Kıbrıs","tur":"ulke","esAdlar":["KKTC"]},{"yol":"Kıbrıs/Girne","tur":"sehir","kisaKod":"GIR"},{"yol":"Kıbrıs/Lefkoşa","tur":"sehir","kisaKod":"LEF"},{"yol":"Kıbrıs/Lefkoşa/Ercan Havalimanı","tur":"havalimani","esAdlar":["ECN","Ercan"]},{"yol":"Fas","tur":"ulke"},{"yol":"Fas/Marakeş","tur":"sehir","esAdlar":["Marrakesh","Marrekesh","Marrakesch"],"kisaKod":"RAK"},{"yol":"Fas/Marakeş/Marakeş Havalimanı","tur":"havalimani","esAdlar":["RAK","Marrakesh Havalimanı","Marrakesh Airport"]},{"yol":"Fas/Agadir","tur":"sehir","esAdlar":["Agadır"],"kisaKod":"AGA"},{"yol":"Fas/Agadir/Agadir Havalimanı","tur":"havalimani","esAdlar":["AGA","Agadır Havalimanı"]},{"yol":"Fas/Kazablanka","tur":"sehir","esAdlar":["Casablanca"],"kisaKod":"KAZ"},{"yol":"Fas/Meknes","tur":"sehir","kisaKod":"MEK"},{"yol":"Fas/Erfoud","tur":"sehir","kisaKod":"ERF"},{"yol":"Fas/Ouarzazate","tur":"sehir","esAdlar":["Quarzazat","Varzazat"],"kisaKod":"OUA"},{"yol":"Özbekistan","tur":"ulke","esAdlar":["Uzbekistan"]},{"yol":"Özbekistan/Taşkent","tur":"sehir","esAdlar":["Taschkent","Tashkent"],"kisaKod":"TAS"},{"yol":"Özbekistan/Semerkant","tur":"sehir","esAdlar":["Samarkand"],"kisaKod":"SEM"},{"yol":"Özbekistan/Buhara","tur":"sehir","esAdlar":["Buchara"],"kisaKod":"BUH"},{"yol":"Özbekistan/Hive","tur":"sehir","esAdlar":["Chiwa"],"kisaKod":"HIV"},{"yol":"Almanya","tur":"ulke"},{"yol":"Almanya/Bremen","tur":"gateway"},{"yol":"Almanya/Köln","tur":"gateway"},{"yol":"Almanya/Dresden","tur":"gateway"},{"yol":"Almanya/Dortmund","tur":"gateway"},{"yol":"Almanya/Düsseldorf","tur":"gateway","esAdlar":["Dussoldorf"]},{"yol":"Almanya/Erfurt","tur":"gateway","esAdlar":["Erfuld"]},{"yol":"Almanya/Friedrichshafen","tur":"gateway","esAdlar":["Frıedrıchhafen"]},{"yol":"Almanya/Karlsruhe/Baden","ad":"Karlsruhe/Baden","tur":"gateway"},{"yol":"Almanya/Münster","tur":"gateway"},{"yol":"Almanya/Hannover","tur":"gateway"},{"yol":"Almanya/Hamburg","tur":"gateway"},{"yol":"Almanya/Münih","tur":"gateway","esAdlar":["Munchen","München"]},{"yol":"Almanya/Memmingen","tur":"gateway"},{"yol":"Almanya/Frankfurt","tur":"gateway"},{"yol":"Almanya/Stuttgart","tur":"gateway"},{"yol":"Almanya/Nürnberg","tur":"gateway","esAdlar":["Nurnberg"]},{"yol":"Almanya/Leipzig","tur":"gateway","esAdlar":["Leıpzıg"]},{"yol":"Avusturya","tur":"ulke"},{"yol":"Avusturya/Graz","tur":"gateway"},{"yol":"Avusturya/Linz","tur":"gateway","esAdlar":["Lınz"]},{"yol":"Avusturya/Viyana","tur":"gateway","esAdlar":["Vıen","Wien","Vienna"]},{"yol":"Avusturya/Salzburg","tur":"gateway"},{"yol":"İsviçre","tur":"ulke"},{"yol":"İsviçre/Cenevre","tur":"gateway","esAdlar":["Geneva","Genf"]},{"yol":"İsviçre/Zürih","tur":"gateway","esAdlar":["Zurich","Zürich"]},{"yol":"İsviçre/Basel","tur":"gateway"},{"yol":"Polonya","tur":"ulke"},{"yol":"Polonya/Varşova","tur":"gateway","esAdlar":["Warsaw"]},{"yol":"Rusya","tur":"ulke"},{"yol":"Rusya/Moskova Vnukovo","tur":"gateway","esAdlar":["Vnukova"]}],"otelEslemeOzel":[{"sehir":"Antalya","bolge":"Antalya","yol":"Türkiye/Antalya/Antalya merkez"},{"sehir":"Antalya","bolge":"Side","yol":"Türkiye/Antalya/Manavgat/Side"},{"sehir":"Side","bolge":"Side","yol":"Türkiye/Antalya/Manavgat/Side"},{"sehir":"Antalya","bolge":"Manavgat","yol":"Türkiye/Antalya/Manavgat"},{"sehir":"Manavgat","bolge":"Manavgat","yol":"Türkiye/Antalya/Manavgat"},{"sehir":"Manavgat","bolge":"Alanya","yol":null,"not":"ELLE: CASA FORA BEACH RESORT — Manavgat mı Alanya mı?"},{"sehir":"Okurcalar","bolge":"Alanya","yol":"Türkiye/Antalya/Alanya/Okurcalar"},{"sehir":"Antalya","bolge":"Okurcalar","yol":"Türkiye/Antalya/Alanya/Okurcalar"},{"sehir":"Alanya","bolge":"Okurcalar","yol":"Türkiye/Antalya/Alanya/Okurcalar"},{"sehir":"Alanya","bolge":"Konakli","yol":"Türkiye/Antalya/Alanya/Konaklı"},{"sehir":"Alanya","bolge":"Alanya","yol":"Türkiye/Antalya/Alanya"},{"sehir":"Antalya","bolge":"Alanya","yol":"Türkiye/Antalya/Alanya"},{"sehir":"Kemer","bolge":"Kemer","yol":"Türkiye/Antalya/Kemer"},{"sehir":"Antalya","bolge":"Kemer","yol":"Türkiye/Antalya/Kemer"},{"sehir":"Belek","bolge":"Belek","yol":"Türkiye/Antalya/Belek"},{"sehir":"Antalya","bolge":"Belek","yol":"Türkiye/Antalya/Belek"},{"sehir":"Antalya","bolge":"Kadriye","yol":"Türkiye/Antalya/Belek/Kadriye"},{"sehir":"Antalya","bolge":"Kundu","yol":"Türkiye/Antalya/Antalya merkez/Kundu"},{"sehir":"Kapadokya","bolge":"Kapadokya","yol":"Türkiye/Kapadokya"},{"sehir":"Istanbul","bolge":"Istanbul","yol":"Türkiye/İstanbul"},{"sehir":"Istanbul","bolge":"Esenler","yol":"Türkiye/İstanbul/Esenler"},{"sehir":"Istanbul","bolge":"Fatih","yol":"Türkiye/İstanbul/Fatih"},{"sehir":"Antalya Airport","bolge":"Kemer · Antalya","yol":"Türkiye/Antalya/Kemer","not":"KEMER MARINA SERKAN YATCILIK"},{"sehir":"Antalya Airport","bolge":"Antalya Airport","yol":null,"not":"ELLE: 5 kayıt (ECHINUS, OPTIMUM LUXURY, TAMARA BUSINESS, HILTONGECICI 2, FERIBOT) — gerçek yeri Emre / ÜRÜN seçer"},{"sehir":"Marrakesh Airport","bolge":"Marrakesh Airport","yol":"Fas/Marakeş","not":"4* MARRAKESH HOTEL (yer tutucu otel)"},{"sehir":"Erfurt","bolge":"Erfurt","yol":"Fas/Erfoud","not":"BELERE HOTEL ERFOUD — şehir yanlış yazılmış (Erfurt)"},{"sehir":"Muğla","bolge":"Fethiye · Muğla","yol":"Türkiye/Muğla/Fethiye"},{"sehir":"Kusadasi","bolge":"Kuşadası · Aydın","yol":"Türkiye/Aydın/Kuşadası"},{"sehir":"Kusadasi","bolge":"Selcuk","yol":"Türkiye/İzmir/Selçuk"}],"otelAdOzel":[{"ad":"ECHINUS HOTEL","yol":"Türkiye/Antalya/Antalya merkez/Kundu"},{"ad":"OPTIMUM LUXURY HOTEL & SPA","yol":"Türkiye/Antalya/Antalya merkez"},{"ad":"TAMARA BUSINESS HOTEL","yol":"Türkiye/Antalya/Antalya merkez"},{"ad":"CASA FORA BEACH RESORT","yol":"Türkiye/Antalya/Manavgat/Çenger"}],"otelAtla":[{"ad":"HILTONGECICI 2","not":"geçici kayıt — yeni sisteme taşınmayacak (Emre 13.12)"},{"ad":"FERIBOT","not":"geçici kayıt — taşınmayacak (Emre 13.12)"}]};
 function rzOtelGoster(){ _rzCur=null; _otlPopAcik=null; _kntAcik=null; _kntKgor=false; _rzViewShow('rzVOtel'); rzOtelRender(); }
 function rzOtelRender(){
   const t=getTanimlar()||{}; const list=Array.isArray(t.oteller)?t.oteller:[];
@@ -14395,7 +14457,10 @@ function _sbSatirDuz(s){ s=s||{}; const tur=_SB_TUR[s.tur]?s.tur:'otel'; const k
   return {id:String(s.id||('s_'+genId())),tur,yerId:(s.yerId==null||s.yerId==='')?null:s.yerId,
     otelAd:kon?_sbMetin(s.otelAd):'',otelKod:kon?_sbMetin(s.otelKod):'',
     kategori:tur==='ulasim'?'':_sbMetin(s.kategori),pansiyon:(kon||tur==='harici')?_sbMetin(s.pansiyon):'',
-    gece:tur==='ulasim'?0:(parseInt(s.gece)||0),programAd:_sbMetin(s.programAd),saglayan:_sbMetin(s.saglayan),not:_sbMetin(s.not)}; }
+    gece:tur==='ulasim'?0:(parseInt(s.gece)||0),programAd:_sbMetin(s.programAd),saglayan:_sbMetin(s.saglayan),not:_sbMetin(s.not),
+    ..._sbTekneKisa(tur,s)}; }
+// G-046: tekne satırının isteğe bağlı "kısa kod"u (ürün kodunda yerin kısaltması yerine geçer). Yalnız DOLUYSA alan olur (eski kayıtlar değişmez); onay izine girmez.
+function _sbTekneKisa(tur,s){ if(tur!=='tekne') return {}; const k=String((s&&s.kisaKod)||'').toLocaleUpperCase('tr-TR').replace(/İ/g,'I').replace(/[^A-Z]/g,'').slice(0,3); return k.length===3?{kisaKod:k}:{}; }
 // pkg.sablon'un düz KOPYASI (pkg değişmez); şablonu olmayan üründe boş şablon
 function sablonAl(pkg){ const sb=pkg&&pkg.sablon; if(!sb||typeof sb!=='object') return sablonBos();
   const dizi=L=>(Array.isArray(L)?L:[]).filter(Boolean).map(_sbSatirDuz);
@@ -14595,6 +14660,95 @@ function sablonOtelsizKartlar(){ const bugun=_opsToday(); const L=[];
   (getRezv()||[]).forEach(r=>{ if(!r||r.tip!=='urun'||r.durum==='iptal') return; const t=_pdate(r.kalkis)||''; if(!t||t<bugun) return;
     (r.kartlar||[]).forEach(k=>{ if(k&&k.tip!=='ulasim'&&k.sablonSatirId&&!_sbMetin(k.otel)) L.push({rid:r.id,pkgId:r.pkgId,kalkis:t,kid:k.id}); }); });
   return L; }
+// ═══ G-046 (v914) ÜRÜN KODUNU SİSTEM ÖNERİR — motor (DOM'suz) ═══
+// Biçim: OP-ROTAgece-YY[sezon][-sıra] — ör. EU-KAP7-27 · EU-ISTKAP7-27 · TH-MAR7-27H
+//   OP    = operatörün "Kısa kod"u (2 harf; operatörler arasında benzersiz)
+//   ROTA  = onaylı şablondaki GECELENEN yerlerin kısa kodları (3 harf), sırayla, tekrarsız, en çok 3. Yerin kendi kısa kodu yoksa üst yerinden
+//           miras (yerMiras). Tekne satırında satırın kendi "kısa kod"u varsa o.
+//   gece  = şablonun toplam gecesi (uzatma hariç) · YY = ürünün sezon yılı (_urunYil)
+//   sezon = aynı OP + ROTA + gece + YY başka bir üründe varsa VE kalkış dönemleri ayrışıyorsa harf: F (Mart–Haziran) · H (Eylül–Kasım) ·
+//           S (yalnız 26.12–02.01) · W (kalan kış: Aralık–Şubat). Çakışma yoksa harf yok.
+//   sıra  = kod hâlâ başka bir üründe kullanılıyorsa -2, -3 …
+// Bu dosya hiçbir ürünün kodunu DEĞİŞTİRMEZ: yalnız öneri üretir; ekran (urun/055) yöneticinin "Uygula"sıyla kutuya yazar.
+const _UK_ENCOK=20;
+function _ukDuz(k){ return String(k==null?'':k).toLocaleUpperCase('tr-TR').replace(/İ/g,'I').replace(/Ğ/g,'G').replace(/Ü/g,'U').replace(/Ş/g,'S').replace(/Ö/g,'O').replace(/Ç/g,'C').replace(/[^A-Z0-9]/g,''); }
+// Kısa kod denetimi (yazmaz). n = harf sayısı. Boş değer geçerlidir (kod silinir). Dönen: {kod} ya da {hata}.
+function _ukKisaDenetle(deger,n,ad,liste,kendiId,adAl){
+  const ham=String(deger==null?'':deger).trim(); if(!ham) return {kod:''};
+  const k=_ukDuz(ham); if(k.length!==n||!/^[A-Z]+$/.test(k)||k.length!==ham.replace(/\s+/g,'').length) return {hata:ad+' kısa kodu tam '+n+' harf olmalı (ör. '+(n===2?'EU':'KAP')+')'};
+  const cak=(liste||[]).find(x=>x&&x.id!==kendiId&&_ukDuz(x.kisaKod)===k); if(cak) return {hata:'“'+k+'” kısa kodu zaten kullanılıyor: '+adAl(cak)};
+  return {kod:k}; }
+function opKisaKodDenetle(deger,opId,ops){ return _ukKisaDenetle(deger,2,'Operatör',ops||getOperators(),opId,o=>o.ad||'operatör'); }
+function yerKisaKodDenetle(deger,yerId,yerler){ const L=yerler||getYerler(); const D=_yerDizin(L); return _ukKisaDenetle(deger,3,'Yer',L,yerId,y=>yerYol(y.id,D)||y.ad||'yer'); }
+// Yerin geçerli kısa kodu: kendi kodu; yoksa en yakın üst yerinki. Dönen: {kod, yer: kodun geldiği düğüm} ya da null.
+function yerKisaKod(id,D){ const R=yerMiras(id,y=>{ const k=_ukDuz(y&&y.kisaKod); return k?k:null; },D); return R?{kod:R.deger,yer:R.yer}:null; }
+// YAZ (yalnız yönetici / ürün rolü): bir yerin kısa kodu. Dönen: {yer} ya da {hata}.
+function yerKisaKodYaz(id,deger){
+  if(!_yerYazabilir()) return {hata:'Yerleri yalnız yönetici ya da ürün rolü düzenleyebilir'};
+  const t=getTanimlar()||{}; const y=(t.yerler||[]).find(x=>x&&x.id===id); if(!y) return {hata:'Yer bulunamadı'};
+  const R=yerKisaKodDenetle(deger,id,t.yerler); if(R.hata) return R;
+  if(R.kod) y.kisaKod=R.kod; else delete y.kisaKod; setTanimlar(t); _yerDizinSifirla(); return {yer:y}; }
+// Tohumdaki kısa kodlar: kurulu sözlükte tohum kimliğiyle duran, kısa kodu BOŞ yerlere yazılacaklar (elle girilen ezilmez; çakışan yazılmaz).
+// PLAN (yazmaz): {yaz:[{id,ad,kod}], cakisan:[{id,ad,kod,kimde}]}
+function yerKisaKodTohumPlan(){ const L=getYerler(); const D=_yerDizin(L); const kullan=new Map(); L.forEach(y=>{ const k=_ukDuz(y&&y.kisaKod); if(k) kullan.set(k,y); });
+  const yaz=[], cakisan=[];
+  ((_YER_TOHUM&&_YER_TOHUM.yerler)||[]).forEach(t=>{ const k=_ukDuz(t&&t.kisaKod); if(!k) return; const y=D.id.get(_yerTohumId(t.yol)); if(!y||_ukDuz(y.kisaKod)) return;
+    const kimde=kullan.get(k); if(kimde&&kimde.id!==y.id){ cakisan.push({id:y.id,ad:y.ad,kod:k,kimde:kimde.ad}); return; }
+    kullan.set(k,y); yaz.push({id:y.id,ad:y.ad,kod:k}); });
+  return {yaz,cakisan}; }
+function yerKisaKodTohumKur(){
+  if(!_yerYazabilir()) return {hata:'Yerleri yalnız yönetici ya da ürün rolü düzenleyebilir'};
+  const P=yerKisaKodTohumPlan(); if(!P.yaz.length) return {n:0,cakisan:P.cakisan};
+  const t=getTanimlar()||{}; const M=new Map(P.yaz.map(x=>[x.id,x.kod])); let n=0;
+  (t.yerler||[]).forEach(y=>{ if(y&&M.has(y.id)&&!_ukDuz(y.kisaKod)){ y.kisaKod=M.get(y.id); n++; } });
+  if(n){ setTanimlar(t); _yerDizinSifirla(); } return {n,cakisan:P.cakisan}; }
+// Kalkış tarihlerinden sezon harfi. Hepsi aynı döneme düşüyorsa harf; karışıksa ya da tarih yoksa '' (harf verilmez).
+function _ukSezon(tarihler){ const L=(tarihler||[]).map(t=>String(_pdate(t)||t||'')).filter(t=>/^\d{4}-\d{2}-\d{2}/.test(t)); if(!L.length) return '';
+  const harf=t=>{ const ay=+t.slice(5,7), gun=+t.slice(8,10); if((ay===12&&gun>=26)||(ay===1&&gun<=2)) return 'S'; if(ay>=3&&ay<=6) return 'F'; if(ay>=9&&ay<=11) return 'H'; if(ay===12||ay<=2) return 'W'; return ''; };
+  const S=new Set(L.map(harf)); if(S.size===1) return [...S][0];
+  if(S.size===2&&S.has('S')&&S.has('W')) return 'W'; // yılbaşı haftası + başka kış kalkışı = kış ürünü
+  return ''; }
+// Kod yeni biçimde mi (sistem önerisi uygulanmış / elle bu biçimde yazılmış)? Değilse "eski kısa kod" sayılır.
+function _ukBuyuk(k){ return String(k==null?'':k).trim().toLocaleUpperCase('tr-TR').replace(/İ/g,'I'); }
+function urunKodYeniBicim(kod){ return /^[A-Z]{2}-[A-Z0-9]{3,}-\d{2}[FHSW]?(-\d+)?$/.test(_ukBuyuk(kod)); }
+// Taban (sezon / sıra eki olmadan): {taban, op, rota, gece, yy, eksik:[…]}. eksik: {tip, ad?, id?, metin}
+//   tip: operator (ürünün operatörü yok) · opKisa (operatörün kısa kodu yok) · sablon (onaylı şablon yok) · yer (gecelenen yerin kısa kodu yok) ·
+//        yerSecilmedi (gecelenen satırda yer yok) · gece · yil
+function _ukTaban(p,T){ p=p||{}; const eksik=[]; const o={taban:'',op:'',rota:'',gece:0,yy:'',eksik};
+  const op=(T.operatorler||[]).find(x=>x&&x.id===p.operatorId);
+  if(!op) eksik.push({tip:'operator',metin:'ürünün operatörü seçilmedi'});
+  else { o.op=_ukDuz(op.kisaKod); if(o.op.length!==2){ o.op=''; eksik.push({tip:'opKisa',id:op.id,ad:op.ad||'',metin:'operatörün kısa kodu yok ('+(op.ad||'operatör')+')'}); } }
+  if(!sablonOnayli(p)) eksik.push({tip:'sablon',metin:'şablon onaylı değil'});
+  else { const sb=sablonAl(p); const D=_yerDizin(T.yerler); const kodlar=[];
+    sb.satirlar.forEach((s,i)=>{ if(_sbGece(s)<=0) return; let k=s.tur==='tekne'?_ukDuz(s.kisaKod):'';
+      if(!k){ if(s.yerId==null){ if(s.tur==='otelDisi') return; eksik.push({tip:'yerSecilmedi',metin:'şablonun '+(i+1)+'. satırında yer seçilmedi'}); return; }
+        const R=yerKisaKod(s.yerId,D); if(!R){ const y=yerGetir(s.yerId,D); if(!eksik.some(e=>e.tip==='yer'&&e.id===s.yerId)) eksik.push({tip:'yer',id:s.yerId,ad:y?y.ad:'',metin:'yerin kısa kodu yok ('+(y?yerKisaAd(y.id,D):'bilinmeyen yer')+')'}); return; }
+        k=R.kod; }
+      if(!kodlar.includes(k)) kodlar.push(k); });
+    o.rota=kodlar.slice(0,3).join(''); o.gece=sablonToplamGece(sb.satirlar);
+    if(!o.gece||(!kodlar.length&&!eksik.length)) eksik.push({tip:'gece',metin:'şablonda gecelenen yer yok'}); }
+  const yil=_urunYil(p); if(/^\d{4}$/.test(yil)) o.yy=yil.slice(2); else eksik.push({tip:'yil',metin:'ürünün yılı belli değil (başlangıç tarihi ya da kalkış tarihi yok)'});
+  if(!eksik.length) o.taban=o.op+'-'+o.rota+o.gece+'-'+o.yy;
+  return o; }
+// TEK KAYNAK: ekran ve test bunu kullanır. urun = ürün verisi (kaydedilmiş ya da formdan toplanmış); tumUrunler = getPackages();
+// tanimlar = {operatorler, yerler} (verilmezse kurulu olanlar). Dönen: {kod, eksik:[…], neden, taban, sezon, sira}. Üretilemiyorsa kod ''.
+function urunKodUret(urun,tumUrunler,tanimlar){
+  const T={operatorler:(tanimlar&&tanimlar.operatorler)||getOperators(),yerler:(tanimlar&&tanimlar.yerler)||getYerler()};
+  const B=_ukTaban(urun,T); const out={kod:'',eksik:B.eksik,neden:B.eksik.map(e=>e.metin).join(' · '),taban:B.taban,sezon:'',sira:1};
+  if(!B.taban) return out;
+  const digerleri=(tumUrunler||[]).filter(p=>p&&p.id!==(urun&&urun.id)&&!pkgArsivli(p)&&(p.operatorId||'')===((urun&&urun.operatorId)||''));
+  const kodu=p=>_ukBuyuk(p.paketKodu);
+  // aynı tabanı taşıyan başka ürünler: kodu bu tabanla başlayan YA DA (şablonundan) aynı tabanı üreten
+  const ayni=digerleri.filter(p=>{ const k=kodu(p); if(k===B.taban||k.startsWith(B.taban)) return true; try{ return _ukTaban(p,T).taban===B.taban; }catch(e){ return false; } });
+  let kod=B.taban;
+  if(ayni.length){ const benim=_ukSezon(_resDepartureDates(urun||{})); if(benim&&ayni.every(p=>_ukSezon(_resDepartureDates(p))!==benim)){ out.sezon=benim; kod+=benim; } }
+  const kullanilan=new Set(digerleri.map(kodu).filter(Boolean)); const govde=kod; let n=1;
+  while(kullanilan.has(kod)&&n<99){ n++; kod=govde+'-'+n; }
+  out.sira=n;
+  if(kod.length>_UK_ENCOK){ out.eksik=[{tip:'uzun',metin:'önerilen kod '+_UK_ENCOK+' karakteri aşıyor ('+kod+')'}]; out.neden=out.eksik[0].metin; return out; }
+  out.kod=kod; return out; }
+// Ürün arama metni (ürün listesi + rezervasyondaki ürün seçici): Paket Kodu + ad + "Sejour / operatör kodu" alanındaki kodlar
+function urunAraMetin(p){ return [p&&p.paketKodu,p&&p.paketAdi].concat(urunDisKodlar(p)).filter(Boolean).join(' '); }
 // ═══ OTEL KONTRATI — otel kartındaki "Kontratlar" penceresi (liste) + kontrat ekranı (G-016 Bölüm B; düzen G-016a; liste pencereye G-018'de girdi) ═══
 // Giriş yolu tek: Rezervasyon › Oteller › otel kartı › sağdaki "Kontratlar" kartı → PENCERE (kontrat listesi; 210 › _otlPopHtml, _otlPopAcik==='knt').
 // Listeden kontrata tıklayınca pencere kapanır, kontrat ekranı otel kartının yerinde, tam genişlikte açılır (rzVOtelDet); "← otel" ile dönünce pencere kapalı gelir.
@@ -15894,7 +16048,7 @@ function rzTumunuGoster(){ window._rzTumuImza=_rzListeImza(); renderRezvListe({g
 function renderRezvListe(opt){
   const govdeYalniz=!!(opt&&opt.govde)&&!!document.getElementById('rzLstGovde');
   if(!govdeYalniz&&_rzListeT){ clearTimeout(_rzListeT); _rzListeT=null; }
-  const rez=getRezv();
+  const rez=egRezv()||[]; // G-047: eğitim kayıtları varsayılan olarak listede ve sayılarda yok
   if(!window._rzFRestore){ window._rzFRestore=true;
     try{ const f=JSON.parse(localStorage.getItem('dmc_rzFiltre')||'{}');
       if(f.ara!=null)document.getElementById('rzAra').value=f.ara;
@@ -16011,6 +16165,7 @@ function renderRezvListe(opt){
   const bugun=new Date().toISOString().slice(0,10);
   const filtreliMi=list.length!==rez.length;
   document.getElementById('rzMets').innerHTML=
+    egitimSuzgec('renderRezvListe()')+
     (filtreliMi?`<div class="rzmet" style="border:1.5px solid #2563eb;background:#eff6ff;padding:3px 10px;border-radius:9px"><div class="n" style="color:#1d4ed8">${list.length}</div><div class="l" style="color:#1d4ed8;font-weight:700">Filtrelenen · ${list.reduce((t,r)=>t+(r.musteriler||[]).length,0)} yolcu</div></div>`:'')+
     `<div class="rzmet"><div class="n">${rez.length}</div><div class="l">Rezervasyon</div></div>`+
     `<div class="rzmet"><div class="n" style="color:${rez.filter(r=>!r.personel&&rzDurum(r)==='bekliyor').length?'#b91c1c':'#065f46'}">${rez.filter(r=>!r.personel&&rzDurum(r)==='bekliyor').length}</div><div class="l">Açılım bekleyen</div></div>`+
@@ -16978,7 +17133,7 @@ function rzKaynakSec(k){
     <div class="field"><label>Pansiyon</label><select id="rzyPans" ${inp}>${['BB','HB','FB','AI','UAI','RO'].map(p=>`<option>${p}</option>`).join('')}</select></div>`;
   let h='';
   if(k==='operator') h=`<div class="rzyf">
-    <div class="field"><label>Operatör / Acente</label><input id="rzyAcente" list="rzyAcenteL" ${inp} placeholder="yaz veya seç"><datalist id="rzyAcenteL">${_rzOpAdlar().map(o=>`<option value="${esc(o)}">`).join('')}</datalist></div>
+    <div class="field"><label>Operatör / Acente</label><input id="rzyAcente" list="rzyAcenteL" ${inp} placeholder="yaz veya seç"><datalist id="rzyAcenteL">${_rzOpAdlarSecici().map(o=>`<option value="${esc(o)}">`).join('')}</datalist></div>
     <div class="field"><label>Voucher / Referans</label><input id="rzyVoucher" ${inp} placeholder="varsa"></div>
     <div class="field"><label>Misafir (soyad ad)</label><input id="rzyKisi" ${inp} placeholder="BERGER Thomas"></div>
     ${otelF}</div>`;
@@ -17256,7 +17411,7 @@ function rzDetay(){
     </select>${_nsRezvRozet(r)}`;
   { const el=document.getElementById('rzRezTipWrap'); if(el){ const t=_rzRezTip(r); el.innerHTML=[['yeni','YENİ','rzd-yeni'],['degisiklik','DEĞİŞİKLİK','rzd-deg'],['iptal','İPTAL','rzd-ipt']].map(x=>`<span class="rzdch rzd-tik ${x[2]}${t===x[0]?' on':''}" onclick="rzRezTipSet('${x[0]}')" title="Rez. tipi">${x[1]}</span>`).join('')+(r.durum==='iptal'&&r.iptalTarihi?`<span style="font-size:.62rem;color:#b91c1c;margin-left:4px">${_rzTrT(r.iptalTarihi)}</span>`:''); } }
   { const f=document.getElementById('rzFOprKonf'); if(f){ f.style.display=_rzOprKonfGerekli(r)?'':'none'; const c=document.getElementById('rzOprKonf'), d=document.getElementById('rzOprKonfT'); if(c) c.checked=!!r.oprKonf; if(d){ d.value=r.oprKonfTarih||''; d.style.display=r.oprKonf?'':'none'; } } }
-  rzOp.value=r.operator||''; document.getElementById('rzOpListesi').innerHTML=_rzOpAdlar().map(o=>`<option value="${esc(o)}">`).join('');
+  rzOp.value=r.operator||''; document.getElementById('rzOpListesi').innerHTML=_rzOpAdlarSecici().map(o=>`<option value="${esc(o)}">`).join('');
   rzVoucher.value=r.voucher||''; rzSatis.value=r.satisTarihi||''; rzNot.value=r.not||'';
   document.getElementById('rzOpUcusSatir').textContent=r.opUcusNot?('Operatör uçuş beyanı: '+r.opUcusNot):'';
   document.getElementById('rzFUrun').style.display=r.tip==='urun'?'':'none';
@@ -17312,7 +17467,7 @@ function _rzUzatmaSync(){
 function _rzUrunler(){
   const r=rzR(); if(!r) return [];
   const sira={aktif:0,kontratli:1,gonderildi:2,taslak:3};
-  let pkgs=getPackages().filter(pkgSecilebilir);
+  let pkgs=getPackages().filter(pkgSecicide); // G-047
   if(r.operator){
     const op=getOperators().find(o=>(o.ad||'').toLocaleLowerCase('tr')===r.operator.toLocaleLowerCase('tr'));
     if(op) pkgs=pkgs.filter(p=>p.operatorId===op.id); // G-038: operatör doluysa yalnız o operatörün ürünleri (bağlı ürün aşağıda ayrıca eklenir)
@@ -17331,7 +17486,8 @@ function _rzUrunListDoldur(){
   const sirali=L.filter(uyar).concat(L.filter(p=>!uyar(p)));
   _rzUrunSecenek=new Map();
   el.innerHTML=sirali.map(p=>{ const op=ops.find(o=>o.id===p.operatorId);
-    const et=[p.paketKodu||'',p.paketAdi||'',op?op.ad:'',_urunYil(p),(PKG_DURUMLAR[pkgDurum(p)]||{}).ad||''].filter(Boolean).join(' · ');
+    const dis=urunDisKodlar(p); // G-046: eski / dış kodlar etikette — listede bu kodlarla da aranır
+    const et=[(p.paketKodu||'')+(dis.length?' ('+dis.join(', ')+')':''),p.paketAdi||'',op?op.ad:'',_urunYil(p),(PKG_DURUMLAR[pkgDurum(p)]||{}).ad||''].filter(Boolean).join(' · ');
     // G-038: değer = etiket (aynı kodlu ürünler AYRI satır); seçilen satır _rzUrunSecenek ile ürünün id'sine çözülür
     let deger=et||p.id, n=1; while(_rzUrunSecenek.has(_rzUrunNorm(deger))){ n++; deger=(et||p.id)+' · #'+n; }
     _rzUrunSecenek.set(_rzUrunNorm(deger),p.id);
@@ -17774,7 +17930,7 @@ function rzTopluAksiyon(){
   if(a==='otel'||a==='konfirme'||a==='gonderildi'){ const dl=document.getElementById('rzTopluOtelL'); if(dl) dl.innerHTML=_rzOtelOpts(''); const e=document.getElementById('rzTopluOtelEski'); if(e) e.placeholder=a==='otel'?'Hangi kartlar? (boş = oteli boş kartlar)':'Yalnız bu otel (boş = tüm kartlar)'; }
   if(a==='konfirme'||a==='gonderildi'||a==='oprKonf'){ const t=document.getElementById('rzTopluTarih'); if(t&&!t.value) t.value=new Date().toISOString().slice(0,10); }
   if(a==='urun'){ const dl=document.getElementById('rzTopluUrunL'); if(dl) dl.innerHTML=getPackages().filter(pkgSecilebilir).map(p=>`<option value="${esc(p.paketKodu||'')}">${esc(p.paketAdi||'')}</option>`).join(''); }
-  if(a==='operator'){ const dl=document.getElementById('rzTopluOpL'); if(dl) dl.innerHTML=_rzOpAdlar().map(o=>`<option value="${esc(o)}">`).join(''); }
+  if(a==='operator'){ const dl=document.getElementById('rzTopluOpL'); if(dl) dl.innerHTML=_rzOpAdlarSecici().map(o=>`<option value="${esc(o)}">`).join(''); }
 }
 function rzTopluUygula(){
   const a=document.getElementById('rzTopluAks').value;
@@ -18404,7 +18560,7 @@ function _vcUstDzHtml(M){ const r0=_vcKayit(_vcCur)||{}; const kilit=!_vcGruplan
   const T=_vcT; const yeniMi=T&&M.kayitIds.every(id=>T.yeni.includes(id));
   const al=(l,ic,w)=>`<div class="vc-alan" style="width:${w}px"><label>${l}</label>${ic}</div>`;
   const sol=kilit?(al('OPERATÖR',`<div class="vc-deger">${esc(M.ust.operator)||'—'}</div>`,180)+al('VOUCHER',`<div class="vc-deger">${esc(M.ust.voucher)||'—'}</div>`,120))
-    :(al('OPERATÖR',_vcIn('u-op',r0.operator||'',"vcUstSet('operator',this.value)",'list="vcOpL" autocomplete="off"')+`<datalist id="vcOpL">${_rzOpAdlar().map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`,180)
+    :(al('OPERATÖR',_vcIn('u-op',r0.operator||'',"vcUstSet('operator',this.value)",'list="vcOpL" autocomplete="off"')+`<datalist id="vcOpL">${_rzOpAdlarSecici().map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`,180)
       +al('VOUCHER',_vcIn('u-v',r0.voucher||'',"vcUstSet('voucher',this.value)"),120)+al('ASIL VOUCHER',_vcIn('u-av',M.ust.asil||'',"vcUstSet('asilVoucher',this.value)"),120));
   return `<div class="vc-ust-sol">${sol}<div class="vc-alan"><label>GRUP KODU (otomatik)</label><div class="vc-duz">${esc(M.ust.grupKod)||'— ürün kartı yok —'}</div></div>${yeniMi?'<span class="vc-chip vc-c-mavi" id="vcYeniRozet">YENİ REZERVASYON</span>':''}</div>
     <div class="vc-ust-sag">${_vcKirliMi()?'<span class="vc-chip vc-c-sor" id="vcKirli">● kaydedilmemiş değişiklik</span>':'<span class="vc-kucuk" id="vcSonDeg">Son değişiklik: —</span>'}
@@ -21794,7 +21950,8 @@ function _trVsatAnahtar(vsat,r,v){
 }
 function _trGenRows(){
   if(window._trRowsMemo) return window._trRowsMemo;
-  return window._trRowsMemo=_trGenRowsHesap();
+  const L=_trGenRowsHesap(); const G=egitimGizli(); // G-047: eğitim operatörünün seferleri transfer üretmez ("göster" açıkken üretir; atama kayıtlarına dokunulmaz)
+  return window._trRowsMemo=G.var?L.filter(r=>!G.pkgId(r.pkgId)):L;
 }
 // v824: ERKEN AYRILAN yolcu — rezervasyondaki son otel kartı, uçak listesindeki dönüş tarihinden önce bitiyorsa (turdan erken ayrıldı)
 function _trErkenAyrilma(pkgId,kalkis,y){ try{
@@ -21857,6 +22014,9 @@ function _trGenRowsHesap(){
         const bs=Object.keys(say).sort((a,b)=>say[b]-say[a]||a.localeCompare(b)); if(bs.length) m=ilkK[bs[0]];
         Object.defineProperty(o,'_kayit',{value:m||null,enumerable:false,writable:true,configurable:true});
       } else for(const v of o.vlist){ const b=B0+v; const e=vsat[b+uk]||vsat[b]; if(e){ m=e; break; } }
+      // G-045: kimliği değişmiş kart (ürün geçişi: kodlu kimlik → ürün id'li kimlik) — eski kimliğe satır bazında yazılmış kayıt OKUNMAYA devam eder;
+      // yazma (kullanıcı değiştirince) o kayıttan devam ederek voucher bazına gider. Toplu dönüştürme / silme yok.
+      if(!m&&!sat[o.id]&&o.kokId){ for(const k of (o.kokIdler||[o.kokId])){ if(sat[k]){ m=sat[k]; Object.defineProperty(o,'_kayit',{value:m,enumerable:false,writable:true,configurable:true}); break; } } }
       if(!m) m=sat[o.id]||{};
     }
     o.grup=m.grup||null; o.onay=!!m.onay; o.depar=m.depar||''; o.deparMan=!!m.deparMan; o.not=m.not!=null?m.not:'';
@@ -21905,9 +22065,13 @@ function _trGenRowsHesap(){
         const ksA=_trRezvKartlar(g.pkgId,g.kalkis,v,y); const otelA=_trOtelSec(ksA,'tarih',_isoAdd(z.gun,-1))||_trOtelSec(ksA,'son')||hotel;
         const ksB=_trRezvKartlar(z.B.pkgId,z.B.kalkis,v,null); const otelB=_trOtelSec(ksB,'baslayan',z.gun)||_trOtelSec(ksB,'ilk')||'?';
         const pkB=_urunGecisHedefPk(z,v,pkgs); const key=z.gun+'|'+_norm(otelA)+'|'+_norm(otelB)+'|'+(pkB.id||z.B.pkgId);
-        (zM[key]=zM[key]||{gun:z.gun,otelA,otelB,urunB:pkB.paketKodu||pkB.paketAdi||'',vset:new Set(),n:0,rehA:new Set(),rehB:new Set()}).n++; zM[key].vset.add(v);
+        (zM[key]=zM[key]||{gun:z.gun,otelA,otelB,urunB:pkB.paketKodu||pkB.paketAdi||'',pkBId:pkB.id||z.B.pkgId,eskiKodlar:urunDisKodlar(pkB),vset:new Set(),n:0,rehA:new Set(),rehB:new Set()}).n++; zM[key].vset.add(v);
         try{ const ra=_gecisRehAd(g.pkgId,g.kalkis,_trKisiBol(g.pkgId,g.kalkis,y)); if(ra) zM[key].rehA.add(ra); const rb=_gecisRehAd(z.B.pkgId,z.B.kalkis,_trKisiBol(z.B.pkgId,z.B.kalkis,y)); if(rb) zM[key].rehB.add(rb); }catch(e){} }); // G-044: kartta çıkış ve giriş rehberi
-      Object.values(zM).forEach(z=>{ const vl=[...z.vset]; out.push(merge({id:g.pkgId+'|'+g.kalkis+'|UZT|zincir:'+_norm(z.urunB).replace(/[^a-z0-9]+/g,'')+':'+_norm(z.otelB).replace(/[^a-z0-9]+/g,'').slice(0,16),tip:'UZT',tarih:z.gun,op,urun,grupKod:'—',nereden:z.otelA,nereye:z.otelB,bolge,ucus:'',rota:'',akt:'ürün geçişi '+urun+' → '+z.urunB,saat:'',pax:z.n,yet:z.n,coc:0,beb:0,zincir:true,gecisUrun:z.urunB,cikisReh:[...z.rehA].join(' / '),girisReh:[...z.rehB].join(' / ')},vl)); });
+      // G-045: kimlik hedef ürünün ID'siyle (ürün kodu değişince kimlik değişmesin). v829–v912 kimliği ürün KODUNU içeriyordu → kokId / kokIdler:
+      // ürünün bugünkü koduyla ve "Sejour / operatör kodu" alanındaki eski kodlarıyla kurulmuş eski kimlikler (satır bazlı eski kayıt + gönderim kaydı bunlarla okunur)
+      Object.values(zM).forEach(z=>{ const vl=[...z.vset]; const otK=_norm(z.otelB).replace(/[^a-z0-9]+/g,'').slice(0,16); const kokB=g.pkgId+'|'+g.kalkis+'|UZT|zincir:';
+        const eskiler=[...new Set([z.urunB].concat(z.eskiKodlar||[]).map(k=>kokB+_norm(k).replace(/[^a-z0-9]+/g,'')+':'+otK))]; const zo={kokId:eskiler[0]}; if(eskiler.length>1) zo.kokIdler=eskiler;
+        out.push(merge(Object.assign(zo,{id:kokB+'id:'+String(z.pkBId||'').replace(/\|/g,'')+':'+otK,tip:'UZT',tarih:z.gun,op,urun,grupKod:'—',nereden:z.otelA,nereye:z.otelB,bolge,ucus:'',rota:'',akt:'ürün geçişi '+urun+' → '+z.urunB,saat:'',pax:z.n,yet:z.n,coc:0,beb:0,zincir:true,gecisUrun:z.urunB,cikisReh:[...z.rehA].join(' / '),girisReh:[...z.rehB].join(' / ')}),vl)); });
     }catch(e){}
     Object.values(erkenM).forEach(e=>{ const y=e.y; out.push(merge({id:g.pkgId+'|'+g.kalkis+'|D|erken:'+e.v+':'+e.bitis,tip:'D',tarih:e.bitis,op,urun,grupKod:(y.d_pnr||'').trim()||'—',nereden:e.otel||hotel,nereye:'AYT ?',bolge,ucus:'',rota:'',akt:'ERKEN DÖNÜŞ — uçuş bilgisi yok, uçak listesini güncelle',saat:'',pax:e.n,yet:e.n,coc:0,beb:0,erken:true},[e.v])); });
     _trGroup(realD,'d',y=>_trOtelSec(_trRezvKartlar(g.pkgId,g.kalkis,y.resno,y),'son')||hotel,bolKey).forEach(grp=>{ const y=grp.y;
@@ -22511,7 +22675,9 @@ function _rtAyBasi(iso){ return String(iso).slice(0,7)+'-01'; }
 function _rtAyEkle(iso,n){ const p=String(iso).split('-').map(Number); return new Date(Date.UTC(p[0],p[1]-1+n,1)).toISOString().slice(0,10); }
 function _rtAySonu(ayb){ const p=String(ayb).split('-').map(Number); return new Date(Date.UTC(p[0],p[1],0)).toISOString().slice(0,10); }
 function rtKaydir(n){ const sc=document.getElementById('rtScroll'); if(sc) sc.scrollBy({left:n*30*_RT_GW,behavior:'smooth'}); }
-function _rtTurlar(bas,son){
+// G-047: eğitim operatörünün seferleri tur listelerinde (Turlar, rehber takvimi, rehbersiz tur uyarısı) varsayılan olarak yok
+function _rtTurlar(bas,son){ const L=_rtTurlarHam(bas,son); const G=egitimGizli(); return G.var?L.filter(t=>!G.pkgId(t.pkgId)):L; }
+function _rtTurlarHam(bas,son){
   // sefer başına bölüm pax'ları (rezv.grupBolum; boş='01')
   const bolumMap={};
   const hamMap={}; // açılımı yapılmamış (kartsız) rezervasyonların yolcu sayısı
@@ -29006,7 +29172,7 @@ function _trSatMigrate(){
     if(ids.length){
       T2.vsat=T2.vsat||{};
       const rowsAll=_trGenRows(); let d2=0;
-      ids.forEach(id=>{ const RL=rowsAll.filter(x=>(x.id===id||x.kokId===id)&&(x.vlist||[]).length); if(!RL.length) return; // G-012b: bölünen kartın eski kaydı her bölüm kartının voucher'larına (eksiz anahtarla) dağılır
+      ids.forEach(id=>{ const RL=rowsAll.filter(x=>(x.id===id||x.kokId===id||(x.kokIdler&&x.kokIdler.includes(id)))&&(x.vlist||[]).length); /* G-045: ürün geçişi kartının eski (kodlu) kimlikleri */ if(!RL.length) return; // G-012b: bölünen kartın eski kaydı her bölüm kartının voucher'larına (eksiz anahtarla) dağılır
         RL.forEach(r=>r.vlist.forEach(v=>{ const k=r.pkgId+'|'+r.kalkis+'|'+r.vseg+'|'+v; if(!T2.vsat[k]) T2.vsat[k]=Object.assign({},sat2[id]); }));
         delete sat2[id]; d2++; });
       if(d2){ setTransfer(T2); window._trKod=null; console.log('Atamalar voucher bazına taşındı:',d2); }
@@ -29577,7 +29743,7 @@ function _trTasimaciBloklar(sessiz,secIds){
     trN:list.length,trPax:list.reduce((t,x)=>t+(+x.r.pax||0),0),
     donem:_opsTrDate2?(_fmtDateTR(_opsTrDate)+' – '+_fmtDateTR(_opsTrDate2)):_trGunAd(_opsTrDate)};
   // G-012b: bölünmüş seferde ek almış (|bNN) kartın eksiz kimliği — gönderim "YENİ" sayacı için (yalnız varsa eklenir; bölünmemişte nesne v875 ile aynı)
-  const isKok={}; list.forEach(x=>{ if(x.r.kokId) isKok[x.r.id]=x.r.kokId; }); if(Object.keys(isKok).length) V.isKok=isKok;
+  const isKok={}; list.forEach(x=>{ if(x.r.kokId) isKok[x.r.id]=x.r.kokIdler||x.r.kokId; }); /* G-045: birden çok eski kimlik olabilir (dizi) */ if(Object.keys(isKok).length) V.isKok=isKok;
   return V;
 }
 // ═══ TRANSFER — TAHSİS BÖLÜMÜ, ATAMA, INFO PDF (G-007: önceki "v813: TUR HESAPLAŞMALARI" bölümünden ayrı başlık) ═══
@@ -29691,7 +29857,7 @@ function _trDeparBirlesik(ids,v){ const sv=(typeof _saatNorm==='function')?_saat
 function _trGonYeniSay(V,son){
   if(!V||!son) return 0;
   const eski=new Set(son.ids||[]); const kok=V.isKok||{};
-  return (V.isIds||[]).filter(id=>!eski.has(id)&&!(kok[id]&&eski.has(kok[id]))).length;
+  return (V.isIds||[]).filter(id=>!eski.has(id)&&![].concat(kok[id]||[]).some(k=>eski.has(k))).length; // G-045: kök tek kimlik ya da dizi
 }
 function _trSonGonderim(firma){
   const G=(getTransfer().gonderimler||[]).filter(g2=>g2.firma===firma);
