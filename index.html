@@ -2073,7 +2073,7 @@ body:has(#page-paket.active.ub-s-sablon) .pkg-summary{display:none!important}
 .eg-suzgec{display:inline-flex;align-items:center;gap:6px;font-size:.76rem;font-weight:600;color:var(--muted);cursor:pointer;margin:0 10px 0 0}
 .eg-suzgec input{width:auto;margin:0}
 
-/* ═══ G-049: YENİ KABUK 1 (deneme) — ince menü şeridi + üstte sekmeler. Hepsi html.kbk2 altında; sınıf yalnız yöneticide, anahtar açıkken, >980 px'te eklenir ═══ */
+/* ═══ G-049: YENİ KABUK 1 — ince menü şeridi + üstte sekmeler. Hepsi html.kbk2 altında; sınıf >980 px'te herkese eklenir (G-051), ≤980 px'te hiç eklenmez ═══ */
 html.kbk2 body{padding-left:72px}
 html.kbk2 .sidebar,html.kbk2 #sbKenarBtn,html.kbk2 #sbToggleBtn{display:none !important}
 html.kbk2 .navbar .brand img{display:none}
@@ -2099,11 +2099,29 @@ html.kbk2 #page-magmuh .mm-tabbar{display:none !important}
 html.kbk2 #opsListe > .card > .card-title:first-child{display:none}
 html.kbk2 #rzVListe > div > h2:first-child{font-size:0 !important}
 html.kbk2 #rzVListe > div > h2:first-child .ic{display:none}
-/* ürün ekranı: Kaydet + "Başka paket aç" + (Tümünü göster'de) "Bölüme git" sayfa başlığında */
-html.kbk2 #pkgTabBar .sidebar-pkg-footer{display:flex;align-items:center;gap:8px;padding:0;border:none;margin:0 0 0 auto;flex-shrink:0}
-html.kbk2 #pkgTabBar .sidebar-pkg-footer .btn{width:auto !important;margin:0 !important;white-space:nowrap}
-html.kbk2 #pkgTabBar .sidebar-pkg-footer select,html.kbk2 #kbkBolumSec{width:170px !important;padding:6px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:.78rem;font-family:inherit;color:var(--text);background:var(--bg)}
+/* ürün ekranı: "Başka paket aç" + (Tümünü göster'de) "Bölüme git" sayfa başlığında; Sunum'da sayfanın kendi başlık satırında.
+   "Paketi Kaydet" ikinci kez gösterilmez: üst çubuktaki Kaydet aynı işi yapar (tek düğme) */
+html.kbk2 .sidebar-pkg-footer[data-kbk-tasindi]{display:flex;align-items:center;gap:8px;padding:0;border:none;margin:0 0 0 auto;flex-shrink:0}
+html.kbk2 .sidebar-pkg-footer[data-kbk-tasindi] .btn{display:none !important}
+html.kbk2 .sidebar-pkg-footer[data-kbk-tasindi] select,html.kbk2 #kbkBolumSec{width:170px !important;padding:6px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:.78rem;font-family:inherit;color:var(--text);background:var(--bg)}
 html.kbk2 #kbkBolumSec{flex-shrink:0}
+html.kbk2 .kbk-tabs button i{display:inline-block;margin-left:6px;min-width:16px;height:16px;padding:0 5px;border-radius:8px;background:var(--danger);color:#fff;font:700 10px/16px inherit;font-family:inherit;font-style:normal;text-align:center;vertical-align:1px}
+/* G-050: her yerden arama — üst çubukta kutu + sonuç listesi (çizimdeki .pop ölçüleri; vurgulu satır --primary-soft) */
+html.kbk2 #kbkAra{position:relative;flex:1 1 320px;max-width:520px;min-width:180px;margin-left:14px;display:flex;align-items:center;gap:8px;height:38px;padding:0 10px 0 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-soft,var(--bg));color:var(--muted)}
+html.kbk2 #kbkAra:focus-within{border-color:var(--primary);background:var(--bg)}
+html.kbk2 #kbkAra > .ic{width:16px;height:16px;flex-shrink:0}
+html.kbk2 #kbkAraInp{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;font-size:14px;color:var(--text);padding:0;-webkit-appearance:none;appearance:none}
+html.kbk2 #kbkAraInp::-webkit-search-cancel-button{display:none}
+html.kbk2 #kbkAra kbd{font:11px ui-monospace,Menlo,monospace;color:var(--muted);border:1px solid var(--border);border-radius:6px;padding:1px 6px;white-space:nowrap;background:var(--bg)}
+html.kbk2 .kbk-pop{position:absolute;left:0;top:calc(100% + 6px);width:max(100%,460px);max-height:min(70vh,560px);overflow-y:auto;background:var(--bg);border:1px solid var(--border);border-radius:14px;box-shadow:0 16px 40px rgba(16,24,40,.14);z-index:300;padding-bottom:6px;text-align:left}
+html.kbk2 .kbk-pop .gr{font-size:12px;font-weight:600;color:var(--muted);padding:10px 16px 4px}
+html.kbk2 .kbk-pop .it{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:8px 16px;font-size:14px;color:var(--text);cursor:pointer}
+html.kbk2 .kbk-pop .it.on{background:var(--primary-soft)}
+html.kbk2 .kbk-pop .it .ic{width:18px;height:18px;color:var(--muted)}
+html.kbk2 .kbk-pop .it b{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.kbk2 .kbk-pop .it small{font-size:12px;color:var(--muted);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.kbk2 .kbk-pop .it .k{font:12px ui-monospace,Menlo,monospace;color:var(--muted);visibility:hidden}
+html.kbk2 .kbk-pop .it.on .k{visibility:visible}
 @media print{ html.kbk2 body{padding-left:0} html.kbk2 #kbkRail,html.kbk2 #kbkSekme{display:none !important} }
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
@@ -3398,7 +3416,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v917 · 14.12.2026';
+const APP_VER='v919 · 14.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -3995,54 +4013,47 @@ function showPage(id, tabEl) {
     if (isPkgMode) { psum.classList.add('show'); renderPkgSummary(); }
     else psum.classList.remove('show');
   }
-  try{ _kbkGuncelle(); }catch(e){} // G-049: yeni menü açıksa şerit + sekmeler (kapalıyken hiçbir şey yapmaz)
+  try{ _kbkGuncelle(); }catch(e){} // yeni kabuk: şerit + sekmeler (≤980 px'te hiçbir şey yapmaz)
 }
 
-// ═══ G-049: YENİ KABUK 1 — ince menü şeridi + iç menüler sayfa üstünde sekme (yalnız yönetici, "deneme" anahtarıyla) ═══
+// ═══ YENİ KABUK — ince menü şeridi + iç menüler sayfa üstünde sekme (G-049; G-051: HERKESE açık, anahtar yok) ═══
 // YALNIZ gezinme çerçevesi: sayfa içeriğine, hesaplara, rol / yetki kurallarına dokunmaz.
-// • Anahtar: kullanıcı menüsü › "Yeni menü (deneme)". Seçim cihazda (dmc_kbk2); varsayılan KAPALI.
-// • Açıkken <html> öğesine tek sınıf: kbk2. Bütün stiller bu sınıfın altında (stil.css sonu). Kapalıyken bu dosya DOM'a HİÇBİR ŞEY eklemez.
+// • >980 px'te HER ZAMAN açık, bütün rollerde (Emre kararı 14.12.2026: dönüş anahtarı yok; cihazdaki eski `dmc_kbk2` seçimi yok sayılır).
+// • Açıkken <html> öğesine tek sınıf: kbk2. Bütün stiller bu sınıfın altında (stil.css sonu).
 // • Şerit ve sekmeler bugünkü menü düğmelerinden ÜRETİLİR (yeni kural yok): şeritte görünen = sol menüde görünen (.side-nav .nav-tab; _applyRoleNav);
 //   sekme = sol alt menüdeki madde (.pkg-section-item[data-ot|data-rt|data-mt]); tıklayınca O maddenin kendi onclick'i çalışır (opsTab / rzTab / mmTab).
-// • Telefon / tablet (≤980 px): bugünkü mobil kalıp aynen — sınıf hiç eklenmez (bkz. _kbkGenis).
-const _KBK_LS='dmc_kbk2';
+//   Eski sol menünün kodu bu yüzden ve ≤980 px için yerinde durur — SİLME.
+// • Telefon / tablet (≤980 px): bugünkü mobil kalıp aynen — sınıf hiç eklenmez, eklenen her şey geri alınır (bkz. _kbkGenis, _kbkSok).
 // sayfa · ikon · kısa ad (çizim: ui-01-ana-sayfa-v3). 'yonetim' şeridin en altında durur.
 const _KBK_RAIL=[['paketlerim','home','Bugün'],['urun','box','Ürün'],['rezervasyon','users','Rezerv.'],['ucak','plane','Uçak'],['operasyon','calendar','Operas.'],['magmuh','building','Mağaza'],['rapor','chart','Rapor'],['rehberim','map','Rehber'],['yonetim','gear','Yönetim']];
 // departman → sekmeler (1_Mimari/EKRAN-ENVANTERI.md "Yeni sekme" sütunu, soldan sağa). anahtar = sol alt menü maddesinin data-* değeri
 const _KBK_SEKME={
   operasyon:{baslik:'Operasyon',kutu:'sidebarOperasyon',oz:'data-ot',liste:[['anasayfa','Bugün'],['turlar','Turlar'],['transfer','Transfer'],['tahsis','Tahsisler'],['hesap','Hesaplaşma'],['mutabakat','Araç mutabakatı'],['oren','Ören yeri'],['tanim','Tanımlar']]},
-  rezervasyon:{baslik:'Rezervasyon',kutu:'sidebarRezv',oz:'data-rt',liste:[['ekran','Rezervasyonlar'],['oteller','Oteller'],['demo','Monitör']]},
+  // 'deadline' sol alt menüde madde değil, listedeki "⏳ Deadline" düğmesi (rzDeadlinePanelTog) — G-051: sekme olarak da var (düğme yerinde)
+  rezervasyon:{baslik:'Rezervasyon',kutu:'sidebarRezv',oz:'data-rt',liste:[['ekran','Rezervasyonlar'],['oteller','Oteller'],['demo','Monitör'],['deadline','Deadline']]},
   magmuh:{baslik:'Mağaza',kutu:'sidebarMagaza',oz:'data-mt',liste:[['firmalar','Mağazalar'],['muh','Muhasebe'],['plan','Operasyon'],['tahsilat','Tahsilatlar'],['ekstre','Ekstre'],['kalem','Kalemler'],['rehber','Rehber analizi']]}
 };
 let _kbkGozcu=null;
-function _kbkIstek(){ try{ return localStorage.getItem(_KBK_LS)==='1'; }catch(e){ return false; } }
-// gerçek rol yönetici mi (rol önizlemede de: yönetici başka rolün gözünden bakarken yeni menü açık kalır)
-function _kbkYonetici(){ try{ return ((typeof _rolGercek!=='undefined'&&_rolGercek)||sbRol)==='yonetici'; }catch(e){ return false; } }
 function _kbkGenis(){ try{ return !(window.matchMedia&&matchMedia('(max-width:980px)').matches); }catch(e){ return true; } }
 function _kbkAcik(){ return document.documentElement.classList.contains('kbk2'); }
-// tek karar noktası: istek + yönetici + geniş ekran → sınıf ve çerçeve; değilse hepsi geri alınır
+// tek karar noktası: geniş ekran → sınıf ve çerçeve; dar ekranda hepsi geri alınır
 function _kbkUygula(){
-  const ac=_kbkIstek()&&_kbkYonetici()&&_kbkGenis();
+  const ac=_kbkGenis();
   if(ac&&!_kbkAcik()){ document.documentElement.classList.add('kbk2'); _kbkKur(); }
   else if(!ac&&_kbkAcik()){ _kbkSok(); document.documentElement.classList.remove('kbk2'); }
   if(ac) _kbkGuncelle();
 }
-function kbkAnahtar(){
-  if(!_kbkYonetici()){ showToast('Yeni menü denemesi yalnız yöneticiye açık','error'); return; }
-  const yeni=!_kbkIstek();
-  try{ localStorage.setItem(_KBK_LS,yeni?'1':'0'); }catch(e){}
-  _kbkUygula();
-  if(yeni&&!_kbkGenis()) showToast('Yeni menü açıldı — telefon / dar ekranda bugünkü görünüm kullanılır',null,4500);
-  else showToast(yeni?'Yeni menü (deneme) açıldı':'Yeni menü kapatıldı — eski görünüm',null,2500);
-}
+function _kbkTik(){ setTimeout(()=>{ try{ _kbkGuncelle(); }catch(e){} },0); } // sayfa içi düğmeler (ör. Deadline) sekme / rozet durumunu değiştirebilir
 function _kbkKur(){
-  if(!document.getElementById('kbkRail')){ const r=document.createElement('nav'); r.id='kbkRail'; r.setAttribute('aria-label','Departmanlar'); document.body.insertBefore(r,document.body.firstChild); }
+  if(!document.getElementById('kbkRail')){ const r=document.createElement('nav'); r.id='kbkRail'; r.setAttribute('aria-label','Departmanlar'); const nb=document.querySelector('body > .navbar'); document.body.insertBefore(r,nb||document.body.firstChild); } // üst çubuğun hemen önüne (deneme ortamının şeridi body'nin ilk öğesi kalır)
   const kap=document.querySelector('.main-content .container');
   if(kap&&!document.getElementById('kbkSekme')){ const s=document.createElement('div'); s.id='kbkSekme'; s.style.display='none'; kap.insertBefore(s,kap.firstChild); }
-  // ürün ekranı: "Paketi Kaydet" + "Başka paket aç" sol menünün dibinden sayfa başlığına (aynı öğeler taşınır; kapatınca yerine döner)
+  // ürün ekranı: "Başka paket aç" sol menünün dibinden sayfa başlığına (aynı öğe taşınır; dar ekranda yerine döner). Yeri sayfaya göre: _kbkAyakYer
   const tb=document.getElementById('pkgTabBar'), sp=document.getElementById('sidebarPkg');
   const ayak=sp&&sp.querySelector(':scope > .sidebar-pkg-footer');
   if(tb&&ayak){ ayak.setAttribute('data-kbk-tasindi','1'); tb.appendChild(ayak); }
+  document.addEventListener('click',_kbkTik,true);
+  try{ _araKur(); }catch(e){} // G-050: üst çubukta her yerden arama
   if(tb&&!document.getElementById('kbkBolumSec')){ const sel=document.createElement('select'); sel.id='kbkBolumSec'; sel.title='Bölüme git'; sel.style.display='none';
     sel.onchange=function(){ const i=+this.value; this.value=''; const L=_kbkBolumler(); if(L[i]) L[i].click(); }; tb.appendChild(sel); }
   if(window.MutationObserver&&!_kbkGozcu){
@@ -4054,33 +4065,50 @@ function _kbkKur(){
 }
 function _kbkSok(){
   if(_kbkGozcu){ try{ _kbkGozcu.disconnect(); }catch(e){} _kbkGozcu=null; }
+  document.removeEventListener('click',_kbkTik,true);
   const sp=document.getElementById('sidebarPkg'), ayak=document.querySelector('.sidebar-pkg-footer[data-kbk-tasindi]');
-  if(ayak){ ayak.removeAttribute('data-kbk-tasindi'); if(sp) sp.appendChild(ayak); }
-  ['kbkRail','kbkSekme','kbkBolumSec'].forEach(id=>{ const el=document.getElementById(id); if(el) el.remove(); });
+  if(ayak){ ayak.removeAttribute('data-kbk-tasindi'); if(sp){ const son=sp.lastChild; sp.insertBefore(ayak,(son&&son.nodeType===3)?son:null); } } // eski yerine, boşluk düğümüne kadar birebir
+  ['kbkRail','kbkSekme','kbkBolumSec','kbkAra'].forEach(id=>{ const el=document.getElementById(id); if(el) el.remove(); });
 }
 function _kbkBolumler(){ return [...document.querySelectorAll('#sidebarPkg > .sidebar-list > .pkg-section-item')]; }
 function kbkGit(pg){ showPage(pg,document.querySelector('.side-nav .nav-tab[data-page="'+pg+'"]')); }
-function kbkSekme(dep,anahtar){ const c=_KBK_SEKME[dep]; if(!c) return; const el=document.querySelector('#'+c.kutu+' .pkg-section-item['+c.oz+'="'+anahtar+'"]'); if(el) el.click(); }
+function kbkSekme(dep,anahtar){ const c=_KBK_SEKME[dep]; if(!c) return;
+  if(dep==='rezervasyon'&&(anahtar==='deadline'||anahtar==='ekran')){ // Deadline = rezervasyon listesi + deadline paneli açık; Rezervasyonlar = panel kapalı
+    const liste=document.querySelector('#'+c.kutu+' .pkg-section-item['+c.oz+'="ekran"]'); const listede=_kbkRzListede();
+    if(anahtar==='ekran'||!listede){ if(liste) liste.click(); }
+    if(!!window._rzDlAcik!==(anahtar==='deadline')) rzDeadlinePanelTog();
+    _kbkGuncelle(); return; }
+  const el=document.querySelector('#'+c.kutu+' .pkg-section-item['+c.oz+'="'+anahtar+'"]'); if(el) el.click(); }
+function _kbkRzListede(){ const el=document.querySelector('#sidebarRezv .pkg-section-item[data-rt="ekran"]'); return !!el&&el.classList.contains('active-ops'); }
+function _kbkRozet(el){ if(!el) return ''; const rz=[...el.querySelectorAll('span')].find(s=>s.style.display!=='none'&&/^\d+$/.test(s.textContent.trim())&&+s.textContent>0); return rz?rz.textContent.trim():''; }
+// "Başka paket aç" nerede dursun: ürün sekme çubuğu; Sunum sayfasında (çubuk yok) sayfanın kendi başlık satırı
+function _kbkAyakYer(){ const ayak=document.querySelector('.sidebar-pkg-footer[data-kbk-tasindi]'); if(!ayak) return;
+  const hedef=(_curPage==='sunum'&&document.querySelector('#page-sunum > div'))||document.getElementById('pkgTabBar');
+  if(hedef&&ayak.parentElement!==hedef) hedef.appendChild(ayak); }
 function _kbkRailHTML(){
   const tabs=[...document.querySelectorAll('.side-nav .nav-tab[data-page]')];
   const aktif=(tabs.find(t=>t.classList.contains('active'))||{getAttribute:()=>''}).getAttribute('data-page');
   const logo=(document.querySelector('.navbar .brand img')||{}).src||'';
   const dugme=([pg,ik,ad])=>{ const t=tabs.find(x=>x.getAttribute('data-page')===pg); if(!t||t.style.display==='none') return '';
-    const rz=[...t.querySelectorAll('span')].find(s=>s.style.display!=='none'&&/^\d+$/.test(s.textContent.trim())); // menüdeki sayı rozeti (ör. Ana Sayfa uyarı sayısı)
-    return '<button type="button" data-kbk-page="'+pg+'" class="'+(pg===aktif?'on':'')+'" title="'+esc(t.textContent.replace(/\s+/g,' ').trim())+'" onclick="kbkGit(\''+pg+'\')"><svg class="ic" aria-hidden="true"><use href="#i-'+ik+'"/></svg><span>'+ad+'</span>'+(rz?'<i>'+esc(rz.textContent.trim())+'</i>':'')+'</button>'; };
+    const rz=_kbkRozet(t); // menüdeki sayı rozeti (Ana Sayfa: görev + duyuru; Operasyon / Rezervasyon / Uçak: yeni no-show bildirimi)
+    return '<button type="button" data-kbk-page="'+pg+'" class="'+(pg===aktif?'on':'')+'" title="'+esc(t.textContent.replace(/\s+/g,' ').trim())+'" onclick="kbkGit(\''+pg+'\')"><svg class="ic" aria-hidden="true"><use href="#i-'+ik+'"/></svg><span>'+ad+'</span>'+(rz?'<i>'+esc(rz)+'</i>':'')+'</button>'; };
   return (logo?'<img src="'+logo+'" alt="" onclick="kbkGit(\'paketlerim\')" title="Bugün">':'')
     +_KBK_RAIL.filter(x=>x[0]!=='yonetim').map(dugme).join('')+'<span class="sp"></span>'+_KBK_RAIL.filter(x=>x[0]==='yonetim').map(dugme).join('');
 }
 function _kbkSekmeHTML(){
   const c=_KBK_SEKME[_curPage]; if(!c) return '';
   const kutu=document.getElementById(c.kutu); if(!kutu||kutu.style.display==='none') return '';
-  const d=c.liste.map(([k,ad])=>{ const el=kutu.querySelector('.pkg-section-item['+c.oz+'="'+k+'"]'); if(!el||el.style.display==='none') return '';
-    const on=el.classList.contains('active-ops');
-    return '<button type="button" role="tab" data-kbk-sekme="'+k+'" aria-selected="'+(on?'true':'false')+'" class="'+(on?'on':'')+'" onclick="kbkSekme(\''+_curPage+'\',\''+k+'\')">'+ad+'</button>'; }).join('');
+  const dl=_curPage==='rezervasyon'&&!!window._rzDlAcik&&_kbkRzListede(); // Deadline paneli açık
+  const d=c.liste.map(([k,ad])=>{ let on, rz='';
+    if(k==='deadline'){ const btn=document.getElementById('rzDlBtn'); if(!btn) return ''; on=dl; rz=_kbkRozet(btn); }
+    else { const el=kutu.querySelector('.pkg-section-item['+c.oz+'="'+k+'"]'); if(!el||el.style.display==='none') return '';
+      on=el.classList.contains('active-ops')&&!(dl&&k==='ekran'); rz=_kbkRozet(el); }
+    return '<button type="button" role="tab" data-kbk-sekme="'+k+'" aria-selected="'+(on?'true':'false')+'" class="'+(on?'on':'')+'" onclick="kbkSekme(\''+_curPage+'\',\''+k+'\')">'+ad+(rz?'<i>'+esc(rz)+'</i>':'')+'</button>'; }).join('');
   return d?'<h1>'+c.baslik+'</h1><div class="kbk-tabs" role="tablist">'+d+'</div>':'';
 }
 function _kbkGuncelle(){
   if(!_kbkAcik()) return;
+  _kbkAyakYer();
   const r=document.getElementById('kbkRail');
   if(r){ const h=_kbkRailHTML(); if(r._kbkH!==h){ r._kbkH=h; r.innerHTML=h; } }
   const s=document.getElementById('kbkSekme');
@@ -4093,6 +4121,191 @@ function _kbkGuncelle(){
     if(sel._kbkH!==h){ sel._kbkH=h; sel.innerHTML=h; } sel.style.display=h?'':'none'; }
 }
 try{ document.addEventListener('DOMContentLoaded',()=>{ try{ _kbkUygula(); }catch(e){} window.addEventListener('resize',()=>{ try{ _kbkUygula(); }catch(e){} }); }); }catch(e){}
+// ═══ HER YERDEN ARAMA (G-050) — üst çubukta arama kutusu; yalnız yeni kabukta (html.kbk2, >980 px), bütün rollerde ═══
+// • Tek kaynak: SAF fonksiyon araBul(sorgu, veri, rol) → [{grup, baslik, alt, ac, ikon}]. Ekran yalnız bunu çizer.
+//   `ac` bir tariftir ({t:'rezv',id} …); kaydı _araCalistir BUGÜNKÜ açma fonksiyonlarıyla açar (rzAc, gbDosya, loadPackage …).
+// • Hiçbir şey YAZMAZ, ağ çağrısı yapmaz: veri bellekteki önbelleklerden toplanır (_araVeri); "son baktıkların" yalnız bu cihazda (localStorage).
+// • Yetki: kullanıcının göremediği sayfanın grubundan sonuç gelmez (_ACL / _PAGEGRP — yeni kural yok). Fiyat hiçbir satırda yok.
+// • Gizlilik: yolcu ADI yalnız adla aranıp eşleştiğinde ve yalnız eşleşen kişi gösterilir; cihazda saklanan "son" listesinde ad / voucher YOK (yalnız kayıt kimliği).
+const _ARA_LS='dmc_araSon', _ARA_GRUP_MAX=5, _ARA_SON_MAX=6;
+const _ARA_AYLAR=['ocak','subat','mart','nisan','mayis','haziran','temmuz','agustos','eylul','ekim','kasim','aralik'];
+// İşlem: sabit kısa liste. sayfa = hangi sayfanın yetkisi; yaz = düzenleme yetkisi ('e') gerekir
+const _ARA_ISLEM=[
+  {k:'yeniRezv',ad:'Yeni rezervasyon',alt:'Rezervasyon',sayfa:'rezervasyon',yaz:true},
+  {k:'sejour',ad:"Sejour'dan aktar",alt:'Rezervasyon',sayfa:'rezervasyon',yaz:true},
+  {k:'transfer',ad:'Transfer (bugün)',alt:'Operasyon',sayfa:'operasyon',yaz:false},
+  {k:'yeniUrun',ad:'Yeni ürün',alt:'Ürün',sayfa:'paket',yaz:true}];
+let _araV=null, _araS=[], _araI=0, _araKapatT=null;
+
+function _araIzin(rol,sayfa){ if(!rol) return 'e'; const m=_ACL[rol]||_ACL.beklemede; return m[_PAGEGRP[sayfa]||'home']||'-'; } // _acl ile aynı tablo; rol parametreli (saf)
+function _araKelimeBas(metin,jetonlar){ const k=metin.split(' '); return jetonlar.every(j=>k.some(w=>w.startsWith(j))); }
+function _araTarihTR(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||'')); return m?m[3]+'.'+m[2]+'.'+m[1]:''; }
+
+// veri üstünde bir kez kurulan arama dizini (tuş başına yeniden _norm yapılmaz)
+function _araDizin(veri){
+  if(veri._ix) return veri._ix;
+  const pk=new Map((veri.paketler||[]).map(p=>[p.id,p])), opAd=new Map((veri.operatorler||[]).map(o=>[o.id,o.ad||'']));
+  const ix={pk,opAd};
+  ix.rezv=(veri.rezv||[]).map(r=>({r,v:_norm(r.voucher||'').replace(/\s+/g,''),kisi:(r.musteriler||[]).map(m=>({m,n:_norm(((m.ad||'')+' '+(m.soyad||'')).trim().replace(/\s+/g,' '))})).filter(x=>x.n)}));
+  ix.sefer=(veri.seferler||[]).map(s=>({s,n:_norm([].concat(s.kodlar||[],s.adlar||[],s.ops||[]).join(' '))}));
+  ix.urun=(veri.paketler||[]).map(p=>({p,n:_norm(urunAraMetin(p)),kod:_norm(p.paketKodu||''),kodAd:_norm((p.paketKodu||'')+' '+(p.paketAdi||''))}));
+  ix.tanim=[].concat(
+    (veri.oteller||[]).map((o,i)=>({tur:'Otel',sayfa:'rezervasyon',ad:o&&o.ad,ek:o&&o.sehir,ikon:'bed',ac:{t:'otel',i}})),
+    (veri.operatorler||[]).map(o=>({tur:'Operatör',sayfa:'opdetay',ad:o&&o.ad,ek:'',ikon:'building',ac:{t:'operator',id:o.id}})),
+    (veri.rehberler||[]).map(o=>({tur:'Rehber',sayfa:'operasyon',ad:o&&o.ad,ek:o&&o.dil,ikon:'users',ac:{t:'rehber',ad:(o&&o.ad)||''}})),
+    (veri.tasimacilar||[]).map((o,i)=>({tur:'Taşımacı',sayfa:'operasyon',ad:o&&o.ad,ek:'',ikon:'bus',ac:{t:'tasimaci',i}}))
+  ).filter(x=>String(x.ad||'').trim()).map(x=>Object.assign(x,{n:_norm(x.ad)}));
+  return veri._ix=ix;
+}
+// satır üreticiler (arama sonucu ve "son baktıkların" aynı satırı kullanır)
+function _araRezvSatir(ix,r,kisi){
+  const p=ix.pk.get(r.pkgId), kod=(p&&p.paketKodu)||r.urunKod||(((r.kartlar||[])[0]||{}).otel)||'';
+  const giris=r.kalkis||((r.kartlar||[]).find(k=>k.baslangic)||{}).baslangic||'';
+  const durum=r.durum==='iptal'?'İptal':r.tip!=='urun'?'':((r.kartlar||[]).length?'Açıldı':'Açılım bekliyor');
+  const n=(r.musteriler||[]).length;
+  return {grup:'Rezervasyon',ikon:'users',baslik:[String(r.voucher||'').trim()||'(voucher yok)',kod,r.operator].filter(Boolean).join(' · '),
+    alt:[kisi?(((kisi.soyad||'')+' '+(kisi.ad||'')).trim()):'',_araTarihTR(giris),n?n+' kişi':'',durum].filter(Boolean).join(' · '),ac:{t:'rezv',id:r.id}};
+}
+function _araSeferSatir(s){
+  return {grup:'Sefer',ikon:'calendar',baslik:[(s.kodlar||[]).join(' + ')||s.ad,(s.ops||[]).join(' + '),_araTarihTR(s.kalkis)].filter(Boolean).join(' · '),
+    alt:[(s.pax||0)+' kişi',s.rehber?'rehber '+s.rehber:'rehber atanmadı'].join(' · '),ac:{t:'sefer',id:s.id}};
+}
+function _araUrunSatir(ix,p,disKod){
+  return {grup:'Ürün',ikon:'box',baslik:[p.paketKodu,p.paketAdi].filter(Boolean).join(' · ')||'(adsız ürün)',
+    alt:[ix.opAd.get(p.operatorId),p.destinasyon,p.gece?p.gece+' gece':'',disKod?'Sejour / operatör kodu: '+disKod:''].filter(Boolean).join(' · '),ac:{t:'urun',id:p.id}};
+}
+
+// sorgu → {metin:[…], gun, ay, yil} ("cap7 28.12", "cap7 aralık", "cap7 28 aralık 2026")
+function _araSorguCoz(jetonlar){
+  const c={metin:[],gun:0,ay:0,yil:0}; const sayi=[];
+  jetonlar.forEach(j=>{ let m;
+    if((m=/^(\d{1,2})[.\/-](\d{1,2})(?:[.\/-](\d{2,4}))?\.?$/.exec(j))&&+m[1]>=1&&+m[1]<=31&&+m[2]>=1&&+m[2]<=12){ c.gun=+m[1]; c.ay=+m[2]; if(m[3]) c.yil=+(m[3].length===2?'20'+m[3]:m[3]); return; }
+    const ai=j.length>=3?_ARA_AYLAR.findIndex(a=>a.startsWith(j)):-1; if(ai>=0){ c.ay=ai+1; return; }
+    if(/^\d{1,4}$/.test(j)){ sayi.push(j); return; }
+    c.metin.push(j); });
+  // çıplak sayı: yanında ay adı varsa gün / yıl; yoksa metindir (ör. ürün kodundaki rakam)
+  sayi.forEach(j=>{ if(c.ay&&!c.gun&&+j>=1&&+j<=31&&j.length<=2){ c.gun=+j; return; } if(c.ay&&j.length===4&&!c.yil){ c.yil=+j; return; } c.metin.push(j); });
+  return c;
+}
+
+// SAF: yalnız parametrelerini okur. veri: {rezv, paketler, operatorler, seferler, oteller, rehberler, tasimacilar, son, bugun}
+function araBul(sorgu, veri, rol){
+  veri=veri||{}; const ix=_araDizin(veri); const izin=s=>_araIzin(rol,s);
+  const gRezv=izin('rezervasyon')!=='-', gOps=izin('operasyon')!=='-', gUrun=izin('paket')!=='-';
+  const q=_norm(sorgu||'').replace(/\s+/g,' ').trim(); const out=[];
+  if(!q){ // odak var, yazı yok → son baktıkların
+    (veri.son||[]).forEach(x=>{ let s=null;
+      if(x.t==='rezv'&&gRezv){ const e=ix.rezv.find(y=>y.r.id===x.id); if(e) s=_araRezvSatir(ix,e.r,null); }
+      else if(x.t==='sefer'&&gOps){ const e=ix.sefer.find(y=>y.s.id===x.id); if(e) s=_araSeferSatir(e.s); }
+      else if(x.t==='urun'&&gUrun){ const p=ix.pk.get(x.id); if(p) s=_araUrunSatir(ix,p,''); }
+      if(s&&out.length<_ARA_SON_MAX){ s.tur=s.grup; s.grup='Son baktıkların'; out.push(s); } });
+    return out;
+  }
+  const jeton=q.split(' '), qv=q.replace(/ /g,''); const uzun=q.length>=2;
+  // 1) Rezervasyon — voucher (tam › baştan › içinden), sonra yolcu adı / soyadı (kelime başından)
+  if(gRezv&&uzun){ const L=[];
+    for(const e of ix.rezv){ let sira=-1, kisi=null;
+      if(e.v&&e.v.includes(qv)) sira=e.v===qv?0:e.v.startsWith(qv)?1:2;
+      else { const k=e.kisi.find(x=>_araKelimeBas(x.n,jeton)); if(k){ sira=3; kisi=k.m; } }
+      if(sira>=0) L.push({sira,e,kisi}); }
+    L.sort((a,b)=>a.sira-b.sira||String(b.e.r.kalkis||'').localeCompare(String(a.e.r.kalkis||'')));
+    L.slice(0,_ARA_GRUP_MAX).forEach(x=>out.push(_araRezvSatir(ix,x.e.r,x.kisi)));
+  }
+  // 2) Sefer — ürün kodu / adı + tarih
+  if(gOps){ const c=_araSorguCoz(jeton);
+    if((c.metin.length&&c.metin.join('').length>=2)||c.gun||c.ay){ const bugun=String(veri.bugun||'');
+      const L=ix.sefer.filter(e=>{ const k=String(e.s.kalkis||'');
+        if(c.ay&&+k.slice(5,7)!==c.ay) return false; if(c.gun&&+k.slice(8,10)!==c.gun) return false; if(c.yil&&+k.slice(0,4)!==c.yil) return false;
+        return c.metin.every(j=>e.n.includes(j)); });
+      const ileri=k=>k>=bugun; // önce yaklaşanlar (yakından uzağa), sonra geçmiş (yeniden eskiye)
+      L.sort((a,b)=>{ const ka=String(a.s.kalkis||''), kb=String(b.s.kalkis||''); if(ileri(ka)!==ileri(kb)) return ileri(ka)?-1:1; return ileri(ka)?ka.localeCompare(kb):kb.localeCompare(ka); });
+      L.slice(0,_ARA_GRUP_MAX).forEach(e=>out.push(_araSeferSatir(e.s)));
+    }
+  }
+  // 3) Ürün — Paket Kodu, "Sejour / operatör kodu", ad (üç kodlu arama: urunAraMetin). Fiyat yok.
+  if(gUrun&&uzun){ const L=[];
+    for(const e of ix.urun){ if(!jeton.every(j=>e.n.includes(j))) continue;
+      const dis=jeton.every(j=>e.kodAd.includes(j))?'':(urunDisKodlar(e.p).find(d=>jeton.some(j=>_norm(d).includes(j)))||'');
+      L.push({e,dis,sira:(e.kod===q?0:e.kod.startsWith(q)?1:dis&&_norm(dis)===q?1:2)+(pkgDurum(e.p)==='arsiv'?10:0)}); }
+    L.sort((a,b)=>a.sira-b.sira||a.e.kod.localeCompare(b.e.kod));
+    L.slice(0,_ARA_GRUP_MAX).forEach(x=>out.push(_araUrunSatir(ix,x.e.p,x.dis)));
+  }
+  // 4) Otel / operatör / rehber / taşımacı — ad
+  if(uzun){ const L=ix.tanim.filter(x=>izin(x.sayfa)!=='-'&&jeton.every(j=>x.n.includes(j)));
+    L.sort((a,b)=>(a.n.startsWith(q)?0:1)-(b.n.startsWith(q)?0:1)||a.n.localeCompare(b.n));
+    L.slice(0,_ARA_GRUP_MAX).forEach(x=>out.push({grup:'Tanım',ikon:x.ikon,baslik:String(x.ad).trim(),alt:[x.tur,x.ek].filter(Boolean).join(' · '),ac:x.ac}));
+  }
+  // 5) İşlem — yazılana uyanlar; rakamla başlayan ve hiçbir rezervasyonla tam eşleşmeyen sorguda "bu voucher'la başlat"
+  const islemIzin=o=>{ const v=izin(o.sayfa); return o.yaz?v==='e':v!=='-'; };
+  const yeni=_ARA_ISLEM[0]; let voucherla=false;
+  if(/^\d[0-9a-z-]{3,}$/.test(qv)&&jeton.length===1&&islemIzin(yeni)&&!ix.rezv.some(e=>e.v===qv)){ voucherla=true;
+    const ham=String(sorgu).trim(); out.push({grup:'İşlem',ikon:'plus',baslik:yeni.ad,alt:ham+" voucher'ıyla başlat",ac:{t:'islem',k:yeni.k,voucher:ham}}); }
+  if(uzun) _ARA_ISLEM.forEach(o=>{ if(!islemIzin(o)||(voucherla&&o===yeni)) return; if(_araKelimeBas(_norm(o.ad).replace(/[()']/g,' '),jeton)) out.push({grup:'İşlem',ikon:'plus',baslik:o.ad,alt:o.alt,ac:{t:'islem',k:o.k}}); });
+  return out;
+}
+
+// ── veri toplama (bellekten; eğitim kayıtları gizliyken eg* süzgeçleri onları zaten vermez) ──
+function _araSonOku(){ try{ const L=JSON.parse(localStorage.getItem(_ARA_LS)||'[]'); return Array.isArray(L)?L.filter(x=>x&&x.t&&x.id):[]; }catch(e){ return []; } }
+// kayıt açılınca (rzAc / opsTdAc / doLoad) çağrılır: yalnız tür + kimlik saklanır
+function _araSonEkle(t,id){ if(!id||!_kbkAcik()) return; try{ const L=_araSonOku().filter(x=>!(x.t===t&&x.id===id)); L.unshift({t,id}); localStorage.setItem(_ARA_LS,JSON.stringify(L.slice(0,_ARA_SON_MAX*2))); }catch(e){} }
+function _araVeri(){
+  const t=getTanimlar()||{}; const paketler=egPkgs()||[]; let seferler=[];
+  if(_acl('operasyon')!=='-'){ try{ const G=egitimGizli(); const pk=new Map((getPackages()||[]).map(p=>[p.id,p])); const reh=new Map((t.rehberler||[]).map(r=>[r.id,r.ad||'']));
+    seferler=_ogResolve().filter(g=>g&&g.tarih).filter(g=>{ if(!G.var) return true; const ids=(g.uyeler||[]).map(u=>u.pkgId).concat(g.sefer?[g.sefer.pkgId]:[]); return !(ids.length&&ids.every(id=>G.pkgId(id))); })
+      .map(g=>{ const ids=[...new Set((g.uyeler||[]).map(u=>u.pkgId).concat(g.sefer?[g.sefer.pkgId]:[]))];
+        return {id:g.id,ad:g.ad||'',kodlar:g.urunler||[],adlar:ids.map(id=>(pk.get(id)||{}).paketAdi||'').filter(Boolean),ops:g.ops||[],kalkis:g.tarih,pax:g.pax||0,rehber:reh.get(g.rehberId)||''}; });
+  }catch(e){ seferler=[]; } }
+  let tasimacilar=[]; try{ tasimacilar=_afList(); }catch(e){}
+  return {rezv:egRezv()||[],paketler,operatorler:egOps()||[],seferler,oteller:Array.isArray(t.oteller)?t.oteller:[],rehberler:Array.isArray(t.rehberler)?t.rehberler:[],tasimacilar,son:_araSonOku(),bugun:new Date().toISOString().slice(0,10)};
+}
+
+// ── ekran ──
+function _araKutuHTML(){ const mac=/Mac|iPhone|iPad/.test(navigator.platform||'');
+  return '<svg class="ic"><use href="#i-search"/></svg><input id="kbkAraInp" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="kbkAraKutu" aria-label="Her yerden arama" placeholder="Voucher, yolcu, ürün, sefer ara…" onfocus="araOdak()" oninput="araCiz()" onkeydown="araTus(event)" onblur="araBirak()"><kbd>'+(mac?'⌘K':'Ctrl K')+'</kbd><div id="kbkAraKutu" class="kbk-pop" role="listbox" style="display:none"></div>'; }
+function _araKur(){ if(document.getElementById('kbkAra')) return; const nb=document.querySelector('body > .navbar'), br=nb&&nb.querySelector('.brand'); if(!br) return;
+  const d=document.createElement('div'); d.id='kbkAra'; d.innerHTML=_araKutuHTML(); br.insertAdjacentElement('afterend',d); }
+function araOdak(){ clearTimeout(_araKapatT); _araV=_araVeri(); araCiz(); }
+function araBirak(){ clearTimeout(_araKapatT); _araKapatT=setTimeout(araKapat,150); }
+function araKapat(){ const k=document.getElementById('kbkAraKutu'), i=document.getElementById('kbkAraInp'); if(k){ k.style.display='none'; k.innerHTML=''; } if(i) i.setAttribute('aria-expanded','false'); _araS=[]; _araV=null; }
+function araCiz(){
+  const inp=document.getElementById('kbkAraInp'), k=document.getElementById('kbkAraKutu'); if(!inp||!k) return;
+  if(!_araV) _araV=_araVeri();
+  _araS=araBul(inp.value,_araV,sbRol); _araI=0;
+  if(!_araS.length){ const bos=inp.value.trim().length>=2; k.innerHTML=bos?'<div class="gr">Sonuç yok</div>':''; k.style.display=bos?'':'none'; inp.setAttribute('aria-expanded',bos?'true':'false'); return; }
+  let h='', grup='';
+  _araS.forEach((s,i)=>{ if(s.grup!==grup){ grup=s.grup; h+='<div class="gr">'+esc(grup)+'</div>'; }
+    h+='<div class="it'+(i===0?' on':'')+'" role="option" id="kbkAraS'+i+'" aria-selected="'+(i===0)+'" data-i="'+i+'" onmousedown="event.preventDefault()" onclick="araSec('+i+')" onmousemove="_araVurgu('+i+')"><svg class="ic"><use href="#i-'+s.ikon+'"/></svg><div><b>'+esc(s.baslik)+'</b>'+(s.alt?'<small>'+esc(s.alt)+'</small>':'')+'</div><span class="k">↵ aç</span></div>'; });
+  k.innerHTML=h; k.style.display=''; inp.setAttribute('aria-expanded','true'); inp.setAttribute('aria-activedescendant','kbkAraS0');
+}
+function _araVurgu(i){ if(i===_araI||!_araS[i]) return; const k=document.getElementById('kbkAraKutu'); if(!k) return;
+  k.querySelectorAll('.it').forEach(el=>{ const on=+el.getAttribute('data-i')===i; el.classList.toggle('on',on); el.setAttribute('aria-selected',on); });
+  _araI=i; const inp=document.getElementById('kbkAraInp'); if(inp) inp.setAttribute('aria-activedescendant','kbkAraS'+i); }
+function araTus(e){
+  if(e.key==='Escape'){ e.preventDefault(); const inp=e.target; if(inp.value){ inp.value=''; } araKapat(); inp.blur(); return; }
+  if(!_araS.length) return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); const n=_araS.length; const i=(_araI+(e.key==='ArrowDown'?1:n-1))%n; _araVurgu(i); const el=document.getElementById('kbkAraS'+i); if(el&&el.scrollIntoView) el.scrollIntoView({block:'nearest'}); }
+  else if(e.key==='Enter'){ e.preventDefault(); araSec(_araI); }
+}
+function araSec(i){ const s=_araS[i]; if(!s) return; const inp=document.getElementById('kbkAraInp'); if(inp){ inp.value=''; inp.blur(); } araKapat(); _araCalistir(s.ac); }
+// tarif → bugünkü açma fonksiyonu
+function _araCalistir(ac){
+  const sayfa=pg=>{ if(_curPage!==pg) showPage(pg, document.querySelector('.side-nav .nav-tab[data-page="'+pg+'"]')); };
+  if(ac.t==='rezv'){ sayfa('rezervasyon'); rzAc(ac.id); }
+  else if(ac.t==='sefer'){ sayfa('operasyon'); gbDosya(ac.id); }
+  else if(ac.t==='urun'){ loadPackage(ac.id); }
+  else if(ac.t==='operator'){ showOpPackages(ac.id); }
+  else if(ac.t==='otel'){ sayfa('rezervasyon'); rzTab('oteller'); rzOtelEdit(ac.i); }
+  else if(ac.t==='rehber'){ sayfa('operasyon'); opsTab('tanim'); opsTanimCat('rehberler'); _rehFilter=ac.ad; renderOpsTanim(); }
+  else if(ac.t==='tasimaci'){ sayfa('operasyon'); opsTab('tanim'); opsTanimCat('aracFirmalari'); afDetay(ac.i); }
+  else if(ac.t==='islem'){
+    if(ac.k==='yeniRezv'){ sayfa('rezervasyon'); rzTab('ekran'); rzYeni(ac.voucher||''); }
+    else if(ac.k==='sejour'){ sayfa('rezervasyon'); rzTab('ekran'); const f=document.getElementById('rzSejourFile'); if(f) f.click(); }
+    else if(ac.k==='transfer'){ sayfa('operasyon'); opsTab('transfer'); opsTrBugun(); }
+    else if(ac.k==='yeniUrun'){ newPackage(); }
+  }
+}
+// ⌘K / Ctrl+K: yalnız yeni kabuk açıkken (kutu DOM'da varken)
+document.addEventListener('keydown',function(e){ if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&(e.key==='k'||e.key==='K')){ const inp=document.getElementById('kbkAraInp'); if(!inp) return; e.preventDefault(); inp.focus(); inp.select(); } });
 // ═══════════════ DASHBOARD ═══════════════
 let _dashCalYear  = new Date().getFullYear();
 let _dashCalMonth = new Date().getMonth();
@@ -5879,6 +6092,7 @@ function loadPackage(id){
 function doLoad(id){
   const pkg=getPackages().find(p=>p.id===id);
   if(!pkg) return;
+  try{ _araSonEkle('urun',id); }catch(e){}
   if(id!==_urunOtoYeniId) _urunOtoYeniId=null;
   currentId=id; localStorage.setItem('dmc_lastPkg',id); fillForm(pkg); isDirty=false;
   try{ urunKodOneriCiz(); }catch(e){}
@@ -11321,7 +11535,7 @@ function _applyRoleNav(){
     while(el&&!el.classList.contains('nav-group')){ if(el.classList&&el.classList.contains('nav-tab')&&el.style.display!=='none') vis=true; el=el.nextElementSibling; }
     g2.style.display=vis?'':'none';
   });
-  try{ _kbkUygula(); }catch(e){} // G-049: yeni menü (deneme) — rol belli olunca; yalnız yönetici
+  try{ _kbkUygula(); }catch(e){} // yeni kabuk: rol görünürlüğü değişince şerit + sekmeler tazelenir
 }
 function _roBanner(show){ let b=document.getElementById('roBar'); if(show){ if(!b){ b=document.createElement('div'); b.id='roBar'; b.textContent='Salt-okunur — bu bölümde yalnızca görüntüleme yetkiniz var'; document.body.appendChild(b); } b.style.display=''; } else if(b){ b.style.display='none'; } }
 // ═══ ROL ÖNİZLEME (yönetici başka rolün gözünden bakar) ═══
@@ -17217,7 +17431,7 @@ function _sjPansCiz(){
     +'<span style="margin-left:auto"></span><button class="btn btn-outline" onclick="sjPansKapat()">Şimdi değil</button>'
     +'<button class="btn btn-primary" id="sjPansUygulaBtn" onclick="sjPansUygula()"'+(sec.length?'':' disabled style="opacity:.5"')+'>Seçili '+sec.length+' kartı düzelt…</button></div></div>';
 }
-function rzYeni(){ document.getElementById('rzYeniAdim1').style.display=''; document.getElementById('rzYeniAdim2').style.display='none'; window._rzYeniK=''; document.getElementById('rzTipModal').classList.add('open'); }
+function rzYeni(voucher){ window._rzYeniVoucher=typeof voucher==='string'?voucher:''; /* G-050: aramadan "bu voucher'la başlat"; düğmeden gelince boş */ document.getElementById('rzYeniAdim1').style.display=''; document.getElementById('rzYeniAdim2').style.display='none'; window._rzYeniK=''; document.getElementById('rzTipModal').classList.add('open'); }
 
 // ═══ G-009: operasyon/290-operasyon-ana dosyasından taşındı ═══
 // Operasyon tarihleri: ürünün kalkış takvimi + REZERVASYONLARDAN gelen kalkışlar (takvimde olmayan tarihli rezervasyonlar da tur oluşturur)
@@ -17305,10 +17519,10 @@ function rzYeniOtelKaydet(){
 }
 function rzYeniTip(tip){
   document.getElementById('rzTipModal').classList.remove('open');
-  const r={id:genId(),tip,operator:'',voucher:'',pkgId:'',urunKod:'',kalkis:'',satisTarihi:new Date().toISOString().slice(0,10),not:'',odaKomp:'',ukartlar:[],opUcusNot:'',musteriler:[],kartlar:[],transferler:[]};
+  const r={id:genId(),tip,operator:'',voucher:String(window._rzYeniVoucher||''),pkgId:'',urunKod:'',kalkis:'',satisTarihi:new Date().toISOString().slice(0,10),not:'',odaKomp:'',ukartlar:[],opUcusNot:'',musteriler:[],kartlar:[],transferler:[]};
   _rzTaslakAc(r); rzAc(r.id); // G-038: kayıt, kimlik (voucher / ürün / müşteri) girilince yazılır — bkz. rzSave
 }
-function rzAc(id){ _navPush(); if(_rzTaslak&&_rzTaslak.id!==id) _rzTaslak=null; _rzCur=id; try{localStorage.setItem('dmc_lastRezv',id);}catch(e){} _rzPanelAc(); document.querySelectorAll('.rz-navitem').forEach(el=>el.classList.toggle('active-ops',el.getAttribute('data-rt')==='ekran')); rzDetay(); }
+function rzAc(id){ _navPush(); try{ _araSonEkle('rezv',id); }catch(e){} if(_rzTaslak&&_rzTaslak.id!==id) _rzTaslak=null; _rzCur=id; try{localStorage.setItem('dmc_lastRezv',id);}catch(e){} _rzPanelAc(); document.querySelectorAll('.rz-navitem').forEach(el=>el.classList.toggle('active-ops',el.getAttribute('data-rt')==='ekran')); rzDetay(); }
 function rzSil(){
   const r=rzR(); if(!r) return;
   showConfirm('🗑️','Rezervasyonu Sil',(r.operator||'')+' / '+(r.voucher||'—')+' silinecek.','Evet, Sil',()=>{
@@ -20723,7 +20937,6 @@ function _userMenuAc(ev){
   const it=(txt,fn)=>'<div onclick="var m=document.getElementById(\'userMenu\');if(m)m.remove();'+fn+'" style="padding:10px 13px;font-size:.85rem;font-weight:600;cursor:pointer;border-radius:9px;color:var(--text)" onmouseover="this.style.background=\'var(--light)\'" onmouseout="this.style.background=\'transparent\'">'+txt+'</div>';
   let h=it('🔄 Buluttan tam eşitle','_tamEsitle()')+it('🌙 Açık / koyu tema','toggleDark()')+it('🔑 Şifremi değiştir','openPwModal()');
   if(sbRol==='yonetici') h+=it('👥 Ekip paneli','showPage(&quot;ekip&quot;)');
-  if(sbRol==='yonetici') h+=it('🧪 Yeni menü (deneme) · '+(_kbkIstek()?'kapat':'aç'),'kbkAnahtar()'); // G-049
   h+=it('🚪 Çıkış yap','doLogout()');
   m.innerHTML=h;
   document.body.appendChild(m);
@@ -26005,7 +26218,7 @@ function _opsBolumSor(pkgId,kalkis,bols){
 // G-012b: tur dosyası bir bölüme süzülmüşken (rehber portalı / bölüm kartı) yalnız o bölümün transfer kartı eşleşir — rehber öbür bölümün aracını görmesin.
 // Süzgeç yokken ya da satır bölüm kartı değilken (bölünmemiş sefer) davranış aynı.
 function _tdTrfBolUyar(E,r){ try{ if(!r||!r.bolum||!window._tdBolumF) return true; if(_tdBolumSayisi(E)<2) return true; return String(r.bolum)===String(window._tdBolumF); }catch(e){ return true; } }
-function opsTdAc(gid,bolum){ _navPush(); if(bolum!==undefined) window._tdBolumF=String(bolum||''); gid=_ogMaterialize(gid); _tdGid=gid; _tdTab='yolcu'; try{localStorage.setItem('dmc_lastTd',gid);}catch(e){} renderOpsGrup(); }
+function opsTdAc(gid,bolum){ _navPush(); if(bolum!==undefined) window._tdBolumF=String(bolum||''); gid=_ogMaterialize(gid); _tdGid=gid; try{ _araSonEkle('sefer',gid); }catch(e){} _tdTab='yolcu'; try{localStorage.setItem('dmc_lastTd',gid);}catch(e){} renderOpsGrup(); }
 function opsTdKapat(){ try{localStorage.removeItem('dmc_lastTd');}catch(e){}
   _tdGid=null;
   if(_navGecmis.length){ navGeri(); return; }
