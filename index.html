@@ -3364,7 +3364,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v915 · 14.12.2026';
+const APP_VER='v916 · 14.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -27956,12 +27956,41 @@ function _mmSeferKey(tarih,firmaIdRaw,pkgId,kalkis){ return tarih+'|'+firmaIdRaw
 function _mmRowNorm(r){ try{ if(r&&!r.sefer&&r.parts&&r.parts[0]&&r.parts[0].pkgId){ r.sefer={pkgId:r.parts[0].pkgId,kalkis:r.parts[0].kalkis}; if(!r.uyeler||!r.uyeler.length) r.uyeler=[{pkgId:r.sefer.pkgId,kalkis:r.sefer.kalkis}]; } }catch(e){} return r; }
 function _mmRowKey(r){ _mmRowNorm(r); return (r&&r.sefer)?_mmSeferKey(r.tarih,r.firmaId,r.sefer.pkgId,r.sefer.kalkis):''; }
 // program satırları → Map(seferKey → üye sefer kümesi); kayıt geçerli = anahtarı var VE kendi seferi o turun üyesi
-function _mmGecerliMap(rows){ const m=new Map(); (rows||[]).forEach(r=>{ const k=_mmRowKey(r); if(k) m.set(k,new Set((r.uyeler||[]).map(x=>x.pkgId+'|'+x.kalkis))); m.set('O|'+r.tarih+'|'+r.firmaId+'|'+r.kod,true); }); return m; }
+function _mmGecerliMap(rows){ const m=new Map(); (rows||[]).forEach(r=>{ const k=_mmRowKey(r); if(k) m.set(k,new Set((r.uyeler||[]).map(x=>x.pkgId+'|'+x.kalkis))); m.set('O|'+r.tarih+'|'+r.firmaId+'|'+r.kod,true); }); m._rows=rows||[]; return m; }
 function _mmKayitGecerli(k,map){ if(!k||!map) return false;
-  if(!k.seferKey) return !!(k.otoKey&&map.has('O|'+k.otoKey)); // damgasız eski kayıt: kod anahtarı programda varsa geçerli
+  if(!k.seferKey) return !!(k.otoKey&&(map.has('O|'+k.otoKey)||_mmOtoSatirVar(k.otoKey,map._rows))); // damgasız eski kayıt: kod anahtarı programda varsa geçerli (G-048: dış kodla da)
   if(!map.has(k.seferKey)) return false; if(!k.sefer) return true; return map.get(k.seferKey).has(k.sefer.pkgId+'|'+k.sefer.kalkis); }
 function _mmKodTemel(kod){ return String(kod||'').split('+').map(x=>_norm(x.replace(/×\d+$/,'').replace(/\s+G\d+$/,'').trim())).filter(Boolean); }
 function _mmKodUyar(kayitKod,satirKod){ const a=_mmKodTemel(kayitKod), b=_mmKodTemel(satirKod); return a.some(x=>b.includes(x)); } // CAP7×2 ↔ CAP7 ✓, LYK7 ↔ CAP7 ✗
+// ── G-048: DAMGASIZ eski kayıt (seferKey yok; otoKey = tarih|firma|KOD) ↔ program satırı: kod karşılaştırması G-041 kuralından geçer ──
+// Program satırının kodu ürünün BUGÜNKÜ paketKodu'dur; damgasız kayıt yazıldığı günün kodunu taşır. Ürün kodu değişip eski kod üründe
+// "Sejour / operatör kodu" (disKod) olarak durdukça kayıt aynı satırla eşleşir. Yalnız SATIRIN KENDİ ürünlerine bakılır (sefer + üyeler)
+// → aynı kodlu başka yıl ürünü karışmaz. Her yerde önce BİREBİR anahtar denenir; dış kod alanı boşken sonuç eskisiyle aynıdır.
+// Hiçbiri veri yazmaz (damgalama yalnız _mmKayitDamgala'da, yazma yetkili senkronda).
+function _mmSatirUrunler(r){ const ids=[]; const ek=x=>{ if(x&&x.pkgId&&!ids.includes(x.pkgId)) ids.push(x.pkgId); };
+  try{ ek(r&&r.sefer); ((r&&r.uyeler)||[]).forEach(ek); ((r&&r.parts)||[]).forEach(ek); }catch(e){}
+  if(!ids.length) return []; const P=getPackages(); return ids.map(id=>P.find(p=>p.id===id)).filter(Boolean); }
+// 'CAP7 G2×2 + LYK7' → [{b:'CAP7',s:'G2'},{b:'CAP7',s:'G2'},{b:'LYK7',s:''}] (×N açılır; bölüm eki ayrı tutulur)
+function _mmKodAc(kod){ const out=[]; String(kod||'').split('+').forEach(x=>{ x=x.trim(); if(!x) return; let n=1, s='';
+    const mx=/×(\d+)$/.exec(x); if(mx){ n=Math.max(1,+mx[1]||1); x=x.slice(0,mx.index).trim(); }
+    const mg=/\s+G(\d+)$/.exec(x); if(mg){ s='G'+mg[1]; x=x.slice(0,mg.index).trim(); }
+    if(!x) return; for(let i=0;i<Math.min(n,20);i++) out.push({b:x,s}); }); return out; }
+// kaydın kodu ↔ satırın kodu: parça parça (sıra önemsiz); parça = aynı kod YA DA satırın bir ürünü iki kodu da taşıyor (paketKodu / dış kod)
+function _mmOtoKodEs(kayitKod,r){ if(!r) return false; if(String(kayitKod)===String(r.kod)) return true;
+  const A=_mmKodAc(kayitKod), B=_mmKodAc(r.kod); if(!A.length||A.length!==B.length) return false;
+  let U=null; const ayni=(a,b)=>a.s===b.s&&_norm(a.b)===_norm(b.b);
+  const dis=(a,b)=>{ if(a.s!==b.s) return false; if(!U) U=_mmSatirUrunler(r); return U.some(p=>urunKodEslesir(p,a.b)&&urunKodEslesir(p,b.b)); };
+  const kalan=B.slice(); const al=f=>a=>{ const i=kalan.findIndex(b=>f(a,b)); if(i<0) return true; kalan.splice(i,1); return false; };
+  const A2=A.filter(al(ayni)); return A2.filter(al(dis)).length===0; }
+function _mmOtoKeyCoz(ok){ const p=String(ok||'').split('|'); return p.length<3?null:{tarih:p[0],firma:p.slice(1,-1).join('|'),kod:p[p.length-1]}; }
+function _mmOtoKeyEs(ok,r){ if(!ok||!r) return false; if(ok===r.tarih+'|'+r.firmaId+'|'+r.kod) return true;
+  const o=_mmOtoKeyCoz(ok); return !!o&&o.tarih===String(r.tarih)&&o.firma===String(r.firmaId)&&_mmOtoKodEs(o.kod,r); }
+// damgasız kaydın anahtarı bu satırlardan birinde var mı (birebir ya da dış kodla)
+function _mmOtoSatirVar(ok,rows){ const o=_mmOtoKeyCoz(ok); if(!o) return false;
+  return (rows||[]).some(r=>r&&o.tarih===String(r.tarih)&&o.firma===String(r.firmaId)&&_mmOtoKodEs(o.kod,r)); }
+// öksüz kayıt ↔ satır "aynı temel kod" ölçütü (_mmKodUyar) + satırın ürünlerinden biri kaydın eski kodunu dış kod olarak taşıyorsa
+function _mmKodUyarSatir(kayitKod,r){ if(_mmKodUyar(kayitKod,r&&r.kod)) return true;
+  const a=_mmKodAc(kayitKod); if(!a.length) return false; const U=_mmSatirUrunler(r); return U.some(p=>a.some(x=>urunKodEslesir(p,x.b))); }
 // G-022: "DOKUNULMUŞ KAYIT" ölçütü TEK yerde. Bir kaydı düşüren / boş sayan / başkasının yerine geçiren HER yol bunu sorar
 // (kalıntı temizliği, boş şablon → dolu kayıt, birleştirme, atama devri, tarih takibi). Dokunulmuş kayıt kendiliğinden SİLİNMEZ.
 // Dokunulmuş = mağaza bildirimi kaydedilmiş (magOnay; "satış yok" dahil) · kalemde elle giriş izi (ciro yazılmış — '0' dahil —, durum, ödeme tarihi)
@@ -28034,6 +28063,9 @@ function _mmKayitEsle(L,r,gecerliMap){
   const uygun=k=>k.tip!=='tahsilat'&&(!k.silindi||!_mmDokunuldu(k));
   let mev=sk?(L.find(k=>!k.silindi&&uygun(k)&&k.seferKey===sk&&(!k.sefer||uyeK0.has(k.sefer.pkgId+'|'+k.sefer.kalkis)))||L.find(k=>uygun(k)&&k.seferKey===sk&&(!k.sefer||uyeK0.has(k.sefer.pkgId+'|'+k.sefer.kalkis)))):null;
   if(!mev) mev=L.find(k=>!k.silindi&&uygun(k)&&!k.seferKey&&k.otoKey===zKey)||L.find(k=>uygun(k)&&!k.seferKey&&k.otoKey===zKey)||null;
+  // G-048: damgasız kaydın kodu eski (ürün kodu değişti, eski kod üründe dış kod) → yine bu satırın kaydı. Anahtarı programda birebir duran kayıt başka satırındır, alınmaz.
+  if(!mev){ const disK=k=>uygun(k)&&!k.seferKey&&!!k.otoKey&&k.otoKey!==zKey&&!(gecerliMap&&gecerliMap.has('O|'+k.otoKey))&&_mmOtoKeyEs(k.otoKey,r);
+    mev=L.find(k=>!k.silindi&&disK(k))||L.find(disK)||null; }
   // dokunulmuş öksüz kayıt var mı? (birleşme/dağılma/iptal sonrası eski kayıt) — ana kayıt doluysa bunlar ona katılır
   let aday=[];
   try{
@@ -28044,7 +28076,7 @@ function _mmKayitEsle(L,r,gecerliMap){
       aday=L.filter(k=>k!==mev&&!k.silindi&&k.tip!=='tahsilat'&&k.tarih===r.tarih&&String(k.firmaId)===String(fid)&&(k.magaza||'')===mag&&_mmDokunuldu(k)
         &&!_mmKayitGecerli(k,gecerliMap)
         &&(k.sefer&&uyeK.has(k.sefer.pkgId+'|'+k.sefer.kalkis) // kendi seferi bu turun üyesi
-           || (_mmKodUyar(k.kod,r.kod)&&(k.sefer?uyeKal.has(k.sefer.kalkis):(!k.kalkis||uyeKal.has(k.kalkis)))))); // ya da aynı temel kod + aynı kalkış (iptal/birleşme kalıntısı)
+           || (_mmKodUyarSatir(k.kod,r)&&(k.sefer?uyeKal.has(k.sefer.kalkis):(!k.kalkis||uyeKal.has(k.kalkis)))))); // ya da aynı temel kod + aynı kalkış (iptal/birleşme kalıntısı)
       const tam=k=>(k.sefer&&r.sefer&&k.sefer.pkgId===r.sefer.pkgId&&k.sefer.kalkis===r.sefer.kalkis)?1:0;
       aday.sort((a,b)=>(tam(b)-tam(a))||(_mmHesap(b).mag-_mmHesap(a).mag)); // önce kendi seferi, sonra en dolu
     }
@@ -28076,7 +28108,7 @@ function _mmZiyaretSenk(){
         const all=getOperasyon();
         L.forEach(k=>{
           if(k.silindi||k.tip==='tahsilat'||!k.otoKey||!dok(k)||!k.kalkis||!k.firmaId) return;
-          if(k.seferKey?_mmKayitGecerli(k,gecerliS0):gecerli0.has(k.otoKey)) return; // programda karşılığı var → öksüz değil
+          if(k.seferKey?_mmKayitGecerli(k,gecerliS0):(gecerli0.has(k.otoKey)||_mmOtoSatirVar(k.otoKey,gecerliS0._rows))) return; // programda karşılığı var → öksüz değil (G-048: dış kodla da)
           const fm=_moFirmalar().find(f=>f.id===k.firmaId); if(!fm) return;
           const sube=(fm.subeler||[]).find(x=>(x.ad||x.sehir||'')===(k.magaza||''));
           const val=fm.id+(sube?'|'+sube.id:'');
@@ -28135,7 +28167,7 @@ function _mmZiyaretSenk(){
       const gecerli=new Set(_tum.map(r=>r.tarih+'|'+r.firmaId+'|'+r.kod)); const gecerliS=_mmGecerliMap(_tum);
       L.forEach(k=>{
         if(k.silindi||k.tip==='tahsilat'||(!k.otoKey&&!k.seferKey)) return;
-        if(k.seferKey?_mmKayitGecerli(k,gecerliS):gecerli.has(k.otoKey)){ if(k.progDisi){ delete k.progDisi; disi++; } return; }
+        if(k.seferKey?_mmKayitGecerli(k,gecerliS):(gecerli.has(k.otoKey)||_mmOtoSatirVar(k.otoKey,_tum))){ if(k.progDisi){ delete k.progDisi; disi++; } return; } // G-048: dış kodla da
         const eski=String(k.seferKey||k.otoKey).split('|')[0]<pencBas; // ziyaret günü program penceresinin dışında
         if(_mmDokunuldu(k)){ // bildirim / giriş izi var — SİLİNMEZ
           if(!eski&&!k.progDisi){ k.progDisi=bugun; disi++; disiYeni++; try{ _hataKaydet('MAĞAZA/program dışı',_mmKayitEtiket(k)+' — tur programında karşılığı kalmadı; kayıt KORUNDU'); }catch(e2){} }
@@ -28285,9 +28317,10 @@ function renderMagMuh(){
   try{
     const bugun=_opsToday();
     const mev=new Set(getMagMuhAktif().flatMap(k=>[k.otoKey,k.seferKey]).filter(Boolean));
+    const damgasiz=getMagMuhAktif().filter(k=>!k.seferKey&&k.otoKey); // G-048: eski kodlu damgasız kayıt da "kaydı açılmış" sayılır
     planL=(_moSatirlar(bugun)||[]).filter(r=>{ const t=String(_pdate(r.tarih)||r.tarih||'');
         const donem=_mmAralik?((!window._mmBasF||t>=window._mmBasF)&&(!window._mmBitF||t<=window._mmBitF)):(t.slice(0,7)===_mmAy);
-        return r.firmaId&&donem&&String(r.tarih)>bugun&&!mev.has(r.tarih+'|'+r.firmaId+'|'+r.kod)&&!(_mmRowKey(r)&&mev.has(_mmRowKey(r))); })
+        return r.firmaId&&donem&&String(r.tarih)>bugun&&!mev.has(r.tarih+'|'+r.firmaId+'|'+r.kod)&&!(_mmRowKey(r)&&mev.has(_mmRowKey(r)))&&!damgasiz.some(k=>_mmOtoKeyEs(k.otoKey,r)); })
       .map(r=>{ let ad='',sube=''; try{ const cz=_moAtaCoz(r.firmaId); ad=(cz.f&&cz.f.ad)||''; sube=cz.sube?(cz.sube.ad||cz.sube.sehir||''):''; }catch(e){}
         return {plan:true,planKey:r.tarih+'|'+r.firmaId+'|'+r.kod,tarih:r.tarih,kalkis:(r.sefer&&r.sefer.kalkis)||(r.parts&&r.parts[0]&&r.parts[0].kalkis)||'',kod:r.kod,op:r.op||'',sefer:r.sefer||null,rehberAd:r.rehber||'',pax:r.pax||'',firmaAd:ad,magaza:sube,para:'EUR'}; });
     if(_mmFirmaF) planL=planL.filter(r=>{ try{ const cz=_moAtaCoz(r.planKey.split('|')[1]); return cz.f&&cz.f.id===_mmFirmaF; }catch(e){ return false; } });
@@ -28690,14 +28723,17 @@ function _mmYuvaSatirlar(pkgId,kalkis,gi,mi){
 function _mmSatirKaydi(L,r,alinan){
   const sk=_mmRowKey(r), ok=r.tarih+'|'+r.firmaId+'|'+r.kod;
   const c=L.filter(k=>!k.silindi&&k.tip!=='tahsilat'&&!(alinan&&alinan.has(k.id))&&(k.seferKey?k.seferKey===sk:k.otoKey===ok));
-  return c.find(k=>k.kod===r.kod)||c[0]||null;
+  return c.find(k=>k.kod===r.kod)||c[0]
+    ||L.find(k=>!k.silindi&&k.tip!=='tahsilat'&&!(alinan&&alinan.has(k.id))&&!k.seferKey&&_mmOtoKeyEs(k.otoKey,r))||null; // G-048: damgasız kayıt, eski kod üründe dış kod
 }
 // kaydın program yuvası (yoksa null: elle açılmış / programda karşılığı kalmamış kayıt)
 function _mmKayitYuva(k){
   try{
     if(!k||k.tip==='tahsilat'||(!k.seferKey&&!k.otoKey)) return null;
     const bas=_isoAdd(String(k.kalkis||_pdate(k.tarih)||_opsToday()).slice(0,10),-45);
-    const rows=(_moSatirlar(bas)||[]).filter(r=>r.firmaId&&(k.seferKey?_mmRowKey(r)===k.seferKey:(r.tarih+'|'+r.firmaId+'|'+r.kod)===k.otoKey));
+    const tum=(_moSatirlar(bas)||[]).filter(r=>r.firmaId);
+    let rows=tum.filter(r=>k.seferKey?_mmRowKey(r)===k.seferKey:(r.tarih+'|'+r.firmaId+'|'+r.kod)===k.otoKey);
+    if(!rows.length&&!k.seferKey) rows=tum.filter(r=>_mmOtoKeyEs(k.otoKey,r)); // G-048: ürün kodu değişmiş, eski kod dış kod
     const r=rows.find(x=>x.kod===k.kod)||rows[0]; const p=r&&r.parts&&r.parts[0]; const m=p&&/_g(\d+)_(\d+)$/.exec(String(p.key||''));
     if(!m) return null;
     return {pkgId:p.pkgId,kalkis:p.kalkis,gi:+m[1],mi:+m[2],oto:_isoAdd(p.kalkis,+m[1]),tarih:r.tarih};
@@ -28734,7 +28770,8 @@ function _mmTarihTakip(L,rows){
     const oto=_isoAdd(p.kalkis,+m[1]); if(r.tarih===oto) return; // düzeltme yok
     const eskiSk=_mmSeferKey(oto,r.firmaId,r.sefer.pkgId,r.sefer.kalkis); if(gk.has(eskiSk)) return; // program gününde aynı tur + mağazanın başka satırı var → o kayıt onundur
     const sk=_mmRowKey(r); const eskiOk=oto+'|'+r.firmaId+'|'+r.kod;
-    const ad=L.filter(k=>!k.silindi&&k.tip!=='tahsilat'&&(k.seferKey?k.seferKey===eskiSk:k.otoKey===eskiOk)&&_pdate(k.tarih)===oto);
+    const rOto=Object.assign({},r,{tarih:oto}); // G-048: aynı satır, program gününde — damgasız kayıt dış kodla da tanınır
+    const ad=L.filter(k=>!k.silindi&&k.tip!=='tahsilat'&&(k.seferKey?k.seferKey===eskiSk:(k.otoKey===eskiOk||_mmOtoKeyEs(k.otoKey,rOto)))&&_pdate(k.tarih)===oto);
     const k=ad.find(x=>x.kod===r.kod)||ad[0]; if(!k) return;
     const yeni=L.filter(x=>x!==k&&!x.silindi&&x.tip!=='tahsilat'&&x.seferKey===sk);
     if(yeni.some(_mmDokunuldu)) return; // iki dolu kayıt → kullanıcı karar verir
