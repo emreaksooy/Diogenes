@@ -2099,6 +2099,11 @@ tr.knt-kisit td{background:var(--light);padding:8px 10px}
 .kft-form select,.kft-form input,.kft-form textarea,.kft-menu input{padding:6px 8px;border:1.5px solid var(--border);border-radius:7px;font:inherit;font-size:.82rem;background:var(--bg);color:var(--text)}
 .kft-not{margin-top:8px;font-size:.78rem;color:var(--muted)}
 .kft-bilgi{color:var(--muted);text-align:left!important;padding:12px!important}
+/* G-069 (v936): Uçuş adımı havalimanı tablosu — ad / hub giriş kutuları; örnek uçuş satırı. Şablon kartı kendi içinde kayar, sayfa yatay kaymaz */
+.hzt .hzt-ad{width:150px;text-align:left;font-weight:700}
+.hzt .hzt-hub{width:60px;text-transform:uppercase}
+.hzt tr.hzt-ornek td{background:var(--light);padding:10px}
+#page-paket.ub-sekmeli.ub-s-program #card-sablon{max-width:100%;overflow-x:auto}
 /* G-066 (v934): Gönder adımı */
 .gnd-baslik{font-size:.8rem;font-weight:700;color:var(--muted);margin:16px 0 6px}
 .gnd-satir{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -2174,7 +2179,8 @@ tr.knt-kisit td{background:var(--light);padding:8px 10px}
   #page-paket.ub-sekmeli .gun-card.gun-kapali{padding-top:8px;padding-bottom:8px;margin-bottom:6px}
   #page-paket.ub-sekmeli .akt-form.akt-kapali{display:none}
 }
-@media(min-width:1280px){
+/* G-069 (v936): iki sütun 1401 px'ten itibaren — 1180–1400 px'te sağ sütundaki Şablon kartı yatay taşıyordu; o aralıkta kartlar günlerin ALTINA iner (tek sütun) */
+@media(min-width:1401px){
   body:has(#page-paket.active.ub-sekmeli.ub-s-program) .container{max-width:1560px}
   #page-paket.ub-sekmeli.ub-s-program #sectionStash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start}
   #page-paket.ub-sekmeli.ub-s-program #sectionStash > .card{grid-column:2;min-width:0}
@@ -2805,7 +2811,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
     <!-- v932 (G-062): TEK tablo — havalimanı · günler · zam · geçerli sezon (havalimanSuppleri; zam YALNIZ burada girilir). Ara uçuşlardan önceye alındı. urun/102 -->
     <div class="card" id="card-havzam">
       <div class="card-title"><svg class="ic"><use href="#i-plane"/></svg> Gelinebilecek Havalimanları ve Zamları</div>
-      <p class="section-tip">Zam: o havalimanından kalkışta kişi başı fiyat farkı. Günler ve geçerli sezon kalkış tarihlerinden hesaplanır. Havalimanı ekleme / çıkarma ve kalkış tarihleri “Kalkış ve fiyat” adımındadır.</p>
+      <p class="section-tip">Zam: o havalimanından kalkışta kişi başı fiyat farkı. Günler ve geçerli sezon kalkış tarihlerinden hesaplanır. Kalkış tarihleri “Kalkış ve fiyat” adımındaki tablodan girilir.</p>
       <div id="havalimanZamlari"></div>
     </div>
     <!-- v927 (G-059): "Uçuş Bilgileri" kartı ikiye bölündü — ara uçuşlar (Uçuş adımı) · gelinebilecek havalimanları + kalkış tarihleri (Kalkış ve fiyat adımı). Alan id'leri ve iç sıra aynen -->
@@ -2819,6 +2825,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
       <div class="card-title"><svg class="ic"><use href="#i-calendar"/></svg> Kalkışlar ve Sezon Fiyatları</div>
       <p class="section-tip">Sütun = sezon, satır = kalkış havalimanı. Tarihe tıklayıp sezonunu değiştirin ya da silin; hücredeki “+” o sezona kalkış ekler. Fiyatlar alttaki satırlarda hücrede düzenlenir (ok tuşları, Enter, Excel'den yapıştırma).</p>
       <div id="kalkisTablo"></div>
+      <p class="section-tip" id="kftUcusNot" style="margin:8px 0 0">Havalimanı eklemek / çıkarmak için → <button type="button" class="kft-dug" onclick="_scrollToCard('card-havzam')">Uçuş</button></p>
     </div>
     <!-- v931 (G-064): MTZ ve garanti kalkış. "Minimum katılımcı" Kimlik adımındaki #pax alanının AYNISI (yeni alan değil). motor/219 + urun/101 -->
     <div class="card" id="card-mtz">
@@ -2930,7 +2937,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
         </label>
         </span>
       </div>
-      <p style="font-size:.76rem;color:var(--muted);margin-bottom:.7rem">Havalimanlarında seçilen tarihler burada otomatik görünür. Fiyat girdikçe sezonlar oluşur (en düşük = A). EZZ supplementini buradan ayarlayın.</p>
+      <p style="font-size:.76rem;color:var(--muted);margin-bottom:.7rem">Havalimanlarında seçilen tarihler burada otomatik görünür. Sezon harfi siz değiştirmedikçe aynı kalır (sıralamak için: Kalkış ve fiyat tablosunda “Fiyata göre sırala”). EZZ supplementini buradan ayarlayın.</p>
       <div id="otelUrunBox"></div>
       <div id="sezonlarTablosu"></div>
     </div>
@@ -3735,7 +3742,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v934 · 15.12.2026';
+const APP_VER='v936 · 15.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -4410,9 +4417,10 @@ function _initSecCollapse(){
 }
 function _secCollapseAll(){ document.querySelectorAll('#sectionStash > .card').forEach(card=>{ card.classList.add('collapsed'); const c=card.querySelector(':scope > .card-title .sec-chev'); if(c) c.textContent='▸'; }); }
 function _scrollToCard(cardId) {
-  const card = document.getElementById(cardId);
+  let hedefId=cardId; try{ hedefId=_ubKartYonlendir(cardId); }catch(e){} // G-069: adımlı görünümde gizli kart → bugünkü karşılığı
+  const card = document.getElementById(hedefId);
   if (!card) return;
-  try{ urunSekmeKartGoster(cardId); }catch(e){} // v902 (G-034 P7): kart başka sekmedeyse önce o sekme
+  try{ urunSekmeKartGoster(hedefId); }catch(e){} // v902 (G-034 P7): kart başka sekmedeyse önce o sekme
   if(card.classList.contains('collapsed')) _secToggle(card);
   card.scrollIntoView({ behavior: 'smooth', block: 'start' });
   card.classList.add('section-flash');
@@ -6194,6 +6202,14 @@ function orenGirisDahil(pl){ return !(pl&&pl.giris==='degil'); }
 function orenGirisSet(i,v){ const p=orenPlani[i]; if(!p) return; if(v==='degil') p.giris='degil'; else { delete p.giris; delete p.girisNot; } renderOrenPlani(); markDirty(); }
 // Kayda giden düz biçim: seçilmemiş satır atılır; "dahil" satırda giriş alanı tutulmaz; boş not tutulmaz.
 function orenPlaniDuz(L){ return JSON.parse(JSON.stringify((L||[]).filter(p=>p&&p.yeriId))).map(p=>{ if(p.giris!=='degil'){ delete p.giris; delete p.girisNot; } else { const n=String(p.girisNot||'').replace(/\s+/g,' ').trim(); if(n) p.girisNot=n; else delete p.girisNot; } return p; }); }
+// G-069 (v936): ekranda TEK seçim — iki veri alanı (odeme + giris) birlikte yazılır. Veri biçimi aynı; Ören yeri sayfası (odeme) bozulmaz.
+//   muzekart = Dahil · Müzekart (odeme:'muzekart', giris yok) · misafir = Dahil değil · misafir öder (odeme:'misafir', giris:'degil') · diger = Dahil değil · diğer (odeme:'muzekart', giris:'degil')
+//   eski = "dahil" + "misafir öder" birleşimi (eski kayıtlarda olabilir): olduğu gibi gösterilir, seçim değişmedikçe veri değişmez.
+const _OREN_SECIM=[['muzekart','Dahil · Müzekart'],['misafir','Dahil değil · misafir öder'],['diger','Dahil değil · diğer']];
+function orenSecim(p){ const d=orenGirisDahil(p), m=!!(p&&p.odeme==='misafir'); return d?(m?'eski':'muzekart'):(m?'misafir':'diger'); }
+function orenSecimSet(i,v){ const p=orenPlani[i]; if(!p||!_OREN_SECIM.some(x=>x[0]===v)) return false;
+  if(v==='muzekart'){ p.odeme='muzekart'; delete p.giris; delete p.girisNot; } else { p.odeme=(v==='misafir')?'misafir':'muzekart'; p.giris='degil'; }
+  renderOrenPlani(); markDirty(); return true; }
 function addOrenPlani(){ orenPlani.push({yeriId:'',gun:1,odeme:'muzekart'}); renderOrenPlani(); markDirty(); }
 function renderOrenPlani(){
   const el=document.getElementById('orenPlani'); if(!el) return;
@@ -6207,15 +6223,9 @@ function renderOrenPlani(){
           ${defs.map(d=>`<option value="${d.id}" ${p.yeriId===d.id?'selected':''}>${esc(d.ad||'(adsız)')}</option>`).join('')}
         </select></div>
       <div class="field" style="width:110px;margin-bottom:0"><label>Turun günü</label><input type="number" min="1" value="${p.gun||1}" oninput="orenPlani[${i}].gun=+this.value||1;markDirty()"></div>
-      <div class="field" style="width:150px;margin-bottom:0"><label>Ödeme</label>
-        <select oninput="orenPlani[${i}].odeme=this.value;markDirty()">
-          <option value="muzekart" ${p.odeme!=='misafir'?'selected':''}>Müzekart (biz)</option>
-          <option value="misafir" ${p.odeme==='misafir'?'selected':''}>Misafir öder</option>
-        </select></div>
-      <div class="field" style="width:130px;margin-bottom:0"><label>Giriş</label>
-        <select data-oren-giris oninput="orenGirisSet(${i},this.value)">
-          <option value="dahil" ${orenGirisDahil(p)?'selected':''}>Dahil</option>
-          <option value="degil" ${orenGirisDahil(p)?'':'selected'}>Dahil değil</option>
+      <div class="field" style="width:230px;margin-bottom:0"><label>Giriş ücreti</label>
+        <select data-oren-secim oninput="orenSecimSet(${i},this.value)">
+          ${_OREN_SECIM.map(x=>`<option value="${x[0]}" ${orenSecim(p)===x[0]?'selected':''}>${x[1]}</option>`).join('')}${orenSecim(p)==='eski'?'<option value="eski" selected>Dahil · misafir öder (eski kayıt)</option>':''}
         </select></div>
       ${orenGirisDahil(p)?'':`<div class="field" style="flex:1;min-width:160px;margin-bottom:0"><label>Not (dahil değil)</label><input data-oren-not value="${esc(p.girisNot||'')}" oninput="orenPlani[${i}].girisNot=this.value;markDirty()" placeholder="örn. yolcu öder · opsiyonel tur içinde"></div>`}
       <button onclick="removeRow(orenPlani,${i},renderOrenPlani)" style="flex-shrink:0;background:#fee2e2;color:#dc2626;border:none;border-radius:6px;width:32px;height:38px;cursor:pointer;font-size:15px;margin-bottom:1px">×</button>
@@ -6866,7 +6876,7 @@ function clearForm(){
   document.getElementById('marginPct').value=25;
   ucuslar=[];oteller=[];ornekOteller={};transferler=[];gunler=[];_gunAcik.clear();_aktAcik.clear();aktiviteler=[];ekstraMaliyetler=[];havalimanSuppleri=[];orenPlani=[];if(document.getElementById('orenPlani'))renderOrenPlani();
   fiyatlandirma=[];sezonlar=[];cocukFiyatiAktif=false;_airportCalStates={};_havAcik=new Set();uzatma=_uzatmaBos(); _usbFormYukle(null);
-  try{ sunumBolumler={}; gonderimKaydi=[]; }catch(e){} // G-066: Gönder kutusu burada ÇİZİLMEZ (çizim formu okur; yarı temizlenmiş formda eski tarihleri geri yazardı) — adım açılınca çizilir
+  try{ sunumBolumler={}; gonderimKaydi=[]; sunumDili=''; }catch(e){} // G-066: Gönder kutusu burada ÇİZİLMEZ (çizim formu okur; yarı temizlenmiş formda eski tarihleri geri yazardı) — adım açılınca çizilir
   otelUrun=false; otelBebekUst=2; otelCocukUst=13; otelMaxCocuk=2; { const _oc=document.getElementById('otelUrunChk'); if(_oc)_oc.checked=false; }
   const cbx=document.getElementById('cocukFiyatiCheckbox'); if(cbx) cbx.checked=false;
   const _uoc=document.getElementById('pkgUcakOperatorde'); if(_uoc) _uoc.checked=false;
@@ -8738,6 +8748,10 @@ function _ubFiyatGorur(){ try{ return _rzFiyatGorur()||_acl('paket')==='e'; }cat
 // Eski bölüm adları (kayıtlı adresler, başka ekranlardan gelen bağlantılar): beş bölümün bugünkü karşılığı
 const _UB_ESKI={sablon:'program',satis:'kalkis',takvim:'kalkis'};
 let _ubSekme='kimlik';
+// G-069 (v936): eski havalimanı kartı (card-ucus) adımlı görünümde hiç yok — işi Uçuş adımındaki tablo (ekle / çıkar / hub / örnek uçuş) ve Kalkış tablosu (tarihler) karşılıyor. "Tümünü göster"de durur.
+const _UB_YALNIZ_TUMU=['card-ucus'];
+// Adımlı görünümde gizli karta giden bağlantı (soldaki menü, "takvim" adresi) onun bugünkü karşılığına gider: kalkış tarihleri = Kalkış ve fiyat tablosu
+function _ubKartYonlendir(id){ return (!_ubTumu()&&id==='card-ucus')?'card-kalkistablo':id; }
 function _ubTumu(){ try{ return localStorage.getItem('dmc_urunTumu')==='1'; }catch(e){ return false; } }
 function _ubKartSekme(id){ return _UB_KART[id]||'kimlik'; }
 function urunSekmeUygula(){
@@ -8746,9 +8760,10 @@ function urunSekmeUygula(){
   pg.classList.toggle('ub-sekmeli',!tumu);
   _UB_SEKMELER.forEach(s=>pg.classList.toggle('ub-s-'+s,!tumu&&s===_ubSekme));
   const fg=_ubFiyatGorur();
-  document.querySelectorAll('#sectionStash > .card').forEach(k=>k.classList.toggle('ub-gizli',(!fg&&_UB_FIYAT_KART.includes(k.id))||(tumu?_UB_YALNIZ_ADIMLI.includes(k.id):_ubKartSekme(k.id)!==_ubSekme))); // "Gönder" ve kalkış tablosu kartı eski düzende yok (orada Çıktılar sayfası / eski giriş alanları var)
+  document.querySelectorAll('#sectionStash > .card').forEach(k=>k.classList.toggle('ub-gizli',(!fg&&_UB_FIYAT_KART.includes(k.id))||(tumu?_UB_YALNIZ_ADIMLI.includes(k.id):(_UB_YALNIZ_TUMU.includes(k.id)||_ubKartSekme(k.id)!==_ubSekme)))); // "Gönder" ve kalkış tablosu kartı eski düzende yok (orada Çıktılar sayfası / eski giriş alanları var)
   document.querySelectorAll('#urunSekmeler .ub-sekme').forEach(b=>{ const a=!tumu&&b.dataset.ub===_ubSekme; b.classList.toggle('aktif',a); b.setAttribute('aria-selected',a?'true':'false'); });
   const cb=document.getElementById('ubTumu'); if(cb) cb.checked=tumu;
+  try{ if(_hztTam!==!tumu) renderHavalimanZamlari(); }catch(e){} // G-069: tablo görünüme göre tam / salt okunur — görünüm değişince yeniden çizilir
   // G-040 (v908): sekmeli düzende soldaki bölüm menüsü gizlenir (sekmeler tek gezinme yolu); "Tümünü göster"de geri gelir. Alttaki Kaydet + ürün seçici yerinde kalır.
   { const sp=document.getElementById('sidebarPkg'); if(sp) sp.classList.toggle('ub-menusuz',!tumu); }
   // Üst sekmelerden "Çıktılar" yeni görünümde gizli (sayfa ve fonksiyonları durur; "Tümünü göster"de geri gelir)
@@ -8899,20 +8914,30 @@ function addSezon(){
   sezonlar.push({ad,ciftKisi:0,tekSupp:0,cocuk:0});
   markDirty(); renderSezonlar();
 }
-// Sezonları çift kişi (DBL) fiyatına göre artan sırala ve A,B,C… olarak yeniden adlandır.
-// Fiyatlandırma tarihlerinin sezon referanslarını da yeni harflere taşır.
-function resortSeasonsByPrice(){
-  if(sezonlar.length<2) return;
-  const sorted=[...sezonlar].sort((a,b)=>{
-    const pa=+a.ciftKisi||0, pb=+b.ciftKisi||0;
+// G-068 (v935): sezonlar fiyat yazınca KENDİLİĞİNDEN sıralanmaz / yeniden adlandırılmaz. Sıralama yalnız "Fiyata göre sırala" düğmesinden: önizleme → onayla.
+// SAF. Plan: çift kişilik fiyata göre artan (fiyatı 0 olanlar sona), A, B, C… → {sira:[eski adlar], remap:{eski:yeni}, degisen:[{eski,yeni}], kalkis:<harfi değişecek kalkış sayısı>, ayni}
+function sezonSiraPlani(S,F){
+  S=Array.isArray(S)?S:[]; F=Array.isArray(F)?F:[];
+  const sorted=S.map((sz,i)=>({sz,i})).sort((a,b)=>{ const pa=+a.sz.ciftKisi||0, pb=+b.sz.ciftKisi||0;
     if((pa>0)!==(pb>0)) return pa>0?-1:1;   // fiyatı girilmemiş (0) sezonlar sona
-    return pa-pb;
-  });
-  const remap={};                            // eski ad -> yeni harf
-  sorted.forEach((sz,i)=>{ remap[sz.ad]=String.fromCharCode(65+i); });
-  fiyatlandirma.forEach(r=>{ if(r.sezon && remap[r.sezon]!==undefined) r.sezon=remap[r.sezon]; });
-  sorted.forEach((sz,i)=>{ sz.ad=String.fromCharCode(65+i); });
-  sezonlar=sorted;
+    return (pa-pb)||(a.i-b.i); });
+  const remap={}; sorted.forEach((x,i)=>{ if(!(x.sz.ad in remap)) remap[x.sz.ad]=String.fromCharCode(65+i); });
+  const degisen=sorted.map((x,i)=>({eski:x.sz.ad,yeni:String.fromCharCode(65+i)})).filter(x=>x.eski!==x.yeni).sort((a,b)=>S.findIndex(s=>s.ad===a.eski)-S.findIndex(s=>s.ad===b.eski)); // önizleme: ekrandaki sütun sırasıyla
+  const kayar=v=>v&&remap[v]!==undefined&&remap[v]!==v;
+  const kalkis=F.filter(r=>r&&(kayar(r.sezon)||Object.values(r.apOverride||{}).some(kayar))).length;
+  return {sira:sorted.map(x=>x.sz.ad),siraNo:sorted.map(x=>x.i),remap,degisen,kalkis,ayni:!degisen.length&&sorted.every((x,i)=>x.i===i)};
+}
+// Onaylanan planı uygular: sezon adı + ona bağlı HER alan birlikte taşınır (kalkışın sezonu, havalimanına özel sezon, uzatma fiyatı, ek ücretlerin sezon tutarı).
+function resortSeasonsByPrice(){
+  if(sezonlar.length<2) return false;
+  const P=sezonSiraPlani(sezonlar,fiyatlandirma); if(P.ayni) return false;
+  const tasi=v=>(v&&P.remap[v]!==undefined)?P.remap[v]:v;
+  const anahtarTasi=o=>{ if(!o||typeof o!=='object') return o; const y={}; Object.keys(o).forEach(k=>{ y[tasi(k)]=o[k]; }); return y; };
+  fiyatlandirma.forEach(r=>{ if(r.sezon) r.sezon=tasi(r.sezon); if(r.apOverride&&typeof r.apOverride==='object') Object.keys(r.apOverride).forEach(ap=>{ r.apOverride[ap]=tasi(r.apOverride[ap]); }); });
+  try{ if(uzatma&&uzatma.fiyat) uzatma.fiyat=anahtarTasi(uzatma.fiyat); }catch(e){}
+  try{ ekstraCharges.forEach(c=>{ if(c&&c.sezonTutar) c.sezonTutar=anahtarTasi(c.sezonTutar); }); }catch(e){}
+  const yeni=P.siraNo.map(i=>sezonlar[i]); yeni.forEach((sz,i)=>{ sz.ad=String.fromCharCode(65+i); }); sezonlar=yeni;
+  return true;
 }
 function removeSezon(i){
   const sz=sezonlar[i];
@@ -8979,7 +9004,7 @@ function renderSezonlar(){
           <td style="padding:4px 6px">
             <input type="text" inputmode="numeric" value="${sz.ciftKisi||''}" placeholder="0"
               oninput="sezonlar[${i}].ciftKisi=+this.value.replace(/[^0-9.]/g,'')||0;markDirty()"
-              onblur="resortSeasonsByPrice();renderSezonlar();renderFiyatlandirma();renderPkgSummary()"
+              onblur="renderSezonlar();renderFiyatlandirma();renderPkgSummary()"
               style="${inpS}">
           </td>
           <td style="padding:4px 6px">
@@ -9554,15 +9579,15 @@ function _kftFiyatYaz(alan,sezonAd,deger){ const sz=sezonlar.find(s=>s.ad===sezo
   if(alan==='uzatma'){ if(!uzatma.aktif) return false; if(!uzatma.fiyat||typeof uzatma.fiyat!=='object') uzatma.fiyat={}; if(!uzatma.fiyat[sezonAd]) uzatma.fiyat[sezonAd]={ciftKisi:0,tekSupp:0}; uzatma.fiyat[sezonAd].ciftKisi=n; return true; }
   if(alan==='ciftKisi'||alan==='tekSupp'||(alan==='cocuk'&&cocukFiyatiAktif)){ sz[alan]=n; return true; }
   return false; }
-function _kftFiyatBitir(sirala){ markDirty(); if(sirala) resortSeasonsByPrice(); renderSezonlar(); try{ renderUzatma(); }catch(e){} try{ renderPkgSummary(); }catch(e){} }
-// Hücre düzenleme: doğru alana yazar. Çift kişilik fiyat değişince sezonlar bugünkü kuralla yeniden sıralanır (en düşük = A).
-function kftFiyatSet(alan,sezonAd,deger){ if(_kftRO()||!_ubFiyatGorur()) return false; if(!_kftFiyatYaz(alan,sezonAd,deger)) return false; _kftFiyatBitir(alan==='ciftKisi'); return true; }
+function _kftFiyatBitir(){ markDirty(); renderSezonlar(); try{ renderUzatma(); }catch(e){} try{ renderPkgSummary(); }catch(e){} }
+// Hücre düzenleme: doğru alana yazar. G-068: fiyat değişince sezonların SIRASI ve ADI değişmez (sıralama yalnız "Fiyata göre sırala" düğmesinden).
+function kftFiyatSet(alan,sezonAd,deger){ if(_kftRO()||!_ubFiyatGorur()) return false; if(!_kftFiyatYaz(alan,sezonAd,deger)) return false; _kftFiyatBitir(); return true; }
 function kftFiyatDegis(el){ return kftFiyatSet(el.dataset.kftAlan,el.dataset.kftSezon,el.value); }
 // Blok yazma (Excel'den yapıştırma): (r, c) hücresinden başlayarak sağa / aşağı. Satır = fiyat satırı, sütun = sezon (yapıştırma ANINDAKİ sırayla). → yazılan hücre sayısı
 function kftBlokYaz(r,c,metin){ if(_kftRO()||!_ubFiyatGorur()) return 0; const S=kftFiyatSatirlari(); const adlar=sezonlar.map(s=>s.ad); let n=0, cift=false;
   const L=String(metin||'').replace(/\r/g,'').split('\n'); while(L.length&&!L[L.length-1].trim()) L.pop();
   L.forEach((satir,dr)=>{ const A=S[r+dr]; if(!A) return; satir.split('\t').forEach((h,dc)=>{ const ad=adlar[c+dc]; if(ad==null||!String(h).trim()) return; if(_kftFiyatYaz(A.alan,ad,h)){ n++; if(A.alan==='ciftKisi') cift=true; } }); });
-  if(n){ _kftOdak={r,c}; _kftFiyatBitir(cift); } return n; }
+  if(n){ _kftOdak={r,c}; _kftFiyatBitir(); } return n; }
 function kftYapistir(ev,el){ let t=''; try{ t=(ev.clipboardData||window.clipboardData).getData('text'); }catch(e){} if(!t||!/[\t\n]/.test(t.replace(/\r?\n$/,''))) return; ev.preventDefault(); kftBlokYaz(+el.dataset.kr,+el.dataset.kc,t); }
 // Klavye: ok tuşları hücre değiştirir (sol / sağ yalnız imleç kenardayken), Enter alt hücre, Esc değişikliği geri alır. Tab tarayıcının kendi sırasıyla sağa geçer.
 function kftTus(ev,el){ const r=+el.dataset.kr, c=+el.dataset.kc; let h=null;
@@ -9581,6 +9606,12 @@ function kftTekEkle(){ if(!_kftEkle) return false; const t=_kftDeger('kftTekTari
 function kftTekrarEkle(){ const L=kftTekrarTarihler(_kftDeger('kftTkGun'),_kftDeger('kftTkBas'),_kftDeger('kftTkBit'));
   if(!L.length){ try{ showToast('Gün, başlangıç ve bitiş seçin (bitiş başlangıçtan önce olamaz)','error'); }catch(e){} return false; } return kftTarihEkle(_kftDeger('kftTkSatir'),_kftDeger('kftTkSezon'),L); }
 function kftYapistirEkle(){ const L=kftTarihAyikla(_kftDeger('kftYpMetin')); if(!L.length){ try{ showToast('Metinde tarih bulunamadı (örn. 03.04.2027)','error'); }catch(e){} return false; } return kftTarihEkle(_kftDeger('kftYpSatir'),_kftDeger('kftYpSezon'),L); }
+// G-068: "Fiyata göre sırala" — önce önizleme, sonra onay. Yeniden adlandırma yalnız buradan çalışır.
+let _kftSira=false;
+function kftSiraAc(){ if(_kftRO()) return; _kftSira=!_kftSira; _kftMenu=null; _kftEkle=null; _kftNot=''; renderKalkisTablo(); }
+function kftSiraMetin(P){ if(P.ayni) return 'Sezonlar zaten fiyata göre sıralı (en düşük fiyat A).';
+  return (P.degisen.length?P.degisen.map(x=>x.eski+' → '+x.yeni).join(', ')+' olacak':'Sezon harfleri değişmeyecek, yalnız sütun sırası değişecek')+'; '+(P.kalkis?P.kalkis+' kalkışın sezon harfi buna göre güncellenecek.':'kalkışların sezon harfi değişmeyecek.'); }
+function kftSiraOnayla(){ if(_kftRO()) return false; const ok=resortSeasonsByPrice(); _kftSira=false; if(ok){ _kftNot='Sezonlar fiyata göre sıralandı.'; _kftFiyatBitir(); try{ renderEkstraCharges(); }catch(e){} } else renderKalkisTablo(); return ok; }
 function renderKalkisTablo(){
   const el=document.getElementById('kalkisTablo'); if(!el) return;
   let odak=_kftOdak; if(!odak){ const ae=document.activeElement; if(ae&&el.contains(ae)&&ae.dataset&&ae.dataset.kr!=null) odak={r:+ae.dataset.kr,c:+ae.dataset.kc}; } _kftOdak=null;
@@ -9606,9 +9637,9 @@ function renderKalkisTablo(){
     +sezonlar.map((s,i)=>'<th scope="col" class="kft-sz'+(kul.has(s.ad)?'':' kft-soluk')+'" data-kft-sezon="'+esc(s.ad)+'" style="border-top:3px solid '+renk(i)+'"><b style="color:'+renk(i)+'">'+esc(s.ad)+'</b>'+(kul.has(s.ad)?'':'<span class="kft-kyok">kullanılmıyor</span>')
       +(ro?'':'<button type="button" class="kft-x" onclick="removeSezon('+i+')" title="Sezonu sil" aria-label="'+esc(s.ad)+' sezonunu sil">×</button>')+'</th>').join('')
     +(bosVar?'<th scope="col" class="kft-bos"><b>?</b><span class="kft-kyok">sezonu yok</span></th>':'')
-    +(ro?'':'<th scope="col" class="kft-ek"><button type="button" class="kft-dug" onclick="addSezon()">+ Sezon</button></th>')+'</tr></thead><tbody>';
+    +(ro?'':'<th scope="col" class="kft-ek"><button type="button" class="kft-dug" onclick="addSezon()">+ Sezon</button>'+(sezonlar.length>1&&fg&&!ozelGrupAktif?'<button type="button" class="kft-dug" id="kftSiraBtn" onclick="kftSiraAc()">Fiyata göre sırala</button>':'')+'</th>')+'</tr></thead><tbody>';
   const kolon=sezonlar.length+(bosVar?1:0)+(ro?0:1);
-  if(!G.length) h+='<tr><td class="kft-bilgi" colspan="'+(kolon+1)+'">Henüz kalkış havalimanı yok — aşağıdaki “Gelinebilecek Havalimanları” kartından ekleyin; kalkışlar burada görünür.</td></tr>';
+  if(!G.length) h+='<tr><td class="kft-bilgi" colspan="'+(kolon+1)+'">Henüz kalkış havalimanı yok — “Uçuş” adımındaki havalimanı tablosundan ekleyin; kalkışlar burada görünür.</td></tr>';
   G.forEach(g=>{ h+='<tr data-kft-satir="'+g.anahtar+'"><th scope="row" class="kft-k">'+esc(g.aps.join(' · '))+'<span class="kft-n">'+g.tarihler.length+' kalkış</span></th>'
     +sezonlar.map(s=>{ const T=g.tarihler.filter(t=>g.sezon[t]===s.ad); const ekle=_kftEkle&&_kftEkle.tip==='tek'&&_kftEkle.g===g.anahtar&&_kftEkle.sezon===s.ad;
       return '<td data-kft-hucre="'+esc(s.ad)+'">'+T.map(t=>tarihDugme(g,t,false)).join('')+(ro?'':'<button type="button" class="kft-arti" onclick="kftEkleAc(\'tek\',\''+g.anahtar+'\',\''+esc(s.ad)+'\')" title="'+esc(s.ad)+' sezonuna kalkış ekle" aria-label="'+esc(s.ad)+' sezonuna kalkış ekle">+</button>')
@@ -9628,6 +9659,8 @@ function renderKalkisTablo(){
       +'<label>Başlangıç<input type="date" id="kftTkBas"></label><label>Bitiş<input type="date" id="kftTkBit"></label><label>Sezon'+sezonSec('kftTkSezon','')+'</label><button type="button" class="kft-dug kft-ana" onclick="kftTekrarEkle()">Ekle</button><button type="button" class="kft-dug" onclick="kftEkleAc(\'tekrar\')">Vazgeç</button></div>';
     if(_kftEkle&&_kftEkle.tip==='yapistir') h+='<div class="kft-form" id="kftYapistirForm"><label>Havalimanı satırı'+satirSec('kftYpSatir','')+'</label><label>Sezon'+sezonSec('kftYpSezon','')+'</label>'
       +'<label class="kft-genis">Tarihler (Excel\'den kopyalayıp yapıştırın)<textarea id="kftYpMetin" rows="3" placeholder="örn. 03.04.2027&#10;10.04.2027&#10;17.04.2027"></textarea></label><button type="button" class="kft-dug kft-ana" onclick="kftYapistirEkle()">Ekle</button><button type="button" class="kft-dug" onclick="kftEkleAc(\'yapistir\')">Vazgeç</button></div>'; }
+  if(!ro&&_kftSira&&sezonlar.length>1){ const P=sezonSiraPlani(sezonlar,fiyatlandirma);
+    h+='<div class="kft-form" id="kftSira"><span class="kft-genis" id="kftSiraMetin">'+esc(kftSiraMetin(P))+'</span>'+(P.ayni?'':'<button type="button" class="kft-dug kft-ana" id="kftSiraOnay" onclick="kftSiraOnayla()">Onayla</button>')+'<button type="button" class="kft-dug" onclick="kftSiraAc()">'+(P.ayni?'Kapat':'Vazgeç')+'</button></div>'; }
   if(_kftNot) h+='<div class="kft-not" id="kftNot" role="status">'+esc(_kftNot)+'</div>';
   el.innerHTML=h;
   if(odak){ const hedef=el.querySelector('.kft-inp[data-kr="'+odak.r+'"][data-kc="'+odak.c+'"]'); if(hedef&&!hedef.disabled){ try{ hedef.focus(); hedef.select(); }catch(e){} } }
@@ -9658,16 +9691,31 @@ function hztSezonlar(s,fiy){ const ap=String((s&&s.havalimani)||'').trim(); cons
   ((s&&s.tarihler)||[]).forEach(t=>{ const z=kftEtkinSezon(F.get(t),ap); if(z) ad.add(z); else bos=true; }); return [...ad].sort().concat(bos?['?']:[]); }
 // TEK TABLO: havalimanı · günler · zam (fiyat görme yetkisi varsa) · geçerli sezon. Havalimanı adı burada YALNIZ okunur (hiçbir alan iki kez çizilmez — G-037 kuralı);
 // ekleme / çıkarma ve tarihler "Kalkış ve fiyat" adımında. Zam aynı alana (havalimanSuppleri[i].supplement) yazar; yazılırken tablo yeniden çizilmez (imleç kaybolmasın).
+// G-069 (v936): adımlı görünümde bu tablo havalimanı ekleme / çıkarma, ad, hub ve örnek uçuşu da karşılar (eski kart orada gizli).
+// "Tümünü göster"de eski kart ekranda olduğu için tablo eski salt okunur biçiminde kalır — hiçbir alan ekranda iki kez çizilmez.
+let _hztTam=null;            // son çizim tam (adımlı) mıydı
+let _hztAcik=new Set();      // örnek uçuşları açık satırlar
+function hztAdSet(i,v){ const s=havalimanSuppleri[i]; if(!s) return false; s.havalimani=String(v||''); markDirty(); return true; }
+function hztHubSet(i,v){ const s=havalimanSuppleri[i]; if(!s) return false; s.hub=String(v||'').toUpperCase().trim(); markDirty(); return true; }
+function hztOrnekAcKapa(i){ if(_hztAcik.has(i)) _hztAcik.delete(i); else _hztAcik.add(i); renderHavalimanZamlari(); }
+function hztEkle(){ addHavalimanSupp(); const el=document.querySelector('#havalimanZamlari tr[data-hzt="'+(havalimanSuppleri.length-1)+'"] input[data-hzt-ad]'); if(el){ try{ el.focus(); }catch(e){} } }
 function renderHavalimanZamlari(){
-  const el=document.getElementById('havalimanZamlari'); if(!el) return; let fg=true; try{ fg=_ubFiyatGorur(); }catch(e){}
-  if(!havalimanSuppleri.length){ el.innerHTML='<p class="section-tip" style="margin:0">Henüz havalimanı yok — “Kalkış ve fiyat” adımından ekleyin.</p>'; return; }
-  el.innerHTML='<div class="kft-sar"><table class="kft hzt"><thead><tr><th scope="col" class="kft-k">Havalimanı</th><th scope="col">Günler</th>'+(fg?'<th scope="col">Zam €</th>':'')+'<th scope="col">Geçerli sezon</th></tr></thead><tbody>'
-    +havalimanSuppleri.map((s,i)=>{ const Z=hztSezonlar(s,fiyatlandirma); const ad=String(s.havalimani||'').trim();
-      return '<tr data-hzt="'+i+'"><th scope="row" class="kft-k">'+(ad?esc(ad):'<span style="color:var(--muted);font-weight:400">Havalimanı '+(i+1)+' (adı girilmemiş)</span>')+'</th>'
+  const el=document.getElementById('havalimanZamlari'); if(!el) return; let fg=true; try{ fg=_ubFiyatGorur(); }catch(e){} let tam=true; try{ tam=!_ubTumu(); }catch(e){} _hztTam=tam; let yaz=tam; try{ yaz=tam&&!_kftRO(); }catch(e){} // yaz: ürünü düzenleyemeyen rolde tablo salt okunur
+  const ekle=yaz?'<button type="button" class="add-btn" id="hztEkleBtn" onclick="hztEkle()" style="margin-top:6px">+ Havalimanı Ekle</button>':'';
+  if(!havalimanSuppleri.length){ el.innerHTML='<p class="section-tip" style="margin:0">Henüz havalimanı yok'+(tam?'.':' — aşağıdaki “Gelinebilecek Havalimanları ve Kalkış Tarihleri” kartından ekleyin.')+'</p>'+ekle; return; }
+  const defaultHub=ucuslar.length?ucuslar[0].from:''; const kolon=3+(fg?1:0)+(tam?2:0)+(yaz?1:0);
+  el.innerHTML='<div class="kft-sar"><table class="kft hzt"><thead><tr><th scope="col" class="kft-k">Havalimanı</th>'+(tam?'<th scope="col">Hub</th>':'')+'<th scope="col">Günler</th>'+(fg?'<th scope="col">Zam €</th>':'')+'<th scope="col">Geçerli sezon</th>'+(tam?'<th scope="col">Örnek uçuş</th>':'')+(yaz?'<th scope="col" class="kft-ek"></th>':'')+'</tr></thead><tbody>'
+    +havalimanSuppleri.map((s,i)=>{ const Z=hztSezonlar(s,fiyatlandirma); const ad=String(s.havalimani||'').trim(); const n=(s.ornekUcuslar||[]).length; const acik=yaz&&_hztAcik.has(i);
+      return '<tr data-hzt="'+i+'"><th scope="row" class="kft-k">'+(yaz?'<input class="kft-inp hzt-ad" data-hzt-ad data-hav="coklu" data-hav-ayrac="+" value="'+esc(s.havalimani||'')+'" oninput="hztAdSet('+i+',this.value)" onchange="renderHavalimanSuppleri(true);renderSezonlar()" placeholder="VIE+MUC, SZG…" aria-label="Havalimanı '+(i+1)+'">'
+          :(ad?esc(ad):'<span style="color:var(--muted);font-weight:400">Havalimanı '+(i+1)+' (adı girilmemiş)</span>'))+'</th>'
+        +(tam&&!yaz?'<td>'+esc(s.hub||defaultHub||'—')+'</td>':'')+(yaz?'<td><input class="kft-inp hzt-hub" data-hzt-hub value="'+esc(s.hub||defaultHub)+'" oninput="hztHubSet('+i+',this.value)" onchange="renderHavalimanSuppleri(true)" placeholder="'+esc(defaultHub||'SAW')+'" aria-label="'+esc((ad||'Havalimanı '+(i+1))+' hub')+'"></td>':'')
         +'<td class="hzt-gun">'+esc(hztGunler(s.tarihler))+'</td>'
         +(fg?'<td><input class="kft-inp" type="number" min="0" value="'+(s.supplement||0)+'" oninput="havalimanSuppleri['+i+'].supplement=+this.value;markDirty()" onchange="renderHavalimanSuppleri(true)" aria-label="'+esc((ad||'Havalimanı '+(i+1))+' zammı')+'"></td>':'')
-        +'<td class="hzt-sez">'+(Z.length?esc(Z.join(', ')):'—')+'</td></tr>'; }).join('')
-    +'</tbody></table></div>';
+        +'<td class="hzt-sez">'+(Z.length?esc(Z.join(', ')):'—')+'</td>'
+        +(tam&&!yaz?'<td>'+(n?n+' örnek':'—')+'</td>':'')+(yaz?'<td><button type="button" class="kft-dug'+(acik?' kft-acik':'')+'" data-hzt-ornek aria-expanded="'+(acik?'true':'false')+'" onclick="hztOrnekAcKapa('+i+')">'+(n?n+' örnek':'Örnek yok')+' '+(acik?'▾':'▸')+'</button></td>'
+          +'<td class="kft-ek"><button type="button" class="kft-x" style="position:static" onclick="removeHavalimanSupp('+i+')" title="Havalimanını çıkar" aria-label="'+esc((ad||'Havalimanı '+(i+1))+' — çıkar')+'">×</button></td>':'')+'</tr>'
+        +(acik?'<tr class="hzt-ornek" data-hzt-ornek-satir="'+i+'"><td colspan="'+kolon+'" style="text-align:left">'+renderOrnekUcuslarHTML(i)+'<button type="button" class="kft-dug" onclick="addOrnekUcus('+i+')">+ Örnek Uçuş Ekle</button></td></tr>':''); }).join('')
+    +'</tbody></table></div>'+ekle;
 }
 // ── Bagaj tablosu ──
 function addBagaj(){ bagajlar.push({ad:'',fiyat:0,dahil:bagajlar.length===0,havalimanlari:''}); renderBagajlar(); markDirty(); }
@@ -9799,6 +9847,20 @@ const _SB_BOLUM=[['program','Gün gün program'],['fiyat','Fiyat tablosu'],['eks
 const _GND_DIL=[['tr','Türkçe'],['de','Almanca'],['en','İngilizce'],['fr','Fransızca'],['it','İtalyanca'],['es','İspanyolca']];
 let sunumBolumler={};   // {fiyat:false, …} — yalnız kapalılar
 let gonderimKaydi=[];   // [{tarih:'YYYY-AA-GG', kime, not}]
+// G-069 (v936): sunum dili. Kullanıcı seçerse üründe saklanır (sunumDili); seçmediyse varsayılan = programın dili (gün metinlerinden), bulunamazsa Türkçe (bugünkü varsayılan).
+let sunumDili='';       // '' = seçilmedi
+const _GND_DIL_SOZ={tr:['ve','ile','bir','için','sonra','gün','otele','kahvaltı','transfer','ziyaret','serbest','geceleme','öğle','akşam','varış','hareket'],
+  de:['und','der','die','das','nach','mit','zum','zur','von','ein','eine','im','am','Tag','Frühstück','Fahrt','Besuch','Hotel','Abendessen','Übernachtung','Flug'],
+  en:['and','the','to','of','with','after','day','breakfast','transfer','visit','dinner','overnight','arrival','drive','free','in','at'],
+  fr:['et','le','la','les','des','du','avec','après','jour','petit','déjeuner','transfert','visite','dîner','nuit','vers','à'],
+  it:['e','il','la','di','con','dopo','giorno','colazione','trasferimento','visita','cena','pernottamento','per','in','del'],
+  es:['y','el','la','los','de','con','después','día','desayuno','traslado','visita','cena','alojamiento','por','en','del']};
+// SAF. Program metninin dili: sık geçen sözcük sayımı. Kararsızsa (çok az sözcük ya da iki dil başa baş) '' döner.
+function gonderProgramDili(G){ const m=(Array.isArray(G)?G:[]).map(g=>g?((g.baslik||'')+' '+(g.program||'')):'').join(' '); const W=m.split(/[^A-Za-zÀ-ÿĞğİıŞşÇçÖöÜü]+/).filter(Boolean); if(W.length<8) return '';
+  const P=Object.keys(_GND_DIL_SOZ).map(k=>{ const S=new Set(_GND_DIL_SOZ[k].map(x=>x.toLowerCase())); return [k,W.filter(x=>S.has(x.toLowerCase())).length]; }).sort((a,b)=>b[1]-a[1]);
+  return (P[0][1]>=3&&P[0][1]>P[1][1])?P[0][0]:''; }
+function gonderVarsayilanDil(){ if(_GND_DIL.some(x=>x[0]===sunumDili)) return sunumDili; let p=''; try{ p=gonderProgramDili(gunler); }catch(e){} return p||'tr'; }
+function gonderDilSet(v){ if(!_GND_DIL.some(x=>x[0]===v)) return false; sunumDili=v; markDirty(); return true; }
 // SAF. Bölüm açık mı tablosu: alan yok / bozuk / true → açık
 function sunumBolumAcik(sb){ const o={}; const s=(sb&&typeof sb==='object')?sb:{}; _SB_BOLUM.forEach(([k])=>{ o[k]=s[k]!==false; }); return o; }
 // SAF. Kayda giden biçim: yalnız kapalı bölümler
@@ -9809,14 +9871,15 @@ function gonderimKaydiDuz(L){ return (Array.isArray(L)?L:[]).filter(Boolean).map
 function _gndEski(){ try{ return currentId?getPackages().find(p=>p.id===currentId):null; }catch(e){ return null; } }
 // Kayıt: hiç değişmemiş alan yazılmaz (eski kayıtların biçimi aynen); daha önce yazılmış alan boşaldıysa boş yazılır
 function gonderOku(){ const o={}; const es=_gndEski(); const S=sunumBolumDuz(sunumBolumler); if(Object.keys(S).length||(es&&'sunumBolumler' in es)) o.sunumBolumler=S;
-  const G=gonderimKaydiDuz(gonderimKaydi); if(G.length||(es&&'gonderimKaydi' in es)) o.gonderimKaydi=G; return o; }
-function gonderYukle(d){ sunumBolumler=sunumBolumDuz(d&&d.sunumBolumler); gonderimKaydi=gonderimKaydiDuz(d&&d.gonderimKaydi); } // çizim: adım açılınca (urunSekmeAc) ve form değiştikçe (urunSekmeRozet) — yükleme ortasında formu okumasın
+  const G=gonderimKaydiDuz(gonderimKaydi); if(G.length||(es&&'gonderimKaydi' in es)) o.gonderimKaydi=G;
+  if(sunumDili||(es&&'sunumDili' in es)) o.sunumDili=sunumDili; return o; }
+function gonderYukle(d){ sunumBolumler=sunumBolumDuz(d&&d.sunumBolumler); gonderimKaydi=gonderimKaydiDuz(d&&d.gonderimKaydi); sunumDili=(d&&_GND_DIL.some(x=>x[0]===d.sunumDili))?d.sunumDili:''; } // çizim: adım açılınca (urunSekmeAc) ve form değiştikçe (urunSekmeRozet) — yükleme ortasında formu okumasın
 function sunumBolumSet(k,acik){ if(!_SB_BOLUM.some(x=>x[0]===k)) return false; if(acik) delete sunumBolumler[k]; else sunumBolumler[k]=false; markDirty(); return true; }
 function gonderimEkle(){ const v=id=>String((document.getElementById(id)||{}).value||'').trim(); const t=v('gndTarih'), kime=v('gndKime'), not=v('gndNot');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(t)){ try{ showToast('Tarih seçin','error'); }catch(e){} return false; } if(!kime&&!not){ try{ showToast('Kime gönderildiğini ya da bir not yazın','error'); }catch(e){} return false; }
   gonderimKaydi=gonderimKaydiDuz(gonderimKaydi.concat([{tarih:t,kime,not}])); markDirty(); renderGonder(); return true; }
 function gonderimSil(i){ if(!gonderimKaydi[i]) return; gonderimKaydi.splice(i,1); markDirty(); renderGonder(); }
-function _gndDil(){ const el=document.getElementById('gonderDil'); const v=el?el.value:'tr'; return _GND_DIL.some(x=>x[0]===v)?v:'tr'; }
+function _gndDil(){ return gonderVarsayilanDil(); }
 // Önizle: bugünkü sunum sayfası (openSunum); Türkçe dışı dilde sayfanın kendi çeviri seçimi (translateSunum) kullanılır — yeni yol yok
 function gonderOnizle(){ const dil=_gndDil(); openSunum();
   if(dil!=='tr'){ try{ const s=document.getElementById('translateLangSelect'); if(s&&[...s.options].some(o=>o.value===dil)){ s.value=dil; translateSunum(); } }catch(e){} } return dil; }
@@ -9828,7 +9891,7 @@ function renderGonder(){
   const nE=H?H.engel.length:0, nU=H?H.uyari.length:0; const A=sunumBolumAcik(sunumBolumler); const dil=_gndDil(); let bugun=''; try{ bugun=_opsToday(); }catch(e){}
   const eski=id=>{ const x=document.getElementById(id); return x?String(x.value||''):''; }; const fT=eski('gndTarih')||bugun, fK=eski('gndKime'), fN=eski('gndNot');
   let h=H?'<div class="hz-durum '+(H.hazir?'hz-hazir':'hz-degil')+'" id="gonderDurum"><b>'+(H.hazir?'Gönderilmeye hazır':'Hazır değil · '+nE+' engel, '+nU+' uyarı')+'</b></div>':'';
-  h+='<div class="gnd-baslik">Operatör sunumu</div><div class="gnd-satir"><label for="gonderDil">Dil</label><select id="gonderDil">'+_GND_DIL.map(x=>'<option value="'+x[0]+'"'+(x[0]===dil?' selected':'')+'>'+x[1]+'</option>').join('')+'</select>'
+  h+='<div class="gnd-baslik">Operatör sunumu</div><div class="gnd-satir"><label for="gonderDil">Dil</label><select id="gonderDil" onchange="gonderDilSet(this.value)">'+_GND_DIL.map(x=>'<option value="'+x[0]+'"'+(x[0]===dil?' selected':'')+'>'+x[1]+'</option>').join('')+'</select>'
     +'<button type="button" class="btn btn-primary" id="gonderSunumBtn" onclick="gonderOnizle()">Önizle</button><button type="button" class="btn btn-outline" id="gonderPdfBtn" onclick="gonderPdf()">PDF</button>'
     +(nE?'<span class="gnd-taslak" id="gonderTaslak">taslak — eksikler var</span>':'')+'</div>';
   h+='<div class="gnd-baslik">Sunumda neler görünsün</div><div class="gnd-anahtarlar" id="gonderBolumler">'+_SB_BOLUM.map(x=>'<label><input type="checkbox" data-sb="'+x[0]+'"'+(A[x[0]]?' checked':'')+' onchange="sunumBolumSet(\''+x[0]+'\',this.checked)"> '+x[1]+'</label>').join('')+'</div>';
@@ -16510,7 +16573,7 @@ function urunAraMetin(p){ return [p&&p.paketKodu,p&&p.paketAdi].concat(urunDisKo
 const _UIA_ALAN={paketKodu:'Paket Kodu',disKod:'Sejour / operatör kodu',paketAdi:'Ad',operatorId:'Operatör',durum:'Durum',destinasyon:'Destinasyon',destinasyonSehir:'Şehir',
   gece:'Gece',pax:'Pax',paxBirim:'Pax birimi',mtzUygula:'MTZ uygulanır',mtzKararGun:'MTZ karar günü',mtzUyariGun:'MTZ uyarı günü',para:'Para birimi',baslangic:'Başlangıç tarihi',bitis:'Bitiş tarihi',gunler:'Program',fiyatlandirma:'Kalkış tarihleri',sezonlar:'Sezon fiyatları',
   havalimanSuppleri:'Havalimanı zamları',sablon:'Şablon',uzatma:'Uzatma',bagajlar:'Bagajlar',bagajNot:'Ek bagaj açıklaması',aktiviteler:'Aktiviteler',varisHavalimani:'Varış havalimanı',donusHavalimani:'Dönüş havalimanı',
-  paketAciklama:'Açıklama',iptalSartlari:'İptal şartları',iptalKademeler:'İptal kademeleri',sunumBolumler:'Sunum bölümleri',gonderimKaydi:'Gönderim kaydı',odemeKosullari:'Ödeme koşulları',maliyetNot:'Maliyet notu',dahil:'Dahil olanlar',haric:'Dahil olmayanlar',notlar:'Notlar'};
+  paketAciklama:'Açıklama',iptalSartlari:'İptal şartları',iptalKademeler:'İptal kademeleri',sunumBolumler:'Sunum bölümleri',gonderimKaydi:'Gönderim kaydı',sunumDili:'Sunum dili',odemeKosullari:'Ödeme koşulları',maliyetNot:'Maliyet notu',dahil:'Dahil olanlar',haric:'Dahil olmayanlar',notlar:'Notlar'};
 const _UIA_SAYMA=new Set(['id','createdAt','updatedAt','durumGecmisi','kontratTarihi','gecmis','guncelleyen','guncelleme']); // fark listesine girmeyen iç alanlar
 function _uiaAlanAd(k){ return _UIA_ALAN[k]||k; }
 function _uiaSeferMi(x){ return !!x&&typeof x==='object'&&x.rows!==undefined&&x.kalkis!==undefined; }
@@ -16607,7 +16670,10 @@ function urunKontrol(urun,tumUrunler){
   const sz=F.filter(r=>!String(r.sezon||'').trim()).length; if(sz) U('sezonsuzKalkis',sz+' kalkışın sezonu boş.','card-fiyat','sezonlarTablosu');
   // G-058a (v923): "kalkışlar tarih aralığının dışında" uyarısı kalktı — aralık artık kalkışların kendisinden hesaplanıyor, dışında kalkış olamaz.
   const S=Array.isArray(u.sezonlar)?u.sezonlar:[];
-  if(!u.ozelGrupFiyat&&(S.length||F.length)){ const A=S.find(s=>s&&String(s.ad||'').trim().toUpperCase()==='A')||S[0]; if(!A||!(+A.ciftKisi>0)) U('aSezonFiyat0','A sezonu fiyatı girilmemiş (0).','card-fiyat','sezonlarTablosu'); }
+  if(!u.ozelGrupFiyat&&(S.length||F.length)){ // G-068: "A en ucuz / ilk sezondur" varsayımı yok — kalkışlarda kullanılan (kalkış yoksa bütün) sezonlardan fiyatı 0 olanlar HESAPLANIR
+    const kul=new Set(F.map(r=>String(r.sezon||'').trim()).filter(Boolean)); const bos=S.filter(s=>s&&!(+s.ciftKisi>0)&&(!kul.size||kul.has(String(s.ad||'').trim()))).map(s=>String(s.ad||'').trim()||'?');
+    if(!S.length) U('aSezonFiyat0','Sezon fiyatı girilmemiş (0).','card-fiyat','sezonlarTablosu');
+    else if(bos.length) U('aSezonFiyat0',bos.join(', ')+(bos.length>1?' sezonlarının':' sezonu')+' fiyatı girilmemiş (0).','card-fiyat','sezonlarTablosu'); }
   if(!String(u.varisHavalimani||'').trim()) U('varisBos','Varış havalimanı boş.','card-vardon','varisHavalimani');
   if(!String(u.donusHavalimani||'').trim()) U('donusBos','Dönüş havalimanı boş.','card-vardon','donusHavalimani');
   // ── G-060 (v928): yeni kurallar — hepsi UYARI (kaydı durdurmaz) ve panel:true (yalnız Hazırlık panelinde görünür; kayıt sonrası sarı listeyi her kayıtta açmasın diye orada gösterilmez) ──
@@ -16625,7 +16691,7 @@ function urunKontrol(urun,tumUrunler){
   { const d1=(Array.isArray(u.dahil)?u.dahil:[]).length, d2=(Array.isArray(u.dahilDegil)?u.dahilDegil:[]).length;
     if(!d1||!d2) U('dahilBos',(!d1&&!d2)?'“Dahil” ve “dahil değil” listeleri boş.':(!d1?'“Dahil” listesi boş.':'“Dahil değil” listesi boş.'),'card-dahil',!d1?'dahilList':'dahilDegilList'); }
   // G-064: MTZ uygulanan üründe karar günü boşsa uyarı üretilemez
-  { const A=mtzAyar(u); if(A.uygula&&A.mtz&&A.birim!=='oda'&&!A.kararGun&&F.length) U('mtzKararYok','MTZ karar günü girilmedi — sayı MTZ\'nin altında kalsa da uyarı çıkmaz.','card-mtz','mtzKararGun'); }
+  { const A=mtzAyar(u); if(A.uygula&&A.mtz&&A.birim!=='oda'&&!A.kararGun&&F.length) U('mtzKararYok','MTZ karar günü girilmedi','card-mtz','mtzKararGun'); }
   for(let i=n0;i<uyari.length;i++) uyari[i].panel=true;
   return {durum,engel,uyari}; }
 // G-060 (v928) HAZIRLIK ÖZETİ — SAF. Panelin ve adım işaretlerinin TEK kaynağı; urunKontrol'ün üstüne yalnız sayım ve "tamam" başlıkları ekler.
@@ -16707,7 +16773,7 @@ const _URUN_IZ_FIYAT=new Set(['sezonlar','havalimanSuppleri','uzatma','marginPct
 const _URUN_IZ_FIYAT_KISA=new Set(['marginPct']);
 const _URUN_IZ_AD={paketKodu:'Paket kodu',paketAdi:'Ürün adı',durum:'Durum',baslangic:'Başlangıç',bitis:'Bitiş',gece:'Gece',operatorId:'Operatör',disKod:'dış kod',
   gunler:'program',fiyatlandirma:'kalkışlar',sezonlar:'sezon fiyatları',havalimanSuppleri:'havalimanı zamları',uzatma:'uzatma',oteller:'oteller',ornekOteller:'örnek oteller',transferler:'transferler',
-  aktiviteler:'aktiviteler',ekstraMaliyetler:'ek maliyetler',sablon:'şablon',dahil:'dahil olanlar',dahilDegil:'dahil olmayanlar',paketAciklama:'açıklama',onemliNotlar:'önemli notlar',iptalKademeler:'iptal kademeleri',sunumBolumler:'sunum bölümleri',gonderimKaydi:'gönderim kaydı',iptalSartlari:'iptal şartları',
+  aktiviteler:'aktiviteler',ekstraMaliyetler:'ek maliyetler',sablon:'şablon',dahil:'dahil olanlar',dahilDegil:'dahil olmayanlar',paketAciklama:'açıklama',onemliNotlar:'önemli notlar',iptalKademeler:'iptal kademeleri',sunumBolumler:'sunum bölümleri',gonderimKaydi:'gönderim kaydı',sunumDili:'sunum dili',iptalSartlari:'iptal şartları',
   odemeKosullari:'ödeme koşulları',marginPct:'marj',maliyetNot:'maliyet notu',ucuslar:'uçuşlar',araUcuslar:'ara uçuşlar',varisHavalimani:'varış havalimanı',donusHavalimani:'dönüş havalimanı',bagajlar:'bagajlar',
   ozelGrupFiyat:'özel grup fiyatı',ozelKalemler:'özel kalemler',satisPaketleri:'satış paketleri',kurTax:'konaklama vergisi',orenPlani:'ören yerleri',destinasyon:'destinasyon',destinasyonSehir:'şehir',pax:'kişi sayısı',
   paxBirim:'kişi birimi',mtzUygula:'MTZ uygulanır',mtzKararGun:'MTZ karar günü',mtzUyariGun:'MTZ uyarı günü',para:'para birimi',kontratTarihi:'kontrat tarihi',durumGecmisi:'durum geçmişi',ucakOperatorde:'uçak operatörde',opsDisAcente:'dış acente',rehbersiz:'rehbersiz',turTransferYok:'transfer yok',cocukFiyatiAktif:'çocuk fiyatı'};
@@ -23142,7 +23208,7 @@ function _hashAyir(h){ const o={}; String(h||'').replace(/^#/,'').split('&').for
 // Ürün ekranında bir bölüme (karta) git. Bilinmeyen bölüm adı yok sayılır.
 // v927 (G-059): altı adım + eski beş bölümün adları (kayıtlı adresler / başka ekranlardan gelen bağlantılar çalışmaya devam eder)
 const _URUN_BOLUM_KART={kimlik:'card-genel',program:'card-program',ucus:'card-vardon',kalkis:'card-fiyat',kosullar:'card-dahil',gonder:'card-gonder',sablon:'card-sablon',satis:'card-fiyat',takvim:'card-ucus'};
-function urunBolumAc(bolum){ const kart=_URUN_BOLUM_KART[String(bolum||'').toLowerCase()]; if(!kart||!document.getElementById(kart)) return false;
+function urunBolumAc(bolum){ let kart=_URUN_BOLUM_KART[String(bolum||'').toLowerCase()]; try{ if(kart) kart=_ubKartYonlendir(kart); }catch(e){} if(!kart||!document.getElementById(kart)) return false;
   try{ urunSekmeAc(_ubKartSekme(kart)); }catch(e){}
   setTimeout(()=>{ try{ _scrollToCard(kart); }catch(e){} },120); return kart; }
 function restoreLastState(){
