@@ -2296,7 +2296,8 @@ tr.knt-kisit td{background:var(--light);padding:8px 10px}
 .otg .otr .cp{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-size:12px;font-weight:600;background:#f1f5f9;color:var(--text2,#475569);margin-left:5px;white-space:nowrap;vertical-align:1px}
 .otg .otr .cp[role=button]{cursor:pointer}.otg .otr .cp[role=button]:hover{background:var(--primary-soft);color:var(--primary-dark)}
 .otg .otr .op{color:var(--text);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.otg .otr .pax{font-size:13px;font-weight:400} .otg .otr .pax b{font-weight:600} .otg .otr .pax small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.otg .otr .pax{display:block;font-size:13px;font-weight:400;min-width:0;white-space:normal} .otg .otr .pax b{font-weight:600} .otg .otr .pax small{display:block;font-size:12px;color:var(--muted);font-weight:400;overflow-wrap:anywhere}
+.otg .otr .otn small{font-size:inherit;margin-right:10px}
 .otg .otr .reh{display:block;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .otg .otr .reh em{font-style:normal;color:var(--danger,#dc2626)} .otg .otr .mut{color:var(--muted)}
 .otg .otr .trc-bd{margin-left:0;cursor:pointer}
@@ -4144,7 +4145,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v951 · 15.12.2026';
+const APP_VER='v952 · 16.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -28833,12 +28834,14 @@ function renderTurlarYeni(){
       if(ana){ const R=cocuk.map(c=>c.rehberAd?esc(c.rehberAd):(rehEksik(c)?`<em>G${esc(c.bolum)} rehber yok</em>`:'')).filter(Boolean); rehH=R.length?R.join(' · '):'<span class="mut">—</span>'; }
       else rehH=t.rehberAd?esc(t.rehberAd):(rehEksik(t)?rehY:'<span class="mut" title="Bu turda rehber gerekmez">—</span>');
       const cipler=ana?cocuk.map(c=>`<span class="cp" role="button" tabindex="0" title="G${esc(c.bolum)} dosyasını aç · ${c.pax} pax" onclick="event.stopPropagation();opsOpen('${t.pkgId}','${t.kalkis}','${esc(c.bolum)}')">G${esc(c.bolum)}</span>`).join(''):'';
+      // G-104: pax hücresinin uzun notları (bildirilen / uzatmalı / açılım bekliyor) tur adının altındaki satırda — dar pax sütunundan rehber sütununa taşmasın
+      const paxNot=((t.birlesikGrupId||t._bol)?'':turBildirimNot(t.pkgId,t.kalkis)+turUzatmaNot(t.pkgId,t.kalkis))+(t.acilimsiz?' <small title="açılım bekleyen rezervasyon var">açılım bekliyor</small>':'');
       h=`<div class="otr ${durum}${ana?' ana':''}${altMi?' alt':''}${acik?' acik':''}" data-key="${esc(key)}" onclick="${dosya}" title="Tur dosyasını aç">
       <input class="cb" type="checkbox" ${secOk&&!altMi?'':'style="visibility:hidden"'} ${_gbSec.has(secKey)?'checked':''} onclick="event.stopPropagation()" onchange="otSecTog('${secKey}',this.checked)" title="Birleştirmek / bölmek için seç" aria-label="Seç">
       <div class="dt">${altMi?`<span class="s">${parseInt(t.bolum,10)||t.bolum}. grup</span>`:`<b>${_fmtDateTR(t.kalkis).slice(0,5)} → ${_fmtDateTR(t.end).slice(0,5)}</b><span class="s">${gunS} gün${icinde?' · '+(_isoDiff(t.kalkis,bugun)+1)+'. günde':''}</span>`}</div>
-      <div class="otk"><b>${altMi?'G'+esc(t.bolum):esc(kodB(t))+(pk.paketAdi?' · '+esc(pk.paketAdi):'')}</b>${altMi?'':arsivRozetCoklu(((t.uyeSeferler&&t.uyeSeferler.length)?t.uyeSeferler:[t]).map(sf=>sf.pkgId))}${cipler}${t.uyeSeferler&&t.uyeSeferler.length?`<span class="cp" title="Birleşik grup">${t.uyeSeferler.length} sefer birleşik</span>`:''}<span class="s"${ot.length&&ot[0].plan?' title="Ürün planından — rezervasyon kartı yok"':''}>${adlar.length?esc(adlar.join(' → ')):(altMi?'':'otel atanmadı')}</span></div>
+      <div class="otk"><b>${altMi?'G'+esc(t.bolum):esc(kodB(t))+(pk.paketAdi?' · '+esc(pk.paketAdi):'')}</b>${altMi?'':arsivRozetCoklu(((t.uyeSeferler&&t.uyeSeferler.length)?t.uyeSeferler:[t]).map(sf=>sf.pkgId))}${cipler}${t.uyeSeferler&&t.uyeSeferler.length?`<span class="cp" title="Birleşik grup">${t.uyeSeferler.length} sefer birleşik</span>`:''}<span class="s"${ot.length&&ot[0].plan?' title="Ürün planından — rezervasyon kartı yok"':''}>${adlar.length?esc(adlar.join(' → ')):(altMi?'':'otel atanmadı')}</span>${paxNot?`<span class="s otn">${paxNot}</span>`:''}</div>
       <div class="op">${altMi?'':esc(t.op||'—')}</div>
-      <div class="pax"><b>${t.pax}</b>${(t.birlesikGrupId||t._bol)?'':turBildirimNot(t.pkgId,t.kalkis)+turUzatmaNot(t.pkgId,t.kalkis)}${ana&&t._parcalar?` <small>${esc(t._parcalar)}</small>`:''}${t.acilimsiz?' <small title="açılım bekleyen rezervasyon var">açılım bekliyor</small>':''}</div>
+      <div class="pax"><b>${t.pax}</b>${ana&&t._parcalar?` <small>${esc(t._parcalar)}</small>`:''}</div>
       <div class="reh">${rehH}</div>
       <div class="prep st hzl">${harfH}</div>
       <button type="button" class="otr-ok" aria-expanded="${acik?'true':'false'}" aria-label="Ayrıntıyı ${acik?'kapat':'aç'}" title="Ayrıntı: rehber, transferler, tahsis, oteller, mağaza programı" onclick="event.stopPropagation();otAcTog('${key}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -32642,7 +32645,7 @@ function _ohGenisH(C){
       <td class="nw">${esc(x.no||'—')}</td>
       <td class="nw"><b>${esc(x.tur)}${x.op?' · '+esc(x.op):''}</b><span class="s">kalkış ${_fmtDateTR(x.tarih)}</span></td>
       <td class="reh" title="${esc(x.rehAd)}">${esc(x.rehAd)||'<span class="sm">—</span>'}</td><td class="r">${x.pax}</td>
-      ${hh.satisVar?`<td class="r">${E2(hh.ciro)}</td><td class="r">${E2(hh.teslimHedef)}</td><td class="r" title="Yevmiye ${E2(hh.yev)} · Komisyon ${E2(hh.kom)} · Masraf ${E2(hh.mas)}">−${E2(kes)}</td><td class="r"><b>${E2(hh.net)}</b></td><td class="r">${E2(hh.alinan)}</td><td class="r ${bakCls}" title="${bakTit}"><b>${E2(Math.abs(hh.bakiye))}</b></td>`
+      ${hh.satisVar?`<td class="r">${E2(hh.ciro)}</td><td class="r">${E2(hh.teslimHedef)}</td><td class="r" title="Yevmiye ${E2(hh.yev)} · Komisyon ${E2(hh.kom)} · Masraf ${E2(hh.mas)}">−${E2(kes)}</td><td class="r"><b>${E2(hh.net)}</b></td><td class="r">${E2(hh.alinan)}</td><td class="r ${bakCls}" title="${bakTit}"><b>${E2(Math.abs(hh.bakiye))}</b>${hh.bakiye===0?'':`<span class="s" data-bak-yon>${hh.bakiye>0?'rehber verecek':'şirket ödeyecek'}</span>`}</td>`
         :`<td colspan="6" class="orta sm">satış girilmemiş</td>`}
       <td class="r">${durum}</td></tr>`;
   });
@@ -33438,7 +33441,7 @@ function _thsTekTablo(C){
         <button class="chip ${suzN||window._thsSuzAcik?'on':''}" id="thsSuzBtn" aria-expanded="${window._thsSuzAcik?'true':'false'}" onclick="_thsSuzAcKapa()">Süzgeç · ${suzN?suzN+' etkin':'tarih, firma, rehber'}</button>
         ${(F.bas||F.bit||F.reh||_thsFirmaF||window._thsYalniz)?`<button type="button" class="trg-bag" onclick="window._thsF={bas:'',bit:'',reh:''};_thsFirmaF='';_thsBasF='';_thsBitF='';window._thsYalniz=false;renderOpsTahsis()">Süzgeçleri temizle</button>`:''}
       </div>
-      <div class="otg-sag"><button class="btn btn-outline btn-sm" onclick="thsExcel()" title="Süzgece göre tahsis listesini Excel olarak indirir">${_TR_IK('download')}Excel</button><button class="btn btn-outline btn-sm" onclick="trGonderimAc()" title="Aralıktaki transfer + tahsisleri firmaya paket halinde gönder">${_TR_IK('share')}Firmaya iş gönder</button>${yaz?`<button class="btn btn-primary btn-sm" id="thsIlkAtaBtn" onclick="_thsIlkAta()" title="Sıradaki tahsissiz turun atama formunu açar">Tahsis ata</button>`:''}</div>
+      <div class="otg-sag"><button class="btn btn-outline btn-sm" onclick="thsExcel()" title="Süzgece göre tahsis listesini Excel olarak indirir">${_TR_IK('download')}Excel</button><button class="btn btn-outline btn-sm" onclick="trGonderimAc()" title="Aralıktaki transfer + tahsisleri firmaya paket halinde gönder">${_TR_IK('share')}Firmaya iş gönder</button></div>
     </div>
     ${window._thsSuzAcik?`<div class="otg-suz" id="thsSuzPanel"><label><span>Aralık başı</span><input type="date" value="${esc(V.fBas)}" onchange="_thsAralik(this.value,'${esc(F.bit||V.fBit)}')"></label><label><span>Aralık sonu</span><input type="date" value="${esc(V.fBit)}" onchange="_thsAralik('${esc(F.bas||V.fBas)}',this.value)"></label><label><span>Firma</span><select onchange="thsFiltre('firma',this.value)"><option value="">Hepsi</option>${firmalar.map(f=>`<option ${_thsFirmaF===f?'selected':''}>${esc(f)}</option>`).join('')}</select></label><label><span>Rehber</span><select onchange="_thsFSet('reh',this.value)"><option value="">Hepsi</option>${V.rehOpt.map(r=>`<option value="${esc(r)}"${F.reh===r?' selected':''}>${esc(r)}</option>`).join('')}</select></label><button class="btn btn-outline btn-sm" onclick="_thsSuzAcKapa()">Kapat</button></div>`:''}
     <div class="tdg-say" id="thsTekOzet"><span><b>${S.length}</b>tur</span><span><b>${L.length}</b>tahsis aracı</span><span><b>${gun}</b>gün</span><span class="${tahsissizN?'bad':''}"><b>${tahsissizN}</b>tahsissiz</span></div>`;
@@ -33462,9 +33465,6 @@ function _thsTekTablo(C){
   return h+'</table></div></div>';
 }
 function _thsSuzAcKapa(){ window._thsSuzAcik=!window._thsSuzAcik; renderOpsTahsis(); }
-// G-097: sayfanın tek ana işi — sıradaki tahsissiz turun atama formunu açar (form ve kayıt eskisiyle aynı: thsFormAc)
-function _thsIlkAta(){ const r=document.querySelector('#thsTekT tr[data-tahsissiz]'); if(!r){ showToast('Bu aralıkta tahsissiz tur yok','info'); return; } if(window._thsAcik!==r.dataset.tur) thsFormAc(r.dataset.tur); const y=document.getElementById('ths_firma'); if(y){ try{ y.scrollIntoView({block:'center'}); y.focus(); }catch(e){} }
-}
 // ═══ TRANSFER — TAHSİS BÖLÜMÜ, ATAMA, INFO PDF (G-007: önceki "v813: TUR HESAPLAŞMALARI" bölümünden ayrı başlık) ═══
 // v904 (G-036): SEÇİLİ GÜNÜN (ya da aralığın) tahsis kayıtları — klasik görünümün alt tablosundaki bilgiler aynen (v898 _trTahsisBolumHTML).
 // Fark: klasik "bugün ve sonrası"nı listelerdi; burada yalnız seçili güne/aralığa denk gelen tahsisler (başlangıç ≤ gün ≤ bitiş). Firma süzgeci aynen geçerli.
