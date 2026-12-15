@@ -2099,6 +2099,14 @@ tr.knt-kisit td{background:var(--light);padding:8px 10px}
 .kft-form select,.kft-form input,.kft-form textarea,.kft-menu input{padding:6px 8px;border:1.5px solid var(--border);border-radius:7px;font:inherit;font-size:.82rem;background:var(--bg);color:var(--text)}
 .kft-not{margin-top:8px;font-size:.78rem;color:var(--muted)}
 .kft-bilgi{color:var(--muted);text-align:left!important;padding:12px!important}
+/* G-071 (v938): doluluk listesi önizleme tablosu */
+.dlk-tablo td{vertical-align:middle;white-space:nowrap}
+.dlk-tablo select{padding:5px 7px;border:1.5px solid var(--border);border-radius:7px;font:inherit;font-size:.8rem;background:var(--bg);color:var(--text);max-width:260px}
+/* G-070 (v937): operatör doluluk bildirimi — turuncu = isimli ≠ bildirilen · kırmızı = bildirimden düştü (mevcut uyarı renkleri) */
+.kft-t.kft-fark .kft-pax{color:#b45309;font-weight:700}
+.kft-t.kft-dustu .kft-pax{color:#b91c1c;font-weight:700}
+.bld-toplu .kft-inp{width:64px}
+.bld-not{color:#b45309;font-weight:600;white-space:nowrap}
 /* G-069 (v936): Uçuş adımı havalimanı tablosu — ad / hub giriş kutuları; örnek uçuş satırı. Şablon kartı kendi içinde kayar, sayfa yatay kaymaz */
 .hzt .hzt-ad{width:150px;text-align:left;font-weight:700}
 .hzt .hzt-hub{width:60px;text-transform:uppercase}
@@ -2671,6 +2679,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
         <select id="urunFltPkg" onchange="_urunFltPkg()"><option value="">Ürün kodu…</option></select>
         <span style="margin-left:auto;display:flex;gap:8px">
           <label class="btn btn-outline btn-sm" style="cursor:pointer;white-space:nowrap"><svg class="ic"><use href="#i-upload"/></svg> Paket İçe Aktar<input type="file" accept=".json" multiple onchange="importPackages(event)" style="display:none"></label>
+          <button type="button" class="btn btn-outline btn-sm" id="urunDolulukYukleBtn" onclick="dolulukYukleAc(document.getElementById('urunFltOp').value)" style="white-space:nowrap" title="Önce soldan operatörü seçin"><svg class="ic"><use href="#i-upload"/></svg> Doluluk listesi yükle</button>
           <button class="btn btn-primary btn-sm" onclick="openOpModal()" style="white-space:nowrap"><svg class="ic"><use href="#i-plus"/></svg> Operatör Ekle</button>
         </span>
       </div>
@@ -2837,6 +2846,8 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
         <div class="field"><label>Karar günü <span style="font-weight:400;color:var(--muted);text-transform:none">(kalkıştan kaç gün önce)</span></label><input type="number" id="mtzKararGun" min="1" placeholder="örn. 28" onchange="mtzFormDegis()"></div>
         <div class="field"><label>Uyarı <span style="font-weight:400;color:var(--muted);text-transform:none">(karar gününden kaç gün önce başlasın)</span></label><input type="number" id="mtzUyariGun" min="0" placeholder="14" onchange="mtzFormDegis()"></div>
       </div>
+      <!-- v937 (G-070): operatörün bildirdiği isimsiz sayı isimliden fazlaysa, kalkıştan N gün önce "isim listesi iste" işi çıkar. Boşsa operatör kartındaki gün. -->
+      <div class="form-grid"><div class="field"><label>İsim listesi iste <span style="font-weight:400;color:var(--muted);text-transform:none">(kalkıştan kaç gün önce — boşsa operatörünki)</span></label><input type="number" id="isimListeGun" min="1" placeholder="operatörünki" onchange="markDirty()"></div></div>
     </div>
     <div class="card" id="card-ucus">
       <div class="card-title"><svg class="ic"><use href="#i-plane"/></svg> Gelinebilecek Havalimanları ve Kalkış Tarihleri <span style="font-weight:400;color:var(--muted);font-size:.76rem;margin-left:6px">Avrupa kalkış noktaları · her birinin kalkış tarihleri</span></div>
@@ -3579,6 +3590,13 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 </div>
 
 <!-- ══ OPERATOR MODAL ══ -->
+<!-- v938 (G-071): operatör doluluk listesini (THV "Teilnehmerstand") yapıştırarak içe aktarma — önizleme + onay. urun/105, motor/222 -->
+<div id="modalDoluluk" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header"><h2>Doluluk listesi yükle</h2><button class="modal-close" onclick="closeModal('modalDoluluk')">✕ Kapat</button></div>
+    <div class="modal-body" id="dolulukYukleIc" style="max-height:74vh;overflow:auto"></div>
+  </div>
+</div>
 <div id="modalOp" class="modal-overlay">
   <div class="modal-box sm">
     <div class="modal-header"><h2 id="opModalTitle">Operatör Ekle</h2><button class="modal-close" onclick="closeModal('modalOp')">✕ Kapat</button></div>
@@ -3612,6 +3630,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
           <div class="field"><label>Telefon</label><input type="tel" id="opTel" placeholder="+49 123 456 789"></div>
           <div class="field field-full"><label>Adres</label><input type="text" id="opAdres" placeholder="Firma adresi"></div>
           <div class="field field-full"><label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer"><input type="checkbox" id="opEgitim" style="width:auto"> Eğitim / deneme kaydı <span style="font-weight:500;color:var(--muted)">— bu operatörün ürünleri ve kayıtları raporlarda, sayılarda ve seçicilerde yer almaz</span></label></div>
+          <div class="field"><label>İsim listesi <span style="font-weight:500;color:var(--muted)">(kalkıştan kaç gün önce istensin — boşsa iş üretilmez)</span></label><input type="number" id="opIsimListeGun" min="1" placeholder="örn. 30"></div>
           <div class="field field-full"><label>Notlar</label><textarea id="opNotlar" placeholder="VIP müşteri, tercih ettiği otel kategorisi vb." style="min-height:60px"></textarea></div>
         </div>
       </div>
@@ -3742,7 +3761,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v936 · 15.12.2026';
+const APP_VER='v938 · 15.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -6004,7 +6023,7 @@ function openOpModal(id=null) {
   const ulkeSel=document.getElementById('opUlkeKod');
   if(ulkeSel){ const sec=String(op?.ulkeKod||''); ulkeSel.innerHTML='<option value="">— seçilmedi —</option>'+KNT_ULKE.slice().sort((a,b)=>a[1].localeCompare(b[1],'tr')).map(u=>`<option value="${u[0]}" ${u[0]===sec?'selected':''}>${esc(u[1])} (${u[0]})</option>`).join(''); ulkeSel.value=sec; }
   setV('opEmail', op?.email); setV('opTel', op?.tel);
-  setV('opAdres', op?.adres); setV('opNotlar', op?.notlar); setV('opIptalSartlari', op?.iptalSartlari); setV('opOdemeKosullari', op?.odemeKosullari); try{ opKademeYukle(op); }catch(e){}
+  setV('opAdres', op?.adres); setV('opNotlar', op?.notlar); setV('opIptalSartlari', op?.iptalSartlari); setV('opOdemeKosullari', op?.odemeKosullari); try{ opKademeYukle(op); }catch(e){} setV('opIsimListeGun', (op&&parseInt(op.isimListeGun)>0)?parseInt(op.isimListeGun):'');
   // Logo preview
   const preview = document.getElementById('opLogoPreview');
   const initEl  = document.getElementById('opLogoInitials');
@@ -6112,6 +6131,7 @@ function saveOperator(){
     iptalSartlari: document.getElementById('opIptalSartlari').value.trim(),
     odemeKosullari: document.getElementById('opOdemeKosullari').value.trim(),
     ...opKademeOku(editingOpId?ops.find(o=>o.id===editingOpId):null), // G-065: standart iptal kademeleri
+    ...opIsimListeOku(editingOpId?ops.find(o=>o.id===editingOpId):null), // G-070: isim listesi kaç gün önce istenir
   };
   if(editingOpId){
     const i = ops.findIndex(o=>o.id===editingOpId);
@@ -6210,6 +6230,8 @@ function orenSecim(p){ const d=orenGirisDahil(p), m=!!(p&&p.odeme==='misafir'); 
 function orenSecimSet(i,v){ const p=orenPlani[i]; if(!p||!_OREN_SECIM.some(x=>x[0]===v)) return false;
   if(v==='muzekart'){ p.odeme='muzekart'; delete p.giris; delete p.girisNot; } else { p.odeme=(v==='misafir')?'misafir':'muzekart'; p.giris='degil'; }
   renderOrenPlani(); markDirty(); return true; }
+// G-070: operatör kartındaki "İsim listesi: kalkıştan N gün önce iste". Hiç girilmediyse kayda yazılmaz; daha önce yazılmış ve boşaltılmışsa boş yazılır.
+function opIsimListeOku(eski){ const el=document.getElementById('opIsimListeGun'); const n=parseInt(el?el.value:''); if(n>0) return {isimListeGun:n}; return (eski&&'isimListeGun' in eski)?{isimListeGun:''}:{}; }
 function addOrenPlani(){ orenPlani.push({yeriId:'',gun:1,odeme:'muzekart'}); renderOrenPlani(); markDirty(); }
 function renderOrenPlani(){
   const el=document.getElementById('orenPlani'); if(!el) return;
@@ -8213,6 +8235,10 @@ function renderPkgSummary(){
       ${op?`<div class="psum-dest"><svg class="ic"><use href="#i-users"/></svg> ${esc(op.ad||'')}</div>`:''}
     </div>`;
 
+  // G-070: sonraki kalkışın doluluğu — isimli (aktif yolcu) / operatörün bildirdiği. Salt okunur.
+  try{ const bg=_opsToday(); const sk=(fiyatlandirma||[]).map(r=>r&&r.tarih).filter(t=>t&&t>=bg).sort()[0];
+    if(sk){ const DL=kalkisDolulukHesap(currentId?kalkisIsimli(currentId,sk):0,kalkisBildirilen({fiyatlandirma},sk));
+      html += `<div class="psum-sect" id="psumSonraki"><div class="psum-row"><span class="k">Sonraki kalkış</span><span class="vv">${_fmtDateTR(sk).slice(0,5)} · isimli ${DL.isimli}${DL.bildirilen!=null?' / bildirilen '+DL.bildirilen:''}</span></div></div>`; } }catch(e){}
   html += `<div class="psum-stats">
       ${stat(gece||'—','gece')}
       ${stat(pax||'—','kişi (pax)')}
@@ -9554,13 +9580,13 @@ function kftTarihEkle(a,sezonAd,tarihler){ const o={eklenen:0,zatenVar:0}; if(_k
 // ── G-064: MTZ / garanti ──
 // Formdaki MTZ alanları (kayıtlı ürünle aynı adlar). Minimum katılımcı = #pax (yeni alan yok). Kayıtta: mtzUygula yalnız KAPALIYKEN (false), karar / uyarı günü yalnız girilmişse.
 function mtzFormOku(){ const el=id=>document.getElementById(id); const n=id=>{ const v=parseInt((el(id)||{}).value); return v>=0?v:''; };
-  const o={}; if(el('mtzUygula')&&!el('mtzUygula').checked) o.mtzUygula=false; const kg=n('mtzKararGun'); if(kg>0) o.mtzKararGun=kg; const ug=n('mtzUyariGun'); if(ug!=='') o.mtzUyariGun=ug;
+  const o={}; if(el('mtzUygula')&&!el('mtzUygula').checked) o.mtzUygula=false; const kg=n('mtzKararGun'); if(kg>0) o.mtzKararGun=kg; const ug=n('mtzUyariGun'); if(ug!=='') o.mtzUyariGun=ug; const ig=n('isimListeGun'); if(ig>0) o.isimListeGun=ig;
   // kayıt eskisinin üstüne yazıldığı için: daha önce yazılmış bir alan boşaltıldıysa varsayılanı AÇIKÇA yazılır (yoksa eski değer kalırdı)
   let es=null; try{ es=currentId?getPackages().find(p=>p.id===currentId):null; }catch(e){}
-  if(es){ if('mtzUygula' in es&&!('mtzUygula' in o)) o.mtzUygula=true; if('mtzKararGun' in es&&!('mtzKararGun' in o)) o.mtzKararGun=''; if('mtzUyariGun' in es&&!('mtzUyariGun' in o)) o.mtzUyariGun=''; }
+  if(es){ if('mtzUygula' in es&&!('mtzUygula' in o)) o.mtzUygula=true; if('mtzKararGun' in es&&!('mtzKararGun' in o)) o.mtzKararGun=''; if('mtzUyariGun' in es&&!('mtzUyariGun' in o)) o.mtzUyariGun=''; if('isimListeGun' in es&&!('isimListeGun' in o)) o.isimListeGun=''; }
   return o; } // hiç girilmemiş alan yazılmaz (eski kayıtların biçimi aynen)
 function mtzFormYukle(d){ const el=id=>document.getElementById(id); d=d||{}; if(el('mtzUygula')) el('mtzUygula').checked=d.mtzUygula!==false;
-  if(el('mtzKararGun')) el('mtzKararGun').value=(parseInt(d.mtzKararGun)>0)?parseInt(d.mtzKararGun):''; if(el('mtzUyariGun')) el('mtzUyariGun').value=(parseInt(d.mtzUyariGun)>=0)?parseInt(d.mtzUyariGun):''; mtzFormEsle(); }
+  if(el('mtzKararGun')) el('mtzKararGun').value=(parseInt(d.mtzKararGun)>0)?parseInt(d.mtzKararGun):''; if(el('mtzUyariGun')) el('mtzUyariGun').value=(parseInt(d.mtzUyariGun)>=0)?parseInt(d.mtzUyariGun):''; if(el('isimListeGun')) el('isimListeGun').value=(parseInt(d.isimListeGun)>0)?parseInt(d.isimListeGun):''; mtzFormEsle(); }
 // Karttaki "Minimum katılımcı" kutusu Kimlik'teki #pax'in aynası; anahtar kapalıyken alanlar soluk
 function mtzFormEsle(){ const p=document.getElementById('pax'), m=document.getElementById('mtzPax'); if(p&&m&&document.activeElement!==m&&m.value!==p.value) m.value=p.value;
   const a=document.getElementById('mtzAlanlar'), u=document.getElementById('mtzUygula'); if(a&&u) a.classList.toggle('mtz-kapali',!u.checked); }
@@ -9600,7 +9626,7 @@ function kftTus(ev,el){ const r=+el.dataset.kr, c=+el.dataset.kc; let h=null;
 // ── menü / formlar ──
 function _kftTarihTR(t){ const p=String(t||'').split('-'); return p.length===3?p[2]+'.'+p[1]+'.'+p[0]:String(t||''); }
 function kftMenuAc(a,t){ if(_kftRO()) return; _kftMenu=(_kftMenu&&_kftMenu.g===a&&_kftMenu.t===t)?null:{g:a,t}; _kftEkle=null; _kftNot=''; renderKalkisTablo(); }
-function kftEkleAc(tip,a,sezonAd){ if(_kftRO()) return; const ayni=_kftEkle&&_kftEkle.tip===tip&&_kftEkle.g===(a||'')&&_kftEkle.sezon===(sezonAd||''); _kftEkle=ayni?null:{tip,g:a||'',sezon:sezonAd||''}; _kftMenu=null; _kftNot=''; renderKalkisTablo(); }
+function kftEkleAc(tip,a,sezonAd){ if(_kftRO()) return; const ayni=_kftEkle&&_kftEkle.tip===tip&&_kftEkle.g===(a||'')&&_kftEkle.sezon===(sezonAd||''); _kftEkle=ayni?null:{tip,g:a||'',sezon:sezonAd||''}; _kftMenu=null; _kftNot=''; _kftToplu=null; renderKalkisTablo(); }
 function _kftDeger(id){ const el=document.getElementById(id); return el?String(el.value||''):''; }
 function kftTekEkle(){ if(!_kftEkle) return false; const t=_kftDeger('kftTekTarih'); if(!/^\d{4}-\d{2}-\d{2}$/.test(t)){ try{ showToast('Tarih seçin','error'); }catch(e){} return false; } return kftTarihEkle(_kftEkle.g,_kftEkle.sezon,[t]); }
 function kftTekrarEkle(){ const L=kftTekrarTarihler(_kftDeger('kftTkGun'),_kftDeger('kftTkBas'),_kftDeger('kftTkBit'));
@@ -9612,6 +9638,54 @@ function kftSiraAc(){ if(_kftRO()) return; _kftSira=!_kftSira; _kftMenu=null; _k
 function kftSiraMetin(P){ if(P.ayni) return 'Sezonlar zaten fiyata göre sıralı (en düşük fiyat A).';
   return (P.degisen.length?P.degisen.map(x=>x.eski+' → '+x.yeni).join(', ')+' olacak':'Sezon harfleri değişmeyecek, yalnız sütun sırası değişecek')+'; '+(P.kalkis?P.kalkis+' kalkışın sezon harfi buna göre güncellenecek.':'kalkışların sezon harfi değişmeyecek.'); }
 function kftSiraOnayla(){ if(_kftRO()) return false; const ok=resortSeasonsByPrice(); _kftSira=false; if(ok){ _kftNot='Sezonlar fiyata göre sıralandı.'; _kftFiyatBitir(); try{ renderEkstraCharges(); }catch(e){} } else renderKalkisTablo(); return ok; }
+// ── G-070: operatör doluluk bildirimi (tek kalkış + toplu). Veri: fiyatlandirma[i].bildirim / bildirimGecmis — motor/221 ──
+let _kftToplu=null; // toplu girişte önizlenen değerler {girdi:{tarih:{hav,uzatma}}, ozet:[…], tarih, kaynak}
+function _kftHavKodlar(t){ const K=[]; havalimanSuppleri.forEach(s=>{ if(t&&!(s.tarihler||[]).includes(t)) return; String(s.havalimani||'').split(/[+,\/\s]+/).map(x=>x.trim().toUpperCase()).filter(Boolean).forEach(k=>{ if(!K.includes(k)) K.push(k); }); }); return K; }
+function kftBildirimAc(t){ if(_kftRO()) return; _kftEkle=(_kftEkle&&_kftEkle.tip==='bildirim'&&_kftEkle.t===t)?null:{tip:'bildirim',t}; _kftMenu=null; _kftNot=''; _kftToplu=null; renderKalkisTablo(); }
+function _kftBildirimFormHtml(t){ const r=fiyatlandirma.find(x=>x.tarih===t); if(!r) return ''; const b=bildirimDuz(r.bildirim)||{hav:{},uzatma:0,kaynak:'',tarih:''}; const K=_kftHavKodlar(t); Object.keys(b.hav).forEach(k=>{ if(k&&!K.includes(k)) K.push(k); });
+  let bugun=''; try{ bugun=_opsToday(); }catch(e){} const G=(r.bildirimGecmis||[]).map(bildirimDuz).filter(Boolean);
+  return '<div class="kft-form" id="kftBildirim" data-bld-kalkis="'+t+'"><span class="kft-genis"><b>Operatör bildirimi · '+_kftTarihTR(t)+'</b> — operatörün bu kalkış için bildirdiği İSİMSİZ kişi sayısı. Rezervasyon / uçak / transfer kaydı oluşturmaz.</span>'
+    +K.map(k=>'<label>'+esc(k)+'<input type="number" min="0" data-bld-hav="'+esc(k)+'" value="'+(b.hav[k]||'')+'" style="width:76px"></label>').join('')
+    +'<label>Diğer / toplam <span style="font-weight:400">(kod boş kalabilir)</span><span style="display:flex;gap:4px"><input type="text" id="kftBldSerbestKod" placeholder="kod" value="" style="width:64px;text-transform:uppercase"><input type="number" min="0" id="kftBldSerbest" value="'+(b.hav['']||'')+'" style="width:76px"></span></label>'
+    +'<label>Uzatmalı<input type="number" min="0" id="kftBldUzatma" value="'+(b.uzatma||'')+'" style="width:76px"></label>'
+    +'<label>Bildirim tarihi<input type="date" id="kftBldTarih" value="'+esc(bugun)+'"></label><label>Kaynak<input type="text" id="kftBldKaynak" placeholder="örn. THV mail 15.12" value=""></label><label class="kft-genis">Not<input type="text" id="kftBldNot" value=""></label>'
+    +'<button type="button" class="kft-dug kft-ana" id="kftBldKaydet" onclick="kftBildirimKaydet()">Kaydet</button>'+(r.bildirim?'<button type="button" class="kft-dug" id="kftBldSil" onclick="kftBildirimSil()">Bildirimi kaldır</button>':'')+'<button type="button" class="kft-dug" onclick="kftBildirimAc(\''+t+'\')">Vazgeç</button>'
+    +(r.bildirim?'<span class="kft-genis kft-not" id="kftBldSon" style="margin:0">Son bildirim: '+bildirimToplam(b)+' kişi'+(b.uzatma?' ('+b.uzatma+' uzatmalı)':'')+(b.tarih?' · '+_kftTarihTR(b.tarih):'')+(b.kaynak?' · '+esc(b.kaynak):'')+(b.not?' · '+esc(b.not):'')+'</span>':'')
+    +(G.length?'<span class="kft-genis kft-not" id="kftBldGecmis" style="margin:0">Önceki bildirimler: '+G.map(x=>bildirimToplam(x)+(x.tarih?' ('+_kftTarihTR(x.tarih)+')':'')).join(' · ')+'</span>':'')+'</div>'; }
+function kftBildirimKaydet(){ if(_kftRO()||!_kftEkle||_kftEkle.tip!=='bildirim') return false; const t=_kftEkle.t; const r=fiyatlandirma.find(x=>x.tarih===t); const kok=document.getElementById('kftBildirim'); if(!r||!kok) return false;
+  const hav={}; kok.querySelectorAll('input[data-bld-hav]').forEach(el=>{ if(String(el.value).trim()!=='') hav[el.dataset.bldHav]=el.value; });
+  const sv=_kftDeger('kftBldSerbest'); if(String(sv).trim()!==''){ const k=_kftDeger('kftBldSerbestKod').trim().toUpperCase(); hav[k]=(+hav[k]||0)+(parseInt(sv)||0); }
+  const tarih=_kftDeger('kftBldTarih'); if(!/^\d{4}-\d{2}-\d{2}$/.test(tarih)){ try{ showToast('Bildirim tarihini seçin','error'); }catch(e){} return false; }
+  if(!Object.keys(hav).length&&!r.bildirim){ try{ showToast('En az bir sayı girin','error'); }catch(e){} return false; }
+  bildirimYaz(r,{tarih,kaynak:_kftDeger('kftBldKaynak'),hav,uzatma:_kftDeger('kftBldUzatma'),not:_kftDeger('kftBldNot')}); _kftEkle=null; _kftNot=_kftTarihTR(t)+': operatör bildirimi kaydedildi ('+bildirimToplam(r.bildirim)+' kişi).'; markDirty(); renderKalkisTablo(); try{ renderPkgSummary(); }catch(e){} return true; }
+function kftBildirimSil(){ if(_kftRO()||!_kftEkle||_kftEkle.tip!=='bildirim') return false; const t=_kftEkle.t; const r=fiyatlandirma.find(x=>x.tarih===t); if(!bildirimSil(r)) return false; _kftEkle=null; _kftNot=_kftTarihTR(t)+': operatör bildirimi kaldırıldı.'; markDirty(); renderKalkisTablo(); try{ renderPkgSummary(); }catch(e){} return true; }
+// Toplu giriş: satır = kalkış, sütun = havalimanları + uzatma. Boş bırakılan satıra dokunulmaz; 0 yazılan kalkış "bildirimden düştü" olur. Önce önizleme, sonra kaydet.
+function _kftTopluTarihler(){ let b=''; try{ b=_opsToday(); }catch(e){} return fiyatlandirma.map(r=>r.tarih).filter(t=>t&&t>=b).sort(); }
+function _kftTopluFormHtml(){ const K=_kftHavKodlar(''); const T=_kftTopluTarihler(); const S=K.concat(['__uz']); let bugun=''; try{ bugun=_opsToday(); }catch(e){} const P=_kftToplu;
+  if(!T.length) return '<div class="kft-form" id="kftToplu"><span class="kft-genis">Bugünden sonra kalkış yok.</span><button type="button" class="kft-dug" onclick="kftEkleAc(\'toplu\')">Kapat</button></div>';
+  const deger=(t,k)=>{ if(P&&P.ham&&P.ham[t]&&P.ham[t][k]!=null) return P.ham[t][k]; const b=bildirimDuz((fiyatlandirma.find(x=>x.tarih===t)||{}).bildirim); if(!b) return ''; return k==='__uz'?(b.uzatma||''):(b.hav[k]||''); };
+  const DUR={yeni:'yeni',artti:'arttı',azaldi:'azaldı',ayni:'aynı',degisti:'dağılım değişti'};
+  let h='<div class="kft-form" id="kftToplu"><span class="kft-genis"><b>Bildirim gir (toplu)</b> — satır = kalkış, sütun = kalkış havalimanı. Excel\'den kopyalayıp ilk hücreye yapıştırabilirsiniz. Boş bıraktığınız kalkışa dokunulmaz; 0 yazılan kalkış “bildirimden düştü” sayılır.</span>'
+    +'<div class="kft-sar" style="flex:1 1 100%"><table class="kft bld-toplu"><thead><tr><th scope="col" class="kft-k">Kalkış</th>'+K.map(k=>'<th scope="col">'+esc(k)+'</th>').join('')+'<th scope="col">Uzatmalı</th></tr></thead><tbody>'
+    +T.map((t,r)=>'<tr data-bt-tarih="'+t+'"><th scope="row" class="kft-k">'+_kftTarihTR(t)+'</th>'+S.map((k,c)=>'<td><input class="kft-inp" type="text" inputmode="numeric" autocomplete="off" data-bt-r="'+r+'" data-bt-c="'+c+'" data-bt-k="'+esc(k)+'" value="'+esc(String(deger(t,k)))+'" onpaste="kftTopluYapistir(event,this)" aria-label="'+esc(_kftTarihTR(t)+' — '+(k==='__uz'?'uzatmalı':k))+'"></td>').join('')+'</tr>').join('')
+    +'</tbody></table></div><label>Bildirim tarihi<input type="date" id="kftBtTarih" value="'+esc((P&&P.tarih)||bugun)+'"></label><label class="kft-genis">Kaynak<input type="text" id="kftBtKaynak" placeholder="örn. THV mail 15.12" value="'+esc((P&&P.kaynak)||'')+'"></label>'
+    +'<button type="button" class="kft-dug'+(P&&P.ozet?'':' kft-ana')+'" id="kftBtOnizle" onclick="kftTopluOnizle()">Önizle</button>';
+  if(P&&P.ozet){ const D=P.ozet.filter(x=>x.durum!=='ayni'); const say=d=>P.ozet.filter(x=>x.durum===d).length;
+    h+='<span class="kft-genis" id="kftBtOzet">'+(P.ozet.length?('Ne değişecek: '+['yeni','artti','azaldi','degisti','ayni'].filter(d=>say(d)).map(d=>say(d)+' '+DUR[d]).join(' · ')+'.'+(D.length?' '+D.map(x=>_kftTarihTR(x.tarih)+': '+(x.eski==null?'—':x.eski)+' → '+x.yeni).join(' · '):'')):'Hiçbir kalkışa sayı girilmedi.')+'</span>'
+      +(D.length?'<button type="button" class="kft-dug kft-ana" id="kftBtKaydet" onclick="kftTopluKaydet()">'+D.length+' kalkışı kaydet</button>':''); }
+  return h+'<button type="button" class="kft-dug" onclick="kftEkleAc(\'toplu\')">Vazgeç</button></div>'; }
+// Izgarayı okur → {ham:{tarih:{kod:metin}}, girdi:{tarih:{hav,uzatma}}} (yalnız en az bir hücresi dolu satırlar girdiye girer)
+function _kftTopluOku(){ const ham={}, girdi={}; document.querySelectorAll('#kftToplu tr[data-bt-tarih]').forEach(tr=>{ const t=tr.dataset.btTarih; ham[t]={}; let dolu=false; const hav={}; let uz=0;
+    tr.querySelectorAll('input[data-bt-k]').forEach(el=>{ const v=String(el.value||'').trim(); ham[t][el.dataset.btK]=v; if(v==='') return; dolu=true; if(el.dataset.btK==='__uz') uz=v; else hav[el.dataset.btK]=v; });
+    if(dolu) girdi[t]={hav,uzatma:uz}; }); return {ham,girdi}; }
+function kftTopluOnizle(){ if(_kftRO()) return null; const O=_kftTopluOku(); _kftToplu={ham:O.ham,girdi:O.girdi,ozet:bildirimTopluOzet(fiyatlandirma,O.girdi),tarih:_kftDeger('kftBtTarih'),kaynak:_kftDeger('kftBtKaynak')}; renderKalkisTablo(); return _kftToplu.ozet; }
+function kftTopluKaydet(){ if(_kftRO()||!_kftToplu||!_kftToplu.ozet) return 0; const P=_kftToplu; const tarih=_kftDeger('kftBtTarih')||P.tarih; if(!/^\d{4}-\d{2}-\d{2}$/.test(tarih)){ try{ showToast('Bildirim tarihini seçin','error'); }catch(e){} return 0; }
+  const kaynak=_kftDeger('kftBtKaynak'); let n=0; P.ozet.forEach(x=>{ if(x.durum==='ayni') return; const r=fiyatlandirma.find(y=>y.tarih===x.tarih); if(r&&bildirimYaz(r,Object.assign({tarih,kaynak},P.girdi[x.tarih]))) n++; });
+  _kftToplu=null; _kftEkle=null; _kftNot=n+' kalkışın operatör bildirimi kaydedildi.'; if(n) markDirty(); renderKalkisTablo(); try{ renderPkgSummary(); }catch(e){} return n; }
+// Excel'den yapıştırma: (r, c) hücresinden sağa / aşağı; ızgara yeniden çizilmez
+function kftTopluBlokYaz(r,c,metin){ const L=String(metin||'').replace(/\r/g,'').split('\n'); while(L.length&&!L[L.length-1].trim()) L.pop(); let n=0;
+  L.forEach((satir,dr)=>satir.split('\t').forEach((h,dc)=>{ const el=document.querySelector('#kftToplu input[data-bt-r="'+(r+dr)+'"][data-bt-c="'+(c+dc)+'"]'); if(!el) return; const v=String(h).trim(); if(v===''||!/^\d+$/.test(v)) return; el.value=v; n++; })); return n; }
+function kftTopluYapistir(ev,el){ let t=''; try{ t=(ev.clipboardData||window.clipboardData).getData('text'); }catch(e){} if(!t||!/[\t\n]/.test(t.replace(/\r?\n$/,''))) return; ev.preventDefault(); kftTopluBlokYaz(+el.dataset.btR,+el.dataset.btC,t); }
 function renderKalkisTablo(){
   const el=document.getElementById('kalkisTablo'); if(!el) return;
   let odak=_kftOdak; if(!odak){ const ae=document.activeElement; if(ae&&el.contains(ae)&&ae.dataset&&ae.dataset.kr!=null) odak={r:+ae.dataset.kr,c:+ae.dataset.kc}; } _kftOdak=null;
@@ -9625,12 +9699,14 @@ function renderKalkisTablo(){
   const sezonSec=(id,secili)=>'<select id="'+id+'"><option value="">— sezonsuz —</option>'+sezonlar.map(s=>'<option value="'+esc(s.ad)+'"'+(s.ad===secili?' selected':'')+'>'+esc(s.ad)+'</option>').join('')+'</select>';
   const satirSec=(id,secili)=>'<select id="'+id+'">'+G.map(g=>'<option value="'+g.anahtar+'"'+(g.anahtar===secili?' selected':'')+'>'+esc(g.aps.join(' · '))+'</option>').join('')+'</select>';
   const urunM=_kftUrun(); const AM=mtzAyar(urunM); const bugun=_opsToday(); const mtzD={};
-  const mtzOku=t=>{ if(mtzD[t]) return mtzD[t]; let pax=0; if(_kftDoluluk&&currentId){ try{ pax=_opsPax(currentId,t)||0; }catch(e){} } return mtzD[t]=mtzDurum(urunM,t,pax,bugun); };
-  const tarihDugme=(g,t,kirmizi)=>{ const acik=_kftMenu&&_kftMenu.g===g.anahtar&&_kftMenu.t===t; const D=mtzOku(t); const gar=mtzGarantiKalkis(urunM,t); const az=_kftDoluluk&&['altinda','uyari','kararGecti'].includes(D.durum);
-    let h='<button type="button" class="kft-t'+(kirmizi?' kft-kirmizi':'')+(acik?' kft-secili':'')+(gar?' kft-gar':'')+(az?' kft-az':'')+'" data-kft-tarih="'+t+'"'+(gar?' data-kft-garanti="1"':'')+(_kftDoluluk?' data-kft-durum="'+D.durum+'"':'')+(ro?' disabled':' onclick="kftMenuAc(\''+g.anahtar+'\',\''+t+'\')"')
-      +' title="'+_kftTarihTR(t)+(gar?' · garanti kalkış':'')+(ro?'':' — sezonunu değiştir / garanti işaretle / sil')+'">'+(gar?'✓ ':'')+kisa(t)+(_kftDoluluk?' <span class="kft-pax">'+D.pax+((AM.uygula&&AM.mtz&&AM.birim!=='oda')?'/'+AM.mtz:'')+'</span>':'')+'</button>';
+  const dolD={}; const dolOku=t=>{ if(dolD[t]) return dolD[t]; const B=kalkisBildirilen({fiyatlandirma},t); let isimli=0; if(_kftDoluluk&&currentId) isimli=kalkisIsimli(currentId,t); return dolD[t]=kalkisDolulukHesap(isimli,B); }; // G-070
+  const mtzOku=t=>{ if(mtzD[t]) return mtzD[t]; return mtzD[t]=mtzDurum(urunM,t,_kftDoluluk?dolOku(t).gecerli:0,bugun); };
+  const tarihDugme=(g,t,kirmizi)=>{ const acik=_kftMenu&&_kftMenu.g===g.anahtar&&_kftMenu.t===t; const D=mtzOku(t); const DL=dolOku(t); const fr=fiyatlandirma.find(x=>x.tarih===t); const dustu=bildirimDustu(fr); const farkli=_kftDoluluk&&dolulukFarkli(DL); const gar=mtzGarantiKalkis(urunM,t); const az=_kftDoluluk&&['altinda','uyari','kararGecti'].includes(D.durum);
+    let h='<button type="button" class="kft-t'+(kirmizi?' kft-kirmizi':'')+(acik?' kft-secili':'')+(gar?' kft-gar':'')+(az?' kft-az':'')+(farkli?' kft-fark':'')+(dustu?' kft-dustu':'')+'" data-kft-tarih="'+t+'"'+(DL.bildirilen!=null?' data-kft-bildirilen="'+DL.bildirilen+'"':'')+(gar?' data-kft-garanti="1"':'')+(_kftDoluluk?' data-kft-durum="'+D.durum+'"':'')+(ro?' disabled':' onclick="kftMenuAc(\''+g.anahtar+'\',\''+t+'\')"')
+      +' title="'+_kftTarihTR(t)+(gar?' · garanti kalkış':'')+(ro?'':' — sezonunu değiştir / garanti işaretle / sil')+'">'+(gar?'✓ ':'')+kisa(t)+(_kftDoluluk?' <span class="kft-pax">'+(DL.bildirilen!=null?DL.isimli+' / '+DL.bildirilen:D.pax+((AM.uygula&&AM.mtz&&AM.birim!=='oda')?'/'+AM.mtz:''))+'</span>':'')+(dustu?' <span class="kft-pax">bildirimden düştü</span>':'')+'</button>';
     if(acik) h+='<div class="kft-menu" id="kftMenu"><span>Sezon:</span>'+sezonlar.map((s,i)=>'<button type="button" class="kft-msz'+(g.sezon[t]===s.ad?' kft-secili':'')+'" style="border-color:'+renk(i)+';color:'+renk(i)+'" onclick="kftSezonDegis(\''+g.anahtar+'\',\''+t+'\',\''+esc(s.ad)+'\')">'+esc(s.ad)+'</button>').join('')
       +(AM.uygula?'<button type="button" class="kft-msz kft-garbtn" onclick="kftGarantiDegis(\''+t+'\')">'+(gar?'Garantiyi kaldır':'Garanti işaretle')+'</button>':'')
+      +'<button type="button" class="kft-dug kft-bldbtn" onclick="kftBildirimAc(\''+t+'\')">Operatör bildirimi…</button>'
       +'<button type="button" class="kft-sil" onclick="kftTarihSil(\''+g.anahtar+'\',\''+t+'\')">Kalkışı sil</button><button type="button" class="kft-kapat" onclick="kftMenuAc(\''+g.anahtar+'\',\''+t+'\')" aria-label="Menüyü kapat">✕</button></div>';
     return h; };
   let h='<div class="kft-sar"><table class="kft"><thead><tr><th scope="col" class="kft-k">Kalkış</th>'
@@ -9652,8 +9728,9 @@ function renderKalkisTablo(){
   h+='</tbody></table></div>';
   if(fg&&ozelGrupAktif) h+='<div class="kft-not">Bu ürün özel grup (kalem bazlı) fiyatlı — sezon fiyat satırları kullanılmıyor.</div>';
   if(G.length) h+='<div class="kft-arac">'+(ro?'':'<button type="button" class="kft-dug" id="kftTekrarBtn" onclick="kftEkleAc(\'tekrar\')">Tekrarlı ekle</button><button type="button" class="kft-dug" id="kftYapistirBtn" onclick="kftEkleAc(\'yapistir\')">Excel\'den yapıştır</button>')
+    +(ro?'':'<button type="button" class="kft-dug" id="kftTopluBtn" onclick="kftEkleAc(\'toplu\')">Bildirim gir (toplu)</button><button type="button" class="kft-dug" id="kftDolulukYukleBtn" onclick="dolulukYukleAc(document.getElementById(\'operatorId\')?document.getElementById(\'operatorId\').value||currentOpId:currentOpId)">Doluluk listesi yükle</button>')
     +'<button type="button" class="kft-dug'+(_kftDoluluk?' kft-acik':'')+'" id="kftDolulukBtn" aria-pressed="'+(_kftDoluluk?'true':'false')+'" onclick="kftDolulukAcKapa()">Doluluk göster</button></div>';
-  if(_kftDoluluk) h+='<div class="kft-not" id="kftDolulukNot">'+(!currentId?'Ürün henüz kaydedilmedi — sayı yok.':(!AM.uygula?'Bu üründe MTZ uygulanmıyor: bütün kalkışlar garanti.':('Tarihin yanında: aktif yolcu'+((AM.mtz&&AM.birim!=='oda')?' / MTZ. Kırmızı = MTZ\'nin altında.':'.')+' ✓ = garanti kalkış.')))+'</div>';
+  if(_kftDoluluk) h+='<div class="kft-not" id="kftDolulukNot">'+(!currentId?'Ürün henüz kaydedilmedi — sayı yok.':(!AM.uygula?'Bu üründe MTZ uygulanmıyor: bütün kalkışlar garanti.':('Tarihin yanında: isimli (aktif) yolcu'+((AM.mtz&&AM.birim!=='oda')?' / MTZ. Kırmızı = MTZ\'nin altında.':'.')+' Operatör bildirimi varsa: isimli / bildirilen — MTZ, ikisinin büyüğüne bakar; turuncu = isimli sayı bildirilenle aynı değil. ✓ = garanti kalkış.')))+'</div>';
   if(!ro&&G.length){
     if(_kftEkle&&_kftEkle.tip==='tekrar') h+='<div class="kft-form" id="kftTekrar"><label>Havalimanı satırı'+satirSec('kftTkSatir','')+'</label><label>Gün<select id="kftTkGun">'+[1,2,3,4,5,6,0].map(g=>'<option value="'+g+'"'+(g===6?' selected':'')+'>'+_KFT_GUNLER[g]+'</option>').join('')+'</select></label>'
       +'<label>Başlangıç<input type="date" id="kftTkBas"></label><label>Bitiş<input type="date" id="kftTkBit"></label><label>Sezon'+sezonSec('kftTkSezon','')+'</label><button type="button" class="kft-dug kft-ana" onclick="kftTekrarEkle()">Ekle</button><button type="button" class="kft-dug" onclick="kftEkleAc(\'tekrar\')">Vazgeç</button></div>';
@@ -9661,6 +9738,8 @@ function renderKalkisTablo(){
       +'<label class="kft-genis">Tarihler (Excel\'den kopyalayıp yapıştırın)<textarea id="kftYpMetin" rows="3" placeholder="örn. 03.04.2027&#10;10.04.2027&#10;17.04.2027"></textarea></label><button type="button" class="kft-dug kft-ana" onclick="kftYapistirEkle()">Ekle</button><button type="button" class="kft-dug" onclick="kftEkleAc(\'yapistir\')">Vazgeç</button></div>'; }
   if(!ro&&_kftSira&&sezonlar.length>1){ const P=sezonSiraPlani(sezonlar,fiyatlandirma);
     h+='<div class="kft-form" id="kftSira"><span class="kft-genis" id="kftSiraMetin">'+esc(kftSiraMetin(P))+'</span>'+(P.ayni?'':'<button type="button" class="kft-dug kft-ana" id="kftSiraOnay" onclick="kftSiraOnayla()">Onayla</button>')+'<button type="button" class="kft-dug" onclick="kftSiraAc()">'+(P.ayni?'Kapat':'Vazgeç')+'</button></div>'; }
+  if(!ro&&_kftEkle&&_kftEkle.tip==='bildirim') h+=_kftBildirimFormHtml(_kftEkle.t);
+  if(!ro&&_kftEkle&&_kftEkle.tip==='toplu') h+=_kftTopluFormHtml();
   if(_kftNot) h+='<div class="kft-not" id="kftNot" role="status">'+esc(_kftNot)+'</div>';
   el.innerHTML=h;
   if(odak){ const hedef=el.querySelector('.kft-inp[data-kr="'+odak.r+'"][data-kc="'+odak.c+'"]'); if(hedef&&!hedef.disabled){ try{ hedef.focus(); hedef.select(); }catch(e){} } }
@@ -9901,6 +9980,54 @@ function renderGonder(){
       :'<p class="section-tip" id="gonderimBos" style="margin:0 0 6px">Henüz gönderim kaydı yok.</p>')
     +'<div class="kft-form" id="gonderimForm"><label>Tarih<input type="date" id="gndTarih" value="'+esc(fT)+'"></label><label>Kime<input type="text" id="gndKime" value="'+esc(fK)+'" placeholder="ör. operatör ürün müdürü"></label><label class="kft-genis">Not<input type="text" id="gndNot" value="'+esc(fN)+'" placeholder="ör. Almanca PDF gönderildi"></label>'
     +'<button type="button" class="kft-dug kft-ana" id="gonderimEkleBtn" onclick="gonderimEkle()">Ekle</button></div>';
+  el.innerHTML=h;
+}
+// ═══ G-071 (v938) "DOLULUK LİSTESİ YÜKLE" PENCERESİ — metni yapıştır → önizle → onayla ═══
+// Projede PDF OKUYAN kitaplık yok (yalnız PDF üreten jsPDF var) → yalnız "metni yapıştır" yolu (PDF'i açıp Tümünü seç + Kopyala). Ayrıştırma ve yazma: motor/222.
+let _dlkY=null; // {opId, metin, dosya, tam, satirlar:[önizleme], sec:{anahtar:bool}, bitti}
+const _DLK_DURUM={yeni:'yeni',artti:'arttı',azaldi:'azaldı',degisti:'dağılım değişti',ayni:'aynı',eslesmeyen:'eşleşmeyen tur',urunYok:'ürün yok',tarihYok:'üründe olmayan tarih',dusen:'bildirimden düşen kalkış'};
+function _dlkAnahtar(x){ return x.pkgId+'|'+x.tarih+'|'+x.durum; }
+function _dlkGorur(){ try{ return !_cloudOn||!sbRol||_acl('paket')==='e'; }catch(e){ return false; } }
+function dolulukYukleAc(opId){ if(!_dlkGorur()){ try{ showToast('Bu işlem için ürün düzenleme yetkisi gerekir','error'); }catch(e){} return false; }
+  const o=getOperators().find(q=>q.id===opId); if(!o){ try{ showToast('Önce operatör seçin','error'); }catch(e){} return false; }
+  _dlkY={opId,metin:'',dosya:'',tam:null,satirlar:null,sec:{},bitti:''}; renderDolulukYukle(); const m=document.getElementById('modalDoluluk'); if(m) m.classList.add('open'); return true; }
+function _dlkOku(){ if(!_dlkY) return; const t=document.getElementById('dlkMetin'), f=document.getElementById('dlkDosya'); if(t) _dlkY.metin=t.value; if(f) _dlkY.dosya=f.value; }
+function _dlkHesapla(){ const Y=_dlkY; const o=getOperators().find(q=>q.id===Y.opId)||{}; let bg=''; try{ bg=_opsToday(); }catch(e){}
+  Y.tam=dolulukAyristirTam(Y.metin,'thv'); Y.satirlar=dolulukOnizleme(Y.tam.satirlar,o.dolulukEslesme,getPackages().filter(p=>p.operatorId===Y.opId),bg);
+  const eski=Y.sec||{}; Y.sec={}; Y.satirlar.forEach(x=>{ if(x.secilebilir){ const a=_dlkAnahtar(x); Y.sec[a]=(a in eski)?eski[a]:x.varsayilan; } }); }
+function dolulukOnizle(){ if(!_dlkY) return null; _dlkOku(); _dlkY.bitti=''; _dlkHesapla(); renderDolulukYukle(); return _dlkY.satirlar; }
+function dolulukSec(a,on){ if(_dlkY&&_dlkY.sec&&(a in _dlkY.sec)){ _dlkY.sec[a]=!!on; _dlkOku(); renderDolulukYukle(); } }
+// Eşleşmeyen tur için "ürün seç": seçim operatör kartına yazılır (sonraki yüklemelerde kendiliğinden eşleşir), önizleme yeniden hesaplanır
+function dolulukUrunSec(turAdi,pkgId){ if(!_dlkY||!pkgId) return false; _dlkOku(); if(!dolulukEslesmeEkle(_dlkY.opId,turAdi,pkgId==='__yok'?'':pkgId)) return false; _dlkHesapla(); renderDolulukYukle(); return true; }
+function dolulukGuncelle(){ if(!_dlkY||!_dlkY.satirlar) return 0; _dlkOku(); const Y=_dlkY; const S=Y.satirlar.filter(x=>x.secilebilir&&Y.sec[_dlkAnahtar(x)]); if(!S.length){ try{ showToast('Güncellenecek kalkış seçilmedi','error'); }catch(e){} return 0; }
+  let bg=''; try{ bg=_opsToday(); }catch(e){} const dosya=String(Y.dosya||'').trim()||'yapıştırılan liste'; const lt=Y.tam.listeTarihi; const kaynak=dosya+(lt?' · '+_fmtDateTR(lt):'');
+  const n=dolulukUygula(Y.opId,S,kaynak,lt||bg,dosya); Y.bitti=n+' kalkışın operatör bildirimi güncellendi.'; _dlkHesapla(); renderDolulukYukle();
+  try{ renderKalkisTablo(); renderPkgSummary(); }catch(e){} try{ showToast(Y.bitti,'success'); }catch(e){} return n; }
+function renderDolulukYukle(){
+  const el=document.getElementById('dolulukYukleIc'); if(!el||!_dlkY) return; const Y=_dlkY; const o=getOperators().find(q=>q.id===Y.opId)||{}; const P=getPackages().filter(p=>p.operatorId===Y.opId);
+  const kod=p=>{ let k=''; try{ k=gorunenKod(p)||p.paketKodu||''; }catch(e){ k=p.paketKodu||''; } return (k?k+' · ':'')+(p.paketAdi||'Adsız'); };
+  let h='<p class="section-tip" style="margin:0 0 8px"><b>'+esc(o.ad||'')+'</b> — operatörün “Teilnehmerstand je Reise und Termin” listesi. PDF\'i açın, metnin tümünü seçip kopyalayın, aşağıya yapıştırın (birden çok tur art arda yapıştırılabilir). Önizlemeyi onaylamadan hiçbir şey yazılmaz.</p>'
+    +'<div class="kft-form" style="margin-top:0"><label>Dosya adı / kaynak<input type="text" id="dlkDosya" placeholder="örn. Teilnehmerstand.pdf" value="'+esc(Y.dosya)+'"></label>'
+    +'<label class="kft-genis">Liste metni<textarea id="dlkMetin" rows="6" placeholder="Listeyi buraya yapıştırın">'+esc(Y.metin)+'</textarea></label>'
+    +'<button type="button" class="kft-dug kft-ana" id="dlkOnizleBtn" onclick="dolulukOnizle()">Önizle</button></div>';
+  if(Y.bitti) h+='<div class="kft-not" id="dlkBitti" role="status">'+esc(Y.bitti)+'</div>';
+  if(Y.satirlar){ const T=Y.tam; const secili=Y.satirlar.filter(x=>x.secilebilir&&Y.sec[_dlkAnahtar(x)]).length;
+    h+='<div class="kft-not" id="dlkOzet">'+Y.satirlar.length+' satır'+(T.listeTarihi?' · liste tarihi '+_fmtDateTR(T.listeTarihi):'')+' · toplam '+T.toplam+' kişi'+(T.kontrol!=null?(T.kontrol===T.toplam?' (listedeki toplamla aynı)':' — <b style="color:#b91c1c">listedeki toplam '+T.kontrol+': tutmuyor</b>'):'')+'</div>';
+    if(T.bozuk.length) h+='<div class="kft-not" id="dlkBozuk" style="color:#b45309">'+T.bozuk.length+' satır okunamadı: '+T.bozuk.slice(0,3).map(esc).join(' · ')+(T.bozuk.length>3?' …':'')+'</div>';
+    if(Y.satirlar.length){ const gorulenAd=new Set();
+      h+='<div class="kft-sar"><table class="kft dlk-tablo" id="dlkTablo"><thead><tr><th scope="col"></th><th scope="col" class="kft-k">Tur (listedeki ad)</th><th scope="col">Ürün</th><th scope="col">Kalkış</th><th scope="col">Havalimanı</th><th scope="col">Uzatmalı</th><th scope="col">Sayı</th><th scope="col">Durum</th></tr></thead><tbody>'
+        +Y.satirlar.map(x=>{ const a=_dlkAnahtar(x); const p=P.find(q=>q.id===x.pkgId); const ilk=!gorulenAd.has(x.turAdi.toUpperCase()); gorulenAd.add(x.turAdi.toUpperCase());
+          const urunH=x.durum==='eslesmeyen'?(ilk?'<select data-dlk-urun="'+esc(x.turAdi)+'" onchange="dolulukUrunSec(this.dataset.dlkUrun,this.value)" aria-label="'+esc(x.turAdi)+' için ürün seç"><option value="">ürün seç…</option>'+P.map(q=>'<option value="'+q.id+'">'+esc(kod(q))+'</option>').join('')+'<option value="__yok">(bu tur için ürün yok)</option></select>':'↑')
+            :(x.durum==='urunYok'?'<span style="color:var(--muted)">ürün yok</span>':esc(p?kod(p):'—'));
+          const renk=(x.durum==='eslesmeyen'||x.durum==='tarihYok'||x.durum==='dusen')?' style="color:#b91c1c;font-weight:700"':(x.durum==='ayni'||x.durum==='urunYok'?' style="color:var(--muted)"':'');
+          return '<tr data-dlk="'+esc(a)+'" data-dlk-durum="'+x.durum+'"><td><input type="checkbox" data-dlk-sec'+(x.secilebilir?(Y.sec[a]?' checked':'')+' onchange="dolulukSec(\''+esc(a)+'\',this.checked)"':' disabled')+' aria-label="'+esc(x.turAdi+' '+_fmtDateTR(x.tarih))+'"></td>'
+            +'<th scope="row" class="kft-k" style="font-weight:600">'+esc(x.turAdi||'—')+'</th><td style="text-align:left">'+urunH+'</td><td>'+_fmtDateTR(x.tarih)+'</td><td style="text-align:left">'+(Object.keys(x.hav).length?esc(Object.keys(x.hav).map(k=>(k||'toplam')+' '+x.hav[k]).join(' · ')):'—')+'</td><td>'+(x.uzatma||'—')+'</td>'
+            +'<td>'+((x.eski!=null&&x.eski!==x.yeni)?x.eski+' → ':'')+x.yeni+'</td><td'+renk+'>'+_DLK_DURUM[x.durum]+'</td></tr>'; }).join('')+'</tbody></table></div>'
+        +'<div class="kft-arac"><button type="button" class="kft-dug kft-ana" id="dlkGuncelleBtn" onclick="dolulukGuncelle()"'+(secili?'':' disabled')+'>'+secili+' kalkışı güncelle</button><button type="button" class="kft-dug" onclick="closeModal(\'modalDoluluk\')">Kapat</button></div>'; }
+    else h+='<div class="kft-not" id="dlkBos">Metinde kalkış satırı bulunamadı.</div>'; }
+  const E=dolulukEslesmeDuz(o.dolulukEslesme); const G=Array.isArray(o.dolulukYuklemeler)?o.dolulukYuklemeler:[];
+  if(E.length) h+='<div class="gnd-baslik">Kayıtlı eşleşmeler</div><div class="kft-not" id="dlkEslesme" style="margin-top:0">'+E.map(x=>{ const p=P.find(q=>q.id===x.pkgId); return '<span style="white-space:nowrap">'+esc(x.turAdi)+' → '+(x.pkgId?esc(p?kod(p):'(silinmiş ürün)'):'ürün yok')+' <button type="button" class="kft-x" style="position:static" onclick="_dlkOku();dolulukEslesmeSil(\''+Y.opId+'\',this.dataset.t,this.dataset.p);if(_dlkY.satirlar)_dlkHesapla();renderDolulukYukle()" data-t="'+esc(x.turAdi)+'" data-p="'+esc(x.pkgId)+'" title="Eşleşmeyi kaldır" aria-label="Eşleşmeyi kaldır">×</button></span>'; }).join(' &nbsp; ')+'</div>';
+  if(G.length) h+='<div class="gnd-baslik">Son yüklemeler</div><div class="kft-not" id="dlkGecmis" style="margin-top:0">'+G.map(x=>esc(_fmtDateTR(x.tarih)+' · '+(x.dosya||'—')+' · '+x.kalkis+' kalkış')).join('<br>')+'</div>';
   el.innerHTML=h;
 }
 // (G-009: "HESAPLAMA" bölümünün fonksiyonları → urun/090-urun-form-satirlar.js)
@@ -13528,6 +13655,8 @@ function _ynBugunSatirlar(){
   ekle(duzelt,'magsil',ms,'Silinmiş mağaza kaydı','Kendiliğinden ya da elle silinmiş, geri getirilebilecek mağaza muhasebe kayıtları.','İncele',"ynAracAc('magsil')");
   // G-067: kısa kodu olmayan operatör — görünen kodun başına operatör eki gelmez, aynı kodlu ürünler ayrışmaz
   { let ok=0; try{ ok=opKisaKodsuzlar().length; }catch(e){} ekle(duzelt,'opKisa',ok,'operatörün kısa kodu yok — görünen kodlar ayrışmıyor','Kısa kodu (2 harf) olmayan operatörün ürünlerinde görünen kodun başına operatör eki gelmez.','Operatörleri aç',"showPage('urun')"); }
+  // G-070: isimli sayı operatörün bildirdiğiyle aynı değil (isimli > 0) — kalkış başına bir kayıt
+  { let F=[]; try{ F=mtzIsVerisi(_opsToday()).fark||[]; }catch(e){} if(F.length) ekle(duzelt,'bildirimFark',F.length,'kalkışta isimli sayı operatör bildirimiyle aynı değil',F.slice(0,3).map(x=>[x.kod,_mtzGA(x.kalkis)].filter(Boolean).join(' ')+': '+x.isimli+' isimli / '+x.bildirilen+' bildirilen').join(' · ')+(F.length>3?' …':'')+'.','Ürünü aç',"mtzGit('"+F[0].pkgId+"')"); }
   let bu=0; try{ bu=getPackages().filter(_urunBosKayitMi).length; }catch(e){}
   ekle(duzelt,'bos',bu,'Boş ürün kaydı','Adsız ve içeriksiz ürün kayıtları.','İncele',"ynAracAc('bos')");
   let br=0; try{ br=_ynBosRezvListe().length; }catch(e){}
@@ -16571,7 +16700,7 @@ function urunAraMetin(p){ return [p&&p.paketKodu,p&&p.paketAdi].concat(urunDisKo
 // urunIceAktarUygula: planın SEÇİLEN satırlarını yazar (yalnız ürün yazma yetkisi olan rolde); önceki hâlleri oturum içinde geri alınabilir.
 // Sefer / yolcu listesi dosyası ürün içe aktarmadan ALINMAZ (Uçak › Liste İçe Aktar ayrı: ucakListeIceAktar).
 const _UIA_ALAN={paketKodu:'Paket Kodu',disKod:'Sejour / operatör kodu',paketAdi:'Ad',operatorId:'Operatör',durum:'Durum',destinasyon:'Destinasyon',destinasyonSehir:'Şehir',
-  gece:'Gece',pax:'Pax',paxBirim:'Pax birimi',mtzUygula:'MTZ uygulanır',mtzKararGun:'MTZ karar günü',mtzUyariGun:'MTZ uyarı günü',para:'Para birimi',baslangic:'Başlangıç tarihi',bitis:'Bitiş tarihi',gunler:'Program',fiyatlandirma:'Kalkış tarihleri',sezonlar:'Sezon fiyatları',
+  gece:'Gece',pax:'Pax',paxBirim:'Pax birimi',mtzUygula:'MTZ uygulanır',mtzKararGun:'MTZ karar günü',mtzUyariGun:'MTZ uyarı günü',isimListeGun:'İsim listesi günü',para:'Para birimi',baslangic:'Başlangıç tarihi',bitis:'Bitiş tarihi',gunler:'Program',fiyatlandirma:'Kalkış tarihleri',sezonlar:'Sezon fiyatları',
   havalimanSuppleri:'Havalimanı zamları',sablon:'Şablon',uzatma:'Uzatma',bagajlar:'Bagajlar',bagajNot:'Ek bagaj açıklaması',aktiviteler:'Aktiviteler',varisHavalimani:'Varış havalimanı',donusHavalimani:'Dönüş havalimanı',
   paketAciklama:'Açıklama',iptalSartlari:'İptal şartları',iptalKademeler:'İptal kademeleri',sunumBolumler:'Sunum bölümleri',gonderimKaydi:'Gönderim kaydı',sunumDili:'Sunum dili',odemeKosullari:'Ödeme koşulları',maliyetNot:'Maliyet notu',dahil:'Dahil olanlar',haric:'Dahil olmayanlar',notlar:'Notlar'};
 const _UIA_SAYMA=new Set(['id','createdAt','updatedAt','durumGecmisi','kontratTarihi','gecmis','guncelleyen','guncelleme']); // fark listesine girmeyen iç alanlar
@@ -16776,7 +16905,7 @@ const _URUN_IZ_AD={paketKodu:'Paket kodu',paketAdi:'Ürün adı',durum:'Durum',b
   aktiviteler:'aktiviteler',ekstraMaliyetler:'ek maliyetler',sablon:'şablon',dahil:'dahil olanlar',dahilDegil:'dahil olmayanlar',paketAciklama:'açıklama',onemliNotlar:'önemli notlar',iptalKademeler:'iptal kademeleri',sunumBolumler:'sunum bölümleri',gonderimKaydi:'gönderim kaydı',sunumDili:'sunum dili',iptalSartlari:'iptal şartları',
   odemeKosullari:'ödeme koşulları',marginPct:'marj',maliyetNot:'maliyet notu',ucuslar:'uçuşlar',araUcuslar:'ara uçuşlar',varisHavalimani:'varış havalimanı',donusHavalimani:'dönüş havalimanı',bagajlar:'bagajlar',
   ozelGrupFiyat:'özel grup fiyatı',ozelKalemler:'özel kalemler',satisPaketleri:'satış paketleri',kurTax:'konaklama vergisi',orenPlani:'ören yerleri',destinasyon:'destinasyon',destinasyonSehir:'şehir',pax:'kişi sayısı',
-  paxBirim:'kişi birimi',mtzUygula:'MTZ uygulanır',mtzKararGun:'MTZ karar günü',mtzUyariGun:'MTZ uyarı günü',para:'para birimi',kontratTarihi:'kontrat tarihi',durumGecmisi:'durum geçmişi',ucakOperatorde:'uçak operatörde',opsDisAcente:'dış acente',rehbersiz:'rehbersiz',turTransferYok:'transfer yok',cocukFiyatiAktif:'çocuk fiyatı'};
+  paxBirim:'kişi birimi',mtzUygula:'MTZ uygulanır',mtzKararGun:'MTZ karar günü',mtzUyariGun:'MTZ uyarı günü',isimListeGun:'isim listesi günü',para:'para birimi',kontratTarihi:'kontrat tarihi',durumGecmisi:'durum geçmişi',ucakOperatorde:'uçak operatörde',opsDisAcente:'dış acente',rehbersiz:'rehbersiz',turTransferYok:'transfer yok',cocukFiyatiAktif:'çocuk fiyatı'};
 function urunIzAlanAd(f){ return _URUN_IZ_AD[f]||f; }
 // Ürünün "iz dışı" özü: karşılaştırma bununla yapılır (iz alanları ve updatedAt sayılmaz).
 function _urunIzOz(p){ const o={}; Object.keys(p||{}).forEach(k=>{ if(!_URUN_IZ_SAYMA.has(k)) o[k]=p[k]; }); return JSON.stringify(o); }
@@ -16880,10 +17009,12 @@ function mtzIsVerisi(bugun){
   P.forEach(p=>{ if(!p||p.durum==='pasif'||p.durum==='inaktif'||p.arsiv) return; const A=mtzAyar(p); if(!A.uygula||!A.mtz||!A.kararGun||A.birim==='oda') return;
     (p.fiyatlandirma||[]).forEach(r=>{ const t=r&&r.tarih; if(!t||t<b||r.garanti===true||cxx.has(p.id+'|'+t)) return;
       if(b<_mtzGun(_mtzGun(t,-A.kararGun),-A.uyariGun)) return; // pencere başlamadı → sayım gereksiz
-      let pax=0; try{ pax=_opsPax(p.id,t)||0; }catch(e){} const D=mtzDurum(p,t,pax,b);
+      let pax=0; try{ pax=kalkisDoluluk(p,t).gecerli; }catch(e){ try{ pax=_opsPax(p.id,t)||0; }catch(e2){} } const D=mtzDurum(p,t,pax,b); // G-070: geçerli sayı (isimli ile operatör bildiriminin büyüğü)
       if(D.durum==='uyari'||D.durum==='kararGecti'){ let kod=''; try{ kod=gorunenKod(p)||p.paketKodu||p.paketAdi||''; }catch(e){ kod=p.paketKodu||''; }
         V.mtz.push({pkgId:p.id,kod,kalkis:t,pax:D.pax,mtz:D.mtz,kararTarihi:D.kararTarihi,durum:D.durum}); } }); });
-  V.mtz.sort((x,y)=>x.kalkis.localeCompare(y.kalkis)||x.kod.localeCompare(y.kod)); return V; }
+  V.mtz.sort((x,y)=>x.kalkis.localeCompare(y.kalkis)||x.kod.localeCompare(y.kod));
+  try{ const X=dolulukIsVerisi(b); V.isim=X.isim; V.fark=X.fark; }catch(e){} // G-070: isim listesi iste işi + isimli ≠ bildirilen kayıtları
+  return V; }
 function _mtzGA(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||''); return m?m[3]+'.'+m[2]:''; }
 // SAF. isListesi('rezervasyon' | 'yonetim', …) bunu kullanır. Her kalkış bir iş: "CAP7 12.12 — 5 kişi, MTZ 10, karar 14.11". Karar günü geçmiş olan üstte.
 function mtzIsler(veri,bugun){
@@ -16900,6 +17031,124 @@ function mtzBantHTML(){
   const L=mtzIsListesi('rezervasyon'); if(!L.length) return ''; let ac=false; try{ ac=_acl('paket')!=='-'; }catch(e){}
   return '<div class="mtz-bant" id="mtzBant"><b>'+L.length+' kalkış MTZ\'nin altında</b><span class="mtz-liste">'+L.map(x=>{ const id=x.anahtar.split('|')[1];
     const ic=esc(x.baslik); return ac?'<a href="javascript:void 0" class="mtz-is'+(x.gecikmis?' mtz-gec':'')+'" data-mtz="'+esc(x.anahtar)+'" onclick="mtzGit(\''+id+'\')" title="'+esc(x.alt)+'">'+ic+'</a>':'<span class="mtz-is'+(x.gecikmis?' mtz-gec':'')+'" data-mtz="'+esc(x.anahtar)+'" title="'+esc(x.alt)+'">'+ic+'</span>'; }).join('')+'</span></div>'; }
+// ═══ G-070 (v937) OPERATÖR DOLULUK BİLDİRİMİ — kalkış başına İSİMSİZ kişi sayısı ═══
+// Operatör satışı önce isimsiz, kalkış (+ kalkış havalimanı) bazında sayı olarak bildirir; isimler sonra gelir.
+// Veri: ürünün kalkış kaydında (fiyatlandirma[i]) bildirim {tarih, kaynak, hav:{VIE:30,MUC:2}, uzatma, not} + bildirimGecmis (en çok 10; yeniden eskiye).
+//   Havalimanı kırılımı isteğe bağlı: yalnız toplam = hav:{"":32}. Toplamı 0 olan bildirim = "bu kalkış bildirimden düştü".
+// Rezervasyon, uçak listesi, transfer verisine DOKUNULMAZ; isimsiz kayıt ÜRETİLMEZ. Bu dosyada yazan tek fonksiyon bildirimYaz / bildirimSil — verilen kalkış satırını değiştirir.
+const _BLD_GECMIS=10;
+function _bldSayi(v){ const n=parseInt(String(v==null?'':v).replace(/[^0-9]/g,'')); return n>0?n:0; }
+// SAF. Düz biçim: kodlar büyük harf, 0'lar atılır, tarih ISO değilse boş
+function bildirimDuz(b){ if(!b||typeof b!=='object') return null; const hav={}; const H=(b.hav&&typeof b.hav==='object')?b.hav:{};
+  Object.keys(H).forEach(k=>{ const kod=String(k||'').trim().toUpperCase(); const n=_bldSayi(H[k]); if(n>0) hav[kod]=(hav[kod]||0)+n; });
+  const o={tarih:/^\d{4}-\d{2}-\d{2}$/.test(b.tarih||'')?b.tarih:'',kaynak:String(b.kaynak||'').replace(/\s+/g,' ').trim(),hav,uzatma:_bldSayi(b.uzatma)}; const n=String(b.not||'').replace(/\s+/g,' ').trim(); if(n) o.not=n; return o; }
+function bildirimToplam(b){ return b&&b.hav?Object.values(b.hav).reduce((a,n)=>a+(+n||0),0):0; }
+function _bldSatir(urun,kalkis){ return (((urun||{}).fiyatlandirma)||[]).find(r=>r&&r.tarih===kalkis)||null; }
+// SAF. → {toplam, hav, uzatma, tarih, kaynak, not} | null (bildirim yok)
+function kalkisBildirilen(urun,kalkis){ const r=_bldSatir(urun,kalkis); const b=r?bildirimDuz(r.bildirim):null; if(!b) return null;
+  return {toplam:bildirimToplam(b),hav:b.hav,uzatma:b.uzatma,tarih:b.tarih,kaynak:b.kaynak,not:b.not||''}; }
+// İsimli = o kalkışın aktif rezervasyon yolcusu — _opsPax (G-064 / Operasyon › Turlar ile AYNI sayım: iptaller hariç, CXX sefer 0)
+function kalkisIsimli(pkgId,kalkis){ try{ return Math.max(0,+_opsPax(pkgId,kalkis)||0); }catch(e){ return 0; } }
+// SAF. Geçerli sayı: bildirim yoksa isimli; bildirim varsa ikisinin büyüğü. fark = bildirilen − isimli (bildirim varken).
+function kalkisDolulukHesap(isimli,B){ const i=Math.max(0,+isimli||0); if(!B) return {isimli:i,bildirilen:null,gecerli:i,fark:null,kaynak:'isimli'};
+  const b=Math.max(0,+B.toplam||0); return {isimli:i,bildirilen:b,gecerli:Math.max(i,b),fark:b-i,kaynak:i<b?'bildirim':'isimli'}; }
+function kalkisDoluluk(urun,kalkis){ return kalkisDolulukHesap(kalkisIsimli((urun||{}).id,kalkis),kalkisBildirilen(urun,kalkis)); }
+// SAF. Önceki bildirimde sayısı vardı, son bildirimde 0 → "bildirimden düştü"
+function bildirimDustu(satir){ const b=satir?bildirimDuz(satir.bildirim):null; if(!b||bildirimToplam(b)>0) return false; const e=bildirimDuz((satir.bildirimGecmis||[])[0]); return !!e&&bildirimToplam(e)>0; }
+// SAF. İsimli var ama bildirilenle aynı değil → düzeltilecek kayıt (turuncu)
+function dolulukFarkli(D){ return !!D&&D.bildirilen!=null&&D.isimli>0&&D.isimli!==D.bildirilen; }
+function _bldAyni(a,b){ a=bildirimDuz(a); b=bildirimDuz(b); if(!a||!b) return false; const K=new Set(Object.keys(a.hav).concat(Object.keys(b.hav))); return a.uzatma===b.uzatma&&[...K].every(k=>(a.hav[k]||0)===(b.hav[k]||0)); }
+// Kalkış satırına yeni bildirimi yazar; önceki geçmişin başına düşer (en çok 10). → true
+function bildirimYaz(satir,yeni){ const y=bildirimDuz(yeni); if(!satir||!y) return false;
+  if(satir.bildirim){ satir.bildirimGecmis=[satir.bildirim].concat(Array.isArray(satir.bildirimGecmis)?satir.bildirimGecmis:[]).slice(0,_BLD_GECMIS); } satir.bildirim=y; return true; }
+// Yanlış girilmiş bildirimi kaldırır (geçmişte kalır)
+function bildirimSil(satir){ if(!satir||!satir.bildirim) return false; satir.bildirimGecmis=[satir.bildirim].concat(Array.isArray(satir.bildirimGecmis)?satir.bildirimGecmis:[]).slice(0,_BLD_GECMIS); delete satir.bildirim; return true; }
+// SAF. Toplu giriş / dosyadan aktarma önizlemesi. girdi: {tarih:{hav:{…},uzatma}} → [{tarih, durum:'yeni'|'artti'|'azaldi'|'ayni', eski, yeni}] (yalnız girdide olan ve üründe bulunan kalkışlar)
+function bildirimTopluOzet(F,girdi){ const out=[]; (Array.isArray(F)?F:[]).forEach(r=>{ if(!r||!r.tarih||!girdi||!girdi[r.tarih]) return; const y=bildirimDuz(girdi[r.tarih]); const e=bildirimDuz(r.bildirim); const yt=bildirimToplam(y), et=e?bildirimToplam(e):null;
+    out.push({tarih:r.tarih,durum:!e?'yeni':(_bldAyni(e,y)?'ayni':(yt>et?'artti':(yt<et?'azaldi':'degisti'))),eski:et,yeni:yt}); }); return out.sort((a,b)=>a.tarih.localeCompare(b.tarih)); }
+// "İsim listesi: kalkıştan N gün önce iste" — üründe yazılıysa o, değilse operatörünki; ikisi de boşsa 0 = iş üretilmez
+function isimListeGun(urun,op){ const u=parseInt((urun||{}).isimListeGun); if(u>0) return u; const o=parseInt((op||{}).isimListeGun); return o>0?o:0; }
+// İş verisi. Yalnız OKUR. Bugünden önceki kalkışlar, CXX seferler, pasif ürünler yok. Yetki: MTZ ile aynı (Yönetim + Rezervasyon; Operasyon görmez).
+function dolulukIsVerisi(bugun){
+  const b=bugun||_opsToday(); const V={isim:[],fark:[]}; let gorur=false; try{ gorur=mtzGorur(); }catch(e){} if(!gorur) return V;
+  let P=[]; try{ P=getPackages()||[]; }catch(e){} let R=[]; try{ R=getReservations()||[]; }catch(e){} let O=[]; try{ O=getOperators()||[]; }catch(e){}
+  const cxx=new Set(R.filter(g=>g&&g.iptal).map(g=>g.pkgId+'|'+g.kalkis));
+  P.forEach(p=>{ if(!p||p.durum==='pasif'||p.durum==='inaktif'||p.arsiv) return; const op=O.find(o=>o.id===p.operatorId)||null; const N=isimListeGun(p,op);
+    (p.fiyatlandirma||[]).forEach(r=>{ const t=r&&r.tarih; if(!t||t<b||!r.bildirim||cxx.has(p.id+'|'+t)) return; const D=kalkisDoluluk(p,t); if(D.bildirilen==null) return;
+      let kod=''; try{ kod=gorunenKod(p)||p.paketKodu||p.paketAdi||''; }catch(e){ kod=p.paketKodu||''; } const X={pkgId:p.id,kod,op:op?(op.ad||''):'',kalkis:t,bildirilen:D.bildirilen,isimli:D.isimli};
+      if(N>0&&D.isimli<D.bildirilen&&b>=_mtzGun(t,-N)) V.isim.push(Object.assign({gun:N},X));
+      if(dolulukFarkli(D)) V.fark.push(X); }); });
+  const sira=(x,y)=>x.kalkis.localeCompare(y.kalkis)||x.kod.localeCompare(y.kod); V.isim.sort(sira); V.fark.sort(sira); return V; }
+// SAF. isListesi('rezervasyon' | 'yonetim') bunu da kullanır: "CAP7 THV 31.01 — 32 bildirildi, 0 isimli: isim listesi iste"
+function isimIsler(veri,bugun){ if(!veri||!bugun||!(veri.yetki||{}).mtz) return [];
+  return (veri.isim||[]).map(x=>{ const kalan=Math.round((Date.parse(x.kalkis+'T00:00:00Z')-Date.parse(bugun+'T00:00:00Z'))/86400000);
+    return {anahtar:'isim|'+x.pkgId+'|'+x.kalkis,sayi:x.bildirilen,baslik:[x.kod,x.op,_mtzGA(x.kalkis)].filter(Boolean).join(' ')+' — '+x.bildirilen+' bildirildi, '+x.isimli+' isimli: isim listesi iste',
+      alt:'Kalkışa '+(kalan<=0?'bugün':kalan+' gün')+' kaldı; operatörden isim listesi istenmeli.',dugme:{ad:'Ürünü aç',git:"mtzGit('"+x.pkgId+"')"},gecikmis:false}; }); }
+// Rezervasyon sayfasının üstündeki kart — Operasyon › Bugün'deki "Benim günüm" ile AYNI kalıp (.bg-kart / .tk). MTZ işi (G-064) ve isim listesi işi burada. İş yokken kart çizilmez.
+function rezvGunumHtml(){ let L=[]; try{ L=mtzIsListesi('rezervasyon'); }catch(e){} if(!L.length) return ''; let ac=false; try{ ac=_acl('paket')!=='-'; }catch(e){}
+  return '<div class="card bg-kart" id="rezvGunum"><div class="bg-bas"><h3>Benim günüm · '+L.length+'</h3><span>Rezervasyonun zamanı gelen işleri.</span></div>'
+    +L.map(x=>'<div class="tk" data-bg="'+esc(x.anahtar)+'"><div class="n'+(x.gecikmis?' l':'')+'">'+x.sayi+'</div><div><b>'+esc(x.baslik)+'</b><span>'+esc(x.alt)+'</span></div>'
+      +(ac?'<button type="button" class="btn btn-outline btn-sm" onclick="'+x.dugme.git+'">'+esc(x.dugme.ad)+'</button>':'')+'</div>').join('')+'</div>'; }
+// Operasyon › Turlar satırındaki küçük not: yalnız bildirim varken VE isimliden farklıyken. Salt okunur.
+function turBildirimNot(pkgId,kalkis){ try{ const p=getPackages().find(x=>x.id===pkgId); if(!p) return ''; const D=kalkisDoluluk(p,kalkis); if(D.bildirilen==null||!D.fark) return '';
+    return ' <small class="bld-not" title="Operatörün bildirdiği isimsiz sayı (ürün › Kalkış ve fiyat)">bildirilen '+D.bildirilen+'</small>'; }catch(e){ return ''; } }
+// ═══ G-071 (v938) OPERATÖR DOLULUK LİSTESİNİ İÇE AKTARMA — THV "Teilnehmerstand je Reise und Termin" ═══
+// Liste metninden (PDF'ten kopyalanmış / yapıştırılmış) kalkış başına isimsiz sayıları çıkarır, tur adını ürüne eşler, ÖNİZLEME üretir. Onaysız hiçbir şey yazılmaz.
+// Yazılan tek şey G-070'teki bildirim (fiyatlandirma[i].bildirim) + operatör kartındaki eşleşme tablosu (dolulukEslesme) ve yükleme özeti (dolulukYuklemeler, son 10).
+// Üründe olmayan tarih KALKIŞ OLARAK EKLENMEZ. Rezervasyon / uçak / transfer verisine dokunulmaz.
+const _DLK_HAV_DUZELT={ZHR:'ZRH'}; // listede görülen yazım hatası
+const _DLK_ATLA=[/^Teilnehmerstand\b/i,/^Stand per\b/i,/sortiert\s*$/i,/^von\s+.*\bbis\b/i,/Status:\s*$/i,/^Datum\s+H\/R\b/i,/\bSeite\s+\d+\s+von\s+\d+/i,/\bSumme\b/i];
+function _dlkNorm(s){ return String(s||'').replace(/\s+/g,' ').trim().toUpperCase(); }
+function _dlkIso(gun){ const m=/^(\d{2})\.(\d{2})\.(\d{4})$/.exec(gun||''); return m?m[3]+'-'+m[2]+'-'+m[1]:''; }
+// SAF. Ayrıntılı sonuç: {satirlar:[{turAdi, tarih, hav:{…}, uzatma, ham:[…]}], listeTarihi, toplam, kontrol (listedeki "Summe - Hinfahrt", yoksa null), bozuk:[okunamayan satırlar]}
+//   Veri satırı: <TUR ADI> <YYYY-AA-GG> <gün>T <HAVALİMANI> [VERL.|VERL] <GG.AA.YYYY> - [<kişi>] <SF>. Sayı 0 ise kişi alanı boş kalır ("… - 0"). VERL = uzatmalı (yeri değişebilir).
+//   Uzatmalı yolcu o kalkışın toplamına da girer (hav), ayrıca "uzatma"da sayılır.
+function dolulukAyristirTam(metin,bicim){
+  const S={satirlar:[],listeTarihi:'',toplam:0,kontrol:null,bozuk:[]}; if((bicim||'thv')!=='thv') return S; const M={};
+  String(metin||'').replace(/\r/g,'').split('\n').forEach(ham=>{ const L=ham.replace(/\s+/g,' ').trim(); if(!L) return;
+    const bas=/^Teilnehmerstand\b.*?(\d{2}\.\d{2}\.\d{4})/i.exec(L); if(bas&&!S.listeTarihi) S.listeTarihi=_dlkIso(bas[1]);
+    const sm=/^(\d+)\s+Summe\s*-\s*Hinfahrt/i.exec(L); if(sm) S.kontrol=(S.kontrol||0)+(+sm[1]);
+    const m=/^(.+?)\s+(\d{4}-\d{2}-\d{2})\s+(\d+)\s*T\s+(.+?)\s+(\d{2}\.\d{2}\.\d{4})\s+-\s*(.*)$/.exec(L);
+    if(!m){ if(!_DLK_ATLA.some(r=>r.test(L))) S.bozuk.push(L); return; }
+    const orta=m[4].toUpperCase().split(' ').filter(Boolean); const verl=orta.some(x=>/^VERL\.?$/.test(x)); const kodlar=orta.filter(x=>!/^VERL\.?$/.test(x));
+    const son=m[6].trim().split(' ').filter(Boolean);
+    if(kodlar.length!==1||!/^[A-Z]{3}$/.test(kodlar[0])||_dlkIso(m[5])!==m[2]||!son.length||son.length>2||son.some(x=>!/^\d+$/.test(x))){ S.bozuk.push(L); return; }
+    const kod=_DLK_HAV_DUZELT[kodlar[0]]||kodlar[0]; const n=son.length===2?+son[0]:0; const turAdi=m[1].replace(/\s+/g,' ').trim(); const a=_dlkNorm(turAdi)+'|'+m[2];
+    const X=M[a]||(M[a]={turAdi,tarih:m[2],hav:{},uzatma:0,ham:[]}); if(!S.satirlar.includes(X)) S.satirlar.push(X);
+    if(n>0) X.hav[kod]=(X.hav[kod]||0)+n; if(verl) X.uzatma+=n; X.ham.push(L); S.toplam+=n; });
+  S.satirlar.sort((a,b)=>_dlkNorm(a.turAdi).localeCompare(_dlkNorm(b.turAdi))||a.tarih.localeCompare(b.tarih)); return S; }
+// SAF. → [{turAdi, tarih, hav, uzatma, ham}]
+function dolulukAyristir(metin,bicim){ return dolulukAyristirTam(metin,bicim).satirlar; }
+// SAF. Eşleşme tablosu (operatör kartı): [{turAdi, pkgId}] — pkgId boş = "bu tur için ürün yok". Aynı ada birden çok ürün düşebilir (2026 / 2027).
+function dolulukEslesmeDuz(L){ const out=[]; (Array.isArray(L)?L:[]).forEach(x=>{ if(!x) return; const t=String(x.turAdi||'').replace(/\s+/g,' ').trim(); const p=String(x.pkgId||''); if(!t) return; if(!out.some(y=>_dlkNorm(y.turAdi)===_dlkNorm(t)&&y.pkgId===p)) out.push({turAdi:t,pkgId:p}); }); return out; }
+// SAF. Tur adı + tarih → {durum:'eslesmeyen'|'urunYok'|'tarihYok'|'tamam', pkgId}. Aynı ada iki ürün düşüyorsa tarih hangisinin kalkışındaysa o.
+function dolulukUrunBul(turAdi,tarih,eslesme,paketler){ const E=dolulukEslesmeDuz(eslesme).filter(x=>_dlkNorm(x.turAdi)===_dlkNorm(turAdi)); if(!E.length) return {durum:'eslesmeyen',pkgId:''};
+  const P=E.map(x=>x.pkgId).filter(Boolean).map(id=>(paketler||[]).find(p=>p&&p.id===id)).filter(Boolean); if(!P.length) return {durum:'urunYok',pkgId:''};
+  const v=P.find(p=>(p.fiyatlandirma||[]).some(r=>r&&r.tarih===tarih)); return v?{durum:'tamam',pkgId:v.id}:{durum:'tarihYok',pkgId:P[0].id}; }
+// SAF. Önizleme satırları. durum: yeni · artti · azaldi · degisti · ayni · eslesmeyen (tur adı tanınmıyor) · urunYok · tarihYok (üründe olmayan tarih) · dusen (önceki bildirimde vardı, bu listede yok)
+//   secilebilir: yalnız yazılabilecek satırlar (yeni / artti / azaldi / degisti / dusen). varsayilan: dusen dışındakiler işaretli gelir.
+function dolulukOnizleme(satirlar,eslesme,paketler,bugun){
+  const out=[]; const gorulen={}; const P=paketler||[];
+  (satirlar||[]).forEach(s=>{ const B=dolulukUrunBul(s.turAdi,s.tarih,eslesme,P); const yeni=bildirimToplam({hav:s.hav}); const X={turAdi:s.turAdi,tarih:s.tarih,pkgId:B.pkgId,hav:s.hav,uzatma:s.uzatma,eski:null,yeni,durum:B.durum,secilebilir:false,varsayilan:false};
+    if(B.durum==='tamam'){ const p=P.find(q=>q.id===B.pkgId); const r=(p.fiyatlandirma||[]).find(q=>q&&q.tarih===s.tarih); const O=bildirimTopluOzet([r],{[s.tarih]:{hav:s.hav,uzatma:s.uzatma}})[0];
+      X.durum=O.durum; X.eski=O.eski; X.secilebilir=O.durum!=='ayni'; X.varsayilan=X.secilebilir; (gorulen[B.pkgId]=gorulen[B.pkgId]||new Set()).add(s.tarih); }
+    else if(B.durum==='tarihYok'){ gorulen[B.pkgId]=gorulen[B.pkgId]||new Set(); }
+    out.push(X); });
+  Object.keys(gorulen).forEach(id=>{ const p=P.find(q=>q.id===id); if(!p) return; const ad=((satirlar||[]).find(s=>dolulukUrunBul(s.turAdi,s.tarih,eslesme,P).pkgId===id)||{}).turAdi||'';
+    (p.fiyatlandirma||[]).forEach(r=>{ if(!r||!r.tarih||(bugun&&r.tarih<bugun)||gorulen[id].has(r.tarih)) return; const b=bildirimDuz(r.bildirim); const et=b?bildirimToplam(b):0; if(et>0) out.push({turAdi:ad,tarih:r.tarih,pkgId:id,hav:{},uzatma:0,eski:et,yeni:0,durum:'dusen',secilebilir:true,varsayilan:false}); }); });
+  return out.sort((a,b)=>_dlkNorm(a.turAdi).localeCompare(_dlkNorm(b.turAdi))||a.tarih.localeCompare(b.tarih)); }
+// Seçili önizleme satırlarını YAZAR (G-070 bildirimYaz). kaynak = dosya adı + tarih. → yazılan kalkış sayısı. Açık ürünün formundaki kalkış satırları da güncellenir (sonraki kayıt eskiyi geri yazmasın).
+function dolulukUygula(opId,satirlar,kaynak,bildirimTarihi,dosya){
+  const S=(satirlar||[]).filter(x=>x&&x.secilebilir&&x.pkgId&&x.tarih); if(!S.length) return 0; const P=getPackages(); let n=0; const B=x=>({tarih:bildirimTarihi,kaynak,hav:x.hav,uzatma:x.uzatma});
+  S.forEach(x=>{ const p=P.find(q=>q.id===x.pkgId); const r=p&&(p.fiyatlandirma||[]).find(q=>q&&q.tarih===x.tarih); if(!r||!bildirimYaz(r,B(x))) return; n++;
+    try{ if(currentId===x.pkgId){ const f=fiyatlandirma.find(q=>q.tarih===x.tarih); if(f&&f!==r){ f.bildirim=JSON.parse(JSON.stringify(r.bildirim)); if(r.bildirimGecmis) f.bildirimGecmis=JSON.parse(JSON.stringify(r.bildirimGecmis)); } } }catch(e){} });
+  if(!n) return 0; setPackages(P);
+  const O=getOperators(); const o=O.find(q=>q.id===opId); if(o){ let bg=''; try{ bg=_opsToday(); }catch(e){} o.dolulukYuklemeler=[{tarih:bg,dosya:String(dosya||'').trim(),kalkis:n}].concat(Array.isArray(o.dolulukYuklemeler)?o.dolulukYuklemeler:[]).slice(0,10); setOperators(O); }
+  return n; }
+// Eşleşme tablosuna bir satır ekler (operatör kartında saklanır). pkgId boş = "ürün yok".
+function dolulukEslesmeEkle(opId,turAdi,pkgId){ const O=getOperators(); const o=O.find(q=>q.id===opId); if(!o||!String(turAdi||'').trim()) return false; const once=dolulukEslesmeDuz(o.dolulukEslesme);
+  let L=once.filter(x=>!(_dlkNorm(x.turAdi)===_dlkNorm(turAdi)&&(!x.pkgId||!pkgId))); L=dolulukEslesmeDuz(L.concat([{turAdi,pkgId:pkgId||''}])); o.dolulukEslesme=L; setOperators(O); return true; }
+function dolulukEslesmeSil(opId,turAdi,pkgId){ const O=getOperators(); const o=O.find(q=>q.id===opId); if(!o) return false; o.dolulukEslesme=dolulukEslesmeDuz(o.dolulukEslesme).filter(x=>!(_dlkNorm(x.turAdi)===_dlkNorm(turAdi)&&x.pkgId===(pkgId||''))); setOperators(O); return true; }
 // ═══ OTEL KONTRATI — otel kartındaki "Kontratlar" penceresi (liste) + kontrat ekranı (G-016 Bölüm B; düzen G-016a; liste pencereye G-018'de girdi) ═══
 // Giriş yolu tek: Rezervasyon › Oteller › otel kartı › sağdaki "Kontratlar" kartı → PENCERE (kontrat listesi; 210 › _otlPopHtml, _otlPopAcik==='knt').
 // Listeden kontrata tıklayınca pencere kapanır, kontrat ekranı otel kartının yerinde, tam genişlikte açılır (rzVOtelDet); "← otel" ile dönünce pencere kapalı gelir.
@@ -18311,7 +18560,7 @@ function renderRezvListe(opt){
     document.getElementById('rzLst').innerHTML=h+g+'</tbody>';
     if(aid){ const el=document.getElementById(aid); if(el){ el.focus(); try{ if(pos!=null&&el.setSelectionRange) el.setSelectionRange(pos,pos); }catch(e){} } }
   }
-  try{ const ub=document.getElementById('rzUyariBand'); if(ub) ub.innerHTML=_nsBantHTML('rezv')+mtzBantHTML()+_rzDeadlinePanelHTML()+_rzPersonelBant()+_rzYanlisUrunBant()+_sjIptalBant()+_sjPansBant()+_rzIptalUyariHTML(); }catch(e){}
+  try{ const ub=document.getElementById('rzUyariBand'); if(ub) ub.innerHTML=_nsBantHTML('rezv')+rezvGunumHtml()+_rzDeadlinePanelHTML()+_rzPersonelBant()+_rzYanlisUrunBant()+_sjIptalBant()+_sjPansBant()+_rzIptalUyariHTML(); }catch(e){}
   rzTopluBarGuncel();
   const bugun=new Date().toISOString().slice(0,10);
   const filtreliMi=list.length!==rez.length;
@@ -23802,7 +24051,7 @@ function _bgGunFark(a,b){ return Math.round((Date.parse(b+'T00:00:00Z')-Date.par
 // SAF. Dönen: [{anahtar, sayi, baslik, alt, dugme:{ad, git}, gecikmis}] — sayısı 0 olan iş YOK; gecikmiş olan üstte, sonra tablodaki sıra.
 // Kullanıcının göremediği sayfaya giden iş listede yok (veri.yetki: sayfa grubu → 'e' | 'v' | '-').
 function isListesi(departman,veri,bugun){
-  if(departman==='rezervasyon'||departman==='yonetim') return mtzIsler(veri,bugun); // G-064: MTZ altında kalan kalkışlar (veri: mtzIsVerisi) — Operasyon listesinde YOK
+  if(departman==='rezervasyon'||departman==='yonetim') return mtzIsler(veri,bugun).concat(isimIsler(veri,bugun)); // G-070: + isim listesi iste işi · G-064: MTZ altında kalan kalkışlar (veri: mtzIsVerisi) — Operasyon listesinde YOK
   if(departman!=='operasyon'||!veri||!bugun) return [];
   const Y=veri.yetki||{}; const gorur=g=>!!Y[g]&&Y[g]!=='-'; const out=[];
   const ekle=(sayfa,anahtar,sayi,baslik,alt,ad,git,gecikmis)=>{ sayi=+sayi||0; if(sayi>0&&gorur(sayfa)) out.push({anahtar,sayi,baslik,alt:alt||'',dugme:{ad,git},gecikmis:!!gecikmis}); };
@@ -27779,7 +28028,7 @@ function renderTurlarYeni(){
       <span class="dt">${altMi?`<small>${parseInt(t.bolum,10)||t.bolum}. grup</small>`:`${_fmtDateTR(t.kalkis).slice(0,5)} → ${_fmtDateTR(t.end).slice(0,5)} <small>${gece}g</small>`}</span>
       <span class="kod"><b>${altMi?'G'+esc(t.bolum):esc(kodB(t))}</b>${altMi?'':arsivRozetCoklu(((t.uyeSeferler&&t.uyeSeferler.length)?t.uyeSeferler:[t]).map(sf=>sf.pkgId))}${ana?`<span class="tag bol">${bolumSay} grup</span>`:''}${t.uyeSeferler&&t.uyeSeferler.length?`<span class="tag birl">🔗 ${t.uyeSeferler.length} sefer</span>`:''}${ot.length?(()=>{ const adlar=[]; ot.forEach(o=>(o.oteller||[{ad:o.ad}]).forEach(x=>{ if(!adlar.some(a=>_norm(a)===_norm(x.ad))) adlar.push(x.ad); })); return `<span class="r" title="${esc(adlar.join(' → '))}${ot[0].plan?' (ürün planından — rezervasyon kartı yok)':''}" ${ot[0].plan?'style="font-style:italic"':''}>${esc(adlar.join(' → '))}</span>`; })():''}</span>
       <span class="op">${altMi?'':esc(t.op||'—')}</span>
-      <span class="pax">${t.pax}${ana&&t._parcalar?` <small>${esc(t._parcalar)}</small>`:''}${t.acilimsiz?' <small title="açılım bekleyen rezervasyon">⏳</small>':''}</span>
+      <span class="pax">${t.pax}${(t.birlesikGrupId||t._bol)?'':turBildirimNot(t.pkgId,t.kalkis)}${ana&&t._parcalar?` <small>${esc(t._parcalar)}</small>`:''}${t.acilimsiz?' <small title="açılım bekleyen rezervasyon">⏳</small>':''}</span>
       ${reh}
       <span class="st">${rozet}</span>
       <span class="act"><button class="btn btn-outline btn-sm" onclick="event.stopPropagation();${dosya}">📂${altMi?' G'+esc(t.bolum):' Dosya'}</button>${ana?`<button class="btn btn-outline btn-sm" title="Grupları düzenle (böl / değiştir)" onclick="event.stopPropagation();_gbSec.clear();_gbSec.add('${t.pkgId}|${t.kalkis}');otBolPopup()">⑃</button>`:''}</span>
