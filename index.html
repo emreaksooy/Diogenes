@@ -2140,20 +2140,11 @@ tr.knt-kisit td{background:var(--light);padding:8px 10px}
 .tdg .tdg-sol{display:flex;flex-direction:column;gap:12px;min-width:0}
 .tdg .tdg-govde.pan{grid-template-columns:minmax(0,1fr) 380px}
 .tdg .tdg-govde.pan>.yanpanel{position:sticky;top:calc(var(--nav-h) + 8px);max-height:calc(100vh - var(--nav-h) - 24px);overflow:auto}
-@media(max-width:1440px){ /* 981–1440 px: panel listenin ÜSTÜNE biner (G-092: eşik 1280 → 1440; liste için ~760 px kalmıyorsa yana konmaz) */
+@media(max-width:1439px){ /* 981–1439 px: panel listenin ÜSTÜNE biner (G-092: eşik 1280 → 1440; G-096: tam 1440 px'te panel YANDA — çizim) */
   .tdg .tdg-govde.pan{grid-template-columns:minmax(0,1fr)}
   .tdg .tdg-govde.pan>.yanpanel{position:fixed;right:0;top:var(--nav-h);bottom:0;width:380px;max-width:92vw;max-height:none;z-index:50;border-radius:14px 0 0 14px;box-shadow:-10px 0 30px rgba(0,0,0,.18)}
 }
 /* G-073 (v939): Transfer ekranı üst düzen — yalnız >980 px çizilir (JS: _trGenis). Yeni renk yok. */
-/* G-092: panel YANDA dururken (>1440 px) kart iki satıra iner — üst: saat · tip · nereden → nereye; alt: ürün / rehber · pax · atama durumu */
-@media(min-width:1441px){
-  .tdg .tdg-govde.pan .row{grid-template-columns:26px 86px minmax(0,1fr) 110px minmax(200px,auto);grid-template-rows:auto auto;gap:6px 12px}
-  .tdg .tdg-govde.pan .row .cb,.tdg .tdg-govde.pan .row .time{grid-row:1/span 2}
-  .tdg .tdg-govde.pan .row .route{grid-column:3/-1;grid-row:1}
-  .tdg .tdg-govde.pan .row .who{grid-column:3;grid-row:2} .tdg .tdg-govde.pan .row .pax{grid-column:4;grid-row:2} .tdg .tdg-govde.pan .row .state{grid-column:5;grid-row:2}
-}
-/* G-092: otel / yer adı sıkışınca kısalmaz, alt satıra sarar (ad yalnız sütunun tamamından uzunsa kısalır) */
-.tdg .route .l{flex-wrap:wrap;row-gap:2px} .tdg .route .pt{max-width:100%}
 /* G-092: Hesaplaşma tablosu (>980 px) kabına sığar — Tur ve Tur bitiş hücreleri sarar, rehber adı daralır; sığmazsa kap yana kayar */
 .oh-g table td:nth-child(1),.oh-g table td:nth-child(3){white-space:normal!important} .oh-g table td:nth-child(3){min-width:110px} .oh-g table td:nth-child(4){max-width:110px!important}
 .oh-g table td:last-child{padding-right:2px!important}
@@ -2194,6 +2185,217 @@ tr.knt-kisit td{background:var(--light);padding:8px 10px}
 .tdg .tdg-saat{display:flex;align-items:center;gap:6px} .tdg .tdg-saat input{width:68px;text-align:center}
 .tdg .tdg-suz-alt{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
 .tdg .tag.tdg-gon{background:var(--tok-s);color:var(--tok)}
+/* ═══ G-096 (v949): Transfer >980 px — ÇİZİMDEN (1_Mimari/mockup/ui-03-transfer). Önek: .trg (ekran) / .trc (liste satırı). Kart çerçevesi, gölge, sol renk şeridi, satır içi kutu YOK. ═══ */
+.trg{gap:14px}
+.trg .tdg-ust{align-items:flex-end;flex-wrap:nowrap} .trg .tdg-sag{flex:none;flex-wrap:nowrap}
+.trg .trg-gunler{display:flex;gap:8px;align-items:stretch;min-width:0;flex:1 1 auto}
+.trg .days{gap:8px;padding:0;flex:0 1 auto;min-width:0}
+.trg .day{flex:1 1 108px;width:108px;min-width:84px;border:1.5px solid var(--border);border-radius:12px;background:var(--card,#fff);padding:7px 10px;gap:1px;box-shadow:none;text-align:left}
+.trg .day .d{font-size:12px;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:400}
+.trg .day .n{font-size:16px;font-weight:700;line-height:1.25}
+.trg .day .s{font-size:12px;color:var(--text2,#475569);gap:4px}
+.trg .day .s i{width:7px;height:7px;border-radius:50%;background:var(--danger,#dc2626)} .trg .day .s i.ok{background:var(--tok)} .trg .day .s i.bos{display:none}
+.trg .day.on{border-color:var(--primary);background:var(--primary-soft);box-shadow:none} .trg .day.on .n{color:var(--primary-dark)}
+.trg .trg-tak{position:relative;display:flex;align-items:stretch}
+.trg .trg-tak button{width:40px;border:1.5px solid var(--border);border-radius:12px;background:var(--card,#fff);color:var(--text2,#475569);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.trg .trg-tak button:hover,.trg .trg-tak button:focus-visible{border-color:var(--primary);color:var(--primary)}
+.trg .trg-tak input{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.trg .trg-gk{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:6px;margin-left:6px}
+.trg .trg-seg{display:inline-flex;background:#eef1f5;border-radius:10px;padding:3px}
+.trg .trg-seg button{font:inherit;font-size:13px;font-weight:600;padding:5px 12px;border-radius:7px;border:none;background:transparent;color:var(--text2,#475569);cursor:pointer;white-space:nowrap}
+.trg .trg-seg button.on{background:var(--card,#fff);color:var(--text);box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.trg .trg-bag{font:inherit;font-size:13px;font-weight:600;border:none;background:transparent;color:var(--text2,#475569);cursor:pointer;padding:4px 10px;border-radius:8px}
+.trg .trg-bag:hover{color:var(--primary);background:var(--primary-soft)}
+.trg .tdg-sag .btn{height:36px;padding:0 14px;font-size:14px;border-radius:10px;border-width:1.5px;box-shadow:none}
+.trg .tdg-bas .title{font-size:20px;font-weight:700}
+.trg .tdg-say{gap:26px;font-size:13px;color:var(--text2,#475569)}
+.trg .tdg-say b{font-size:20px;font-weight:700;color:var(--text);margin-right:5px}
+.trg .tdg-say .bad b{color:var(--danger,#dc2626)} .trg .tdg-say .ok b{color:var(--text)}
+.trg .tdg-say .mut{font-size:13px;color:var(--muted)}
+.trg .trg-uyari{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:9px 14px;font-size:13px;color:#9a3412}
+.trg .trg-uyari b{font-weight:600} .trg .trg-uyari a{color:#9a3412;font-weight:600;text-decoration:underline}
+.trg .chips{gap:8px}
+.trg .chip{height:30px;padding:0 11px;border:1.5px solid var(--border);background:var(--card,#fff);font-size:13px;font-weight:600;color:var(--text2,#475569);border-style:solid;gap:6px}
+.trg .chip.sel{border-style:solid}
+.trg .chip i{width:8px;height:8px;border-radius:50%;display:none}
+.trg .chip.on,.trg .chip.on.g,.trg .chip.on.d,.trg .chip.on.a,.trg .chip.on.t,.trg .chip.on.u{border-color:var(--navy);background:var(--navy);color:#fff}
+.trg .chip.on i{display:inline-block} .trg .chip.on.g i{background:#34d399} .trg .chip.on.d i{background:#60a5fa} .trg .chip.on.a i{background:#c084fc} .trg .chip.on.u i{background:#fbbf24} .trg .chip.on.t i{background:#cbd5e1}
+.trg .chip .ic{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.trg .sep{height:22px;margin:0 2px}
+.trg .tdg-ek{color:#fff} .trg .tdg-ek button{color:rgba(255,255,255,.75)} .trg .tdg-ek button:hover{color:#fff}
+.trg .tdg-arac{gap:10px;font-size:13px;color:var(--text2,#475569)}
+.trg #trAraIn{height:32px;width:200px;padding:0 10px;border-radius:10px;font-size:13px}
+.trg .trg-seg.dolu button.on{color:var(--primary-dark)}
+.trg .tdg-govde,.trg .tdg-govde.pan{gap:16px}
+.trg .trc-l{display:block;background:var(--card,#fff);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.trg .trc-dlm{display:flex;align-items:center;gap:14px;font-size:12px;font-weight:600;color:var(--muted);padding:10px 16px 6px;background:#fafbfc;border-bottom:1px solid #f1f3f6}
+.trg .trc-dlm.ilk{padding-top:8px;padding-bottom:8px}
+.trg .trc-dlm i{font-style:normal;font-weight:400}
+.trg .trc-dlm-sag{margin-left:auto;font-weight:400}
+.trg .trc{display:grid;grid-template-columns:22px 108px minmax(0,1.7fr) minmax(0,1fr) 56px minmax(0,1.15fr);gap:14px;align-items:center;padding:12px 16px;border-bottom:1px solid #f1f3f6;background:var(--card,#fff);cursor:pointer}
+.trg .trc:last-child{border-bottom:0}
+.trg .trc:hover{background:#fafbfc}
+.trg .trc.sel,.trg .trc.sel:hover{background:var(--primary-soft);box-shadow:inset 3px 0 0 var(--primary)}
+.trg .trc .cb,.trg .trc-dlm .cb{width:18px;height:18px;margin:0;accent-color:var(--primary);cursor:pointer}
+.trg .trc .tm{display:flex;flex-direction:column;min-width:0}
+.trg .trc .tm b{font-size:18px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.trg .trc .tm span{font-size:12px;font-weight:600;white-space:nowrap;color:var(--text2,#475569)}
+.trg .trc .tm .ge{color:#047857} .trg .trc .tm .do{color:#1d4ed8} .trg .trc .tm .uz{color:#b45309} .trg .trc .tm .ar{color:#7c3aed} .trg .trc .tm .tr{color:var(--navy)}
+.trg .trc .rt{min-width:0}
+.trg .trc .rt b{font-size:14px;font-weight:600;cursor:pointer} .trg .trc .rt b:hover{text-decoration:underline}
+.trg .trc .rt b small{font-size:12px;font-weight:400;color:var(--muted)}
+.trg .trc .rt .arr{color:var(--muted);margin:0 6px;font-weight:400}
+.trg .trc .rt>span{font-size:12px;color:var(--muted);display:block;margin-top:2px}
+.trg .trc .rt .trc-not{display:block;font-style:normal;font-size:12px;color:#9a3412;margin-top:2px}
+.trg .trc .tu{font-size:13px;min-width:0}
+.trg .trc .tu>span:last-child{font-size:12px;color:var(--muted);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trg .trc .tu em{font-style:normal;color:#b45309}
+.trg .trc .cp{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;background:#f1f5f9;color:var(--text2,#475569);margin-left:4px;white-space:nowrap}
+.trg .trc .px{font-size:16px;font-weight:700;text-align:right;white-space:nowrap} .trg .trc .px span{font-size:12px;font-weight:400;color:var(--muted)}
+.trg .trc .as{font-size:12px;color:var(--text2,#475569);text-align:right;min-width:0}
+.trg .trc .as b{font-size:13px;font-weight:600;color:var(--text);display:block}
+.trg .trc .as .kod{font-variant-numeric:tabular-nums}
+.trg .trc .as .trc-ip{display:contents}
+.trg .trc .as .trc-yeni{color:#b91c1c;font-weight:600}
+.trg .trc-bd{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;margin-left:4px}
+.trg .trc-bd::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.trg .trc-bd.g{background:#ecfdf5;color:#047857} .trg .trc-bd.o{background:#fff7ed;color:#b45309} .trg .trc-bd.r{background:#fef2f2;color:#b91c1c} .trg .trc-bd.n{background:#f1f5f9;color:#475569}
+.trg .trc.gece{opacity:1}
+.trg .list .bos{padding:28px 16px;text-align:center;color:var(--muted);font-size:13px}
+/* ═══ G-097 (v950): Operasyon › Turlar >980 px — çizimden (1_Mimari/mockup/ui-05-operasyon-diger: .ph2 .seg .fch .sumr .tr2 .ghd .prep) ═══ */
+.otg{display:flex;flex-direction:column;gap:12px}
+.otg .otg-arac{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.otg .otg-sol{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.otg .otg-sag{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0}
+.otg .otg-sag .btn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.otg .otg-sag .btn .ic{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.otg .otg-sec{font-size:13px;font-weight:600;color:var(--primary-dark);background:var(--primary-soft);border-radius:8px;padding:5px 10px;white-space:nowrap}
+.otg .trg-tak button{height:30px;width:34px;border-radius:9px}
+.otg #otAraInp{height:30px;width:210px;padding:0 10px;border:1.5px solid var(--border);border-radius:9px;font:inherit;font-size:13px;background:var(--card,#fff);color:var(--text)}
+.otg #otAraInp:focus{outline:none;border-color:var(--primary)}
+.otg .otg-suz{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:#fafbfc}
+.otg .otg-suz label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--text2,#475569)}
+.otg .otg-suz select{font:inherit;font-size:13px;height:32px;min-width:170px;padding:0 8px;border:1.5px solid var(--border);border-radius:9px;background:var(--card,#fff);color:var(--text)}
+.otg .otg-list{display:block;background:var(--card,#fff);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.otg .otr{display:grid;grid-template-columns:22px 120px minmax(0,1fr) 110px 60px 150px 118px 26px;gap:12px;align-items:center;padding:11px 14px;border-bottom:1px solid #f1f3f6;font-size:13px;cursor:pointer;position:relative;background:var(--card,#fff)}
+.otg .otr:last-child{border-bottom:0}
+.otg .otr:hover{background:#fafbfc}
+.otg .otr.hd,.otg .otr.hd:hover{background:#f5f6f9;font-size:12px;font-weight:600;color:var(--text2,#475569);cursor:default;text-transform:none;letter-spacing:0;padding:8px 14px}
+.otg .otr.hd span:first-child{padding-left:0}
+.otg .otr.hd .sag{text-align:right}
+.otg .otr::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:transparent}
+.otg .otr.warn::before,.otg .otr.bad::before{background:var(--primary)}
+.otg .otr.hd::before{display:none}
+.otg .otr b{font-weight:600}
+.otg .otr .s{font-size:12px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.otg .otr .cb{width:18px;height:18px;margin:0;accent-color:var(--primary);cursor:pointer}
+.otg .otr .dt{font-family:inherit;font-size:13px;font-weight:400;white-space:nowrap;min-width:0}
+.otg .otr .dt b{font-family:var(--mono);font-size:13px}
+.otg .otr .otk{min-width:0}
+.otg .otr .otk>b{font-size:13px}
+.otg .otr .cp{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-size:12px;font-weight:600;background:#f1f5f9;color:var(--text2,#475569);margin-left:5px;white-space:nowrap;vertical-align:1px}
+.otg .otr .cp[role=button]{cursor:pointer}.otg .otr .cp[role=button]:hover{background:var(--primary-soft);color:var(--primary-dark)}
+.otg .otr .op{color:var(--text);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.otg .otr .pax{font-size:13px;font-weight:400} .otg .otr .pax b{font-weight:600} .otg .otr .pax small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.otg .otr .reh{display:block;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.otg .otr .reh em{font-style:normal;color:var(--danger,#dc2626)} .otg .otr .mut{color:var(--muted)}
+.otg .otr .trc-bd{margin-left:0;cursor:pointer}
+.otg .otr .prep{display:flex;gap:5px;justify-content:flex-end;flex-wrap:nowrap}
+.otg .hz{width:22px;height:22px;border-radius:6px;font-size:12px;font-weight:700;background:#f1f5f9;color:#94a3b8;margin:0;padding:0;border:0;flex:0 0 22px}
+.otg .tdg-say,.ohg .tdg-say{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 26px}
+.otg .hz.ok{background:#ecfdf5;color:#047857} .otg .hz.warn{background:#fff7ed;color:#b45309} .otg .hz.bad{background:#fef2f2;color:#b91c1c}
+.otg .otr-ok{width:26px;height:26px;border:none;background:transparent;border-radius:7px;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center;padding:0}
+.otg .otr-ok:hover,.otg .otr-ok:focus-visible{background:#eef1f5;color:var(--text)}
+.otg .otr-ok svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.otg .otr.acik .otr-ok svg{transform:rotate(180deg)}
+.otg .otr.alt{background:#fafbfc;padding-top:7px;padding-bottom:7px}
+.otg .otr.alt .otk{padding-left:16px}
+.otg .trc-dlm{padding:8px 14px;border-bottom:1px solid #f1f3f6}
+.otg .det{border-top:0;border-bottom:1px solid #f1f3f6;background:#fafbfc;padding:12px 14px 14px 48px}
+.otg .det h4{text-transform:none;letter-spacing:0;font-size:12px;font-weight:600;color:var(--text2,#475569)}
+.otg .otl-aciklama{font-size:12px;color:var(--muted);padding:0 2px}
+.otg .otl-aciklama b{color:var(--text2,#475569)}
+body.dark .otg .otr.hd,body.dark .otg .otr.hd:hover{background:#26354a;color:#cbd5e1} body.dark .otg .otr:hover,body.dark .otg .otr.alt,body.dark .otg .det,body.dark .otg .otg-suz{background:rgba(255,255,255,.04)} body.dark .otg .otr,body.dark .otg .trc-dlm{border-bottom-color:var(--border)}
+@media(max-width:1280px){.otg .otr{grid-template-columns:22px 112px minmax(0,1fr) 90px 48px 120px 112px 26px;gap:10px}}
+/* ═══ G-097: Hesaplaşma / Tahsisler / Araç mutabakatı >980 px — ortak dil (ui-05: .ph2 araç satırı, table.t açık başlık, tr.grp) ═══ */
+.ohg{display:flex;flex-direction:column;gap:12px}
+.ohg .otg-arac{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ohg .otg-sol{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.ohg .otg-sag{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0}
+.ohg .otg-sag .btn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ohg .otg-sag .btn .ic{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ohg .otg-suz{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:#fafbfc}
+.ohg .otg-suz label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--text2,#475569)}
+.ohg .otg-suz select,.ohg .otg-suz input{font:inherit;font-size:13px;height:32px;min-width:150px;padding:0 8px;border:1.5px solid var(--border);border-radius:9px;background:var(--card,#fff);color:var(--text)}
+.ohg .otg-list{display:block;background:var(--card,#fff);border:1px solid var(--border);border-radius:12px;overflow:hidden;overflow-x:auto}
+.ohg .otg-list .bos{padding:28px 16px;text-align:center;color:var(--muted);font-size:13px}
+.ohg .tdg-say{row-gap:4px}
+.ohg .otl-aciklama{font-size:12px;color:var(--muted);padding:0 2px}
+.ohg .kirmizi{color:var(--danger,#dc2626)} .ohg .lacivert{color:var(--navy)}
+.ohg #mutFirmaCip .chips{display:flex;gap:8px;flex-wrap:wrap}
+.ohg .ohg-ay{position:relative;display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;background:var(--navy);color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.ohg .ohg-ay input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.ohg .ohg-ay:focus-within{outline:2px solid var(--primary);outline-offset:2px}
+table.opt{width:100%;border-collapse:collapse;font-size:13px}
+table.opt th{background:#f5f6f9;color:var(--text2,#475569);font-size:12px;font-weight:600;text-align:left;padding:8px 10px;white-space:nowrap;text-transform:none;letter-spacing:0}
+table.opt td{padding:9px 10px;border-bottom:1px solid #f1f3f6;vertical-align:middle;color:var(--text)}
+table.opt tr:last-child td{border-bottom:0}
+table.opt td.r,table.opt th.r{text-align:right;font-variant-numeric:tabular-nums}
+table.opt td.nw{white-space:nowrap} table.opt td.orta{text-align:center}
+table.opt b{font-weight:600}
+table.opt .s{display:block;font-size:12px;color:var(--muted);font-weight:400}
+table.opt .sm{font-size:12px;color:var(--muted)} table.opt .sm.kirmizi{color:var(--danger,#dc2626)}
+table.opt tr.ogr td{background:#fafbfc;font-weight:600;font-size:12px;color:var(--text2,#475569);padding:7px 10px}
+table.opt tr.top td{background:#fafbfc;font-weight:700;border-top:1px solid var(--border)}
+table.opt tr.sat{cursor:pointer} table.opt tr.sat:hover td{background:#fafbfc}
+table.opt tr.kap td{color:var(--text2,#475569)}
+table.opt td.reh{max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table.opt .trc-bd{margin-left:0}
+table.opt .cp{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-size:12px;font-weight:600;background:#f1f5f9;color:var(--text2,#475569);margin-left:4px}
+table.opt .opt-is{font:inherit;font-size:12px;font-weight:600;border:none;background:transparent;color:var(--text2,#475569);cursor:pointer;padding:4px 7px;border-radius:7px}
+table.opt .opt-is:hover,table.opt .opt-is.on{background:#eef1f5;color:var(--text)} table.opt .opt-is.sil:hover{background:#fef2f2;color:#b91c1c} table.opt .opt-is[disabled]{opacity:.45;cursor:default}
+table.opt .btn.opt-ata{border-color:var(--primary);color:var(--primary-dark);background:var(--card,#fff)} table.opt .btn.opt-ata:hover{background:var(--primary-soft)}
+table.opt.mt td:nth-child(6),table.opt.mt td:nth-child(8){font-variant-numeric:tabular-nums}
+table.opt.mt td:nth-child(7){font-size:12px;color:var(--muted)}
+table.opt.mt tr:not(.ogr) td b{font-weight:400} table.opt.mt tr:not(.ogr) td:nth-child(3) b{font-weight:600}
+table.opt td.is{white-space:normal;width:250px;min-width:210px}
+table.opt.mt td input,table.opt.mt td select{font:inherit;font-size:13px}
+body.dark table.opt th{background:#26354a;color:#cbd5e1} body.dark table.opt td{border-bottom-color:var(--border)} body.dark table.opt tr.ogr td,body.dark table.opt tr.top td,body.dark table.opt tr.sat:hover td,body.dark .ohg .otg-suz{background:rgba(255,255,255,.04)}
+.trg .trg-ths{background:var(--card,#fff);border:1px solid var(--border);border-radius:12px;font-size:14px}
+.trg .trg-ths-b{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;font-weight:600;list-style:none}
+.trg summary.trg-ths-b{cursor:pointer} .trg summary.trg-ths-b::-webkit-details-marker{display:none}
+.trg .trg-ths-b .mut{font-weight:400;font-size:13px;color:var(--muted)}
+.trg .trg-ths-t{overflow-x:auto;border-top:1px solid #f1f3f6}
+.trg .trg-ths-t table{width:100%;border-collapse:collapse;font-size:13px}
+.trg .trg-ths-t th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);background:#fafbfc;padding:8px 12px;white-space:nowrap;border-bottom:1px solid #f1f3f6}
+.trg .trg-ths-t td{padding:8px 12px;border-bottom:1px solid #f1f3f6;vertical-align:top} .trg .trg-ths-t tr:last-child td{border-bottom:0}
+.trg .trg-ths-t td small{display:block;font-size:12px;color:var(--muted)} .trg .trg-ths-t .uy{color:#b45309;font-weight:600} .trg .trg-ths-t .mut{color:var(--muted);font-size:12px}
+/* panel: ≥1440 px her zaman yerinde (seçim yokken boş durum); <1440 px yalnız seçimle, listenin üstünde */
+@media(min-width:1440px){
+  .trg .tdg-govde,.trg .tdg-govde.pan{grid-template-columns:minmax(0,1fr) 400px}
+  .trg .tdg-govde>.yanpanel{display:block;position:sticky;top:calc(var(--nav-h) + 8px);max-height:calc(100vh - var(--nav-h) - 24px);overflow:auto}
+}
+@media(min-width:1700px){ .trg .tdg-govde,.trg .tdg-govde.pan{grid-template-columns:minmax(0,1fr) 440px} }
+.trg .yanpanel{padding:18px 20px}
+.trg .yanpanel .yp-bas h3{font-size:16px;font-weight:700}
+.trg .yanpanel .yp-alt-y{font-size:13px;color:var(--text2,#475569);margin-top:2px}
+.trg .yanpanel .yp-kapat{width:auto;height:28px;padding:0 10px;border:none;font-size:13px;font-weight:600;color:var(--text2,#475569);white-space:nowrap}
+.trg .yanpanel .yp-kapat:hover{color:var(--primary);background:var(--primary-soft)}
+.trg .yanpanel .yp-bol{font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;margin-top:10px}
+.trg .yanpanel .yp-f2{gap:10px}
+.trg .yanpanel .yp-f{font-size:12px;font-weight:600;color:var(--text2,#475569);gap:5px}
+.trg .yanpanel .yp-f input,.trg .yanpanel .yp-f select{height:36px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:400}
+.trg .yanpanel .yp-sec{font-size:13px;line-height:1.7;gap:0}
+.trg .yanpanel .yp-uyari{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:9px 14px;font-size:13px}
+.trg .yanpanel .yp-ana{margin-top:14px} .trg .yanpanel .yp-ana .btn{height:36px;padding:0 14px;font-size:14px;border-radius:10px;border-width:1.5px} .trg .yanpanel .yp-ana .btn-primary{box-shadow:none}
+.trg .yanpanel .yp-deps{display:flex;flex-direction:column;gap:4px}
+.trg .yanpanel .yp-deps label{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:10px;align-items:center;font-size:13px}
+.trg .yanpanel .yp-deps label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trg .yanpanel .yp-deps input{height:30px;padding:0 8px;border:1.5px solid var(--border);border-radius:8px;font:inherit;font-size:13px;text-align:center;background:var(--card,#fff);color:var(--text)}
+.trg .yanpanel .yp-deps input.man{border-color:var(--primary)}
+.trg .yanpanel .yp-ozet{list-style:none;margin:0;padding:0;font-size:13px}
+.trg .yanpanel .yp-ozet li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #f1f3f6;color:var(--text2,#475569)} .trg .yanpanel .yp-ozet li:last-child{border-bottom:0}
+.trg .yanpanel .yp-ozet b{color:var(--text);font-weight:700} .trg .yanpanel .yp-ozet .bad b{color:var(--danger,#dc2626)}
 /* G-071 (v938): doluluk listesi önizleme tablosu */
 .dlk-tablo td{vertical-align:middle;white-space:nowrap}
 .dlk-tablo select{padding:5px 7px;border:1.5px solid var(--border);border-radius:7px;font:inherit;font-size:.8rem;background:var(--bg);color:var(--text);max-width:260px}
@@ -2314,6 +2516,8 @@ tr.knt-kisit td{background:var(--light);padding:8px 10px}
 .hz-uyari > i{background:#fef3c7;color:#92400e}
 .hz-tamam > i{background:#d1fae5;color:#065f46}
 .hz-tamam > div{color:var(--muted)}
+.hz-bilgi > i{background:var(--light);color:var(--muted);font-style:normal}
+.hz-bilgi > div{color:var(--muted)} /* G-095: bilgi satırı (uyarı değil) */
 .hz-git{flex:none;border:0;background:none;color:var(--primary);font:inherit;font-weight:700;cursor:pointer;padding:0 2px}
 .hz-git:hover{text-decoration:underline}
 .hz-durum{margin-top:10px;border:1px solid var(--border);border-radius:8px;padding:9px 11px;background:var(--bg)}
@@ -2525,6 +2729,8 @@ html.kbk2 .kbk-tabs button.on{color:var(--primary-dark);border-bottom-color:var(
 /* sayfanın kendi (artık yinelenen) başlığı / iç düğmeleri: yalnız GİZLENİR, içerik değişmez */
 html.kbk2 #page-magmuh .mm-tabbar{display:none !important}
 html.kbk2 #opsListe > .card > .card-title:first-child{display:none}
+/* G-097 eki (v951, mimar notu): çizime uydurulan Operasyon sekmelerinde (Transfer, Turlar, Hesaplaşma, Tahsisler, Araç mutabakatı) dış beyaz çerçeve yok — >980 px */
+@media(min-width:981px){html.kbk2 #opsListe[data-ot=transfer] > .card,html.kbk2 #opsListe[data-ot=turlar] > .card,html.kbk2 #opsListe[data-ot=hesap] > .card,html.kbk2 #opsListe[data-ot=tahsis] > .card,html.kbk2 #opsListe[data-ot=mutabakat] > .card{background:transparent;border:0;box-shadow:none;padding:0;border-radius:0}}
 html.kbk2 #rzVListe > div > h2:first-child{font-size:0 !important}
 html.kbk2 #rzVListe > div > h2:first-child .ic{display:none}
 /* ürün ekranı: "Başka paket aç" + (Tümünü göster'de) "Bölüme git" sayfa başlığında; Sunum'da sayfanın kendi başlık satırında.
@@ -3120,8 +3326,8 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
         </span>
       </div>
       <p style="font-size:.76rem;color:var(--muted);margin-bottom:.7rem">Havalimanlarında seçilen tarihler burada otomatik görünür. Sezon harfi siz değiştirmedikçe aynı kalır (sıralamak için: Kalkış ve fiyat tablosunda “Fiyata göre sırala”). EZZ supplementini buradan ayarlayın.</p>
-      <!-- v942 (G-086): sezon fiyatı tam fiyat mı, taban fiyatın üstüne ek fark mı. Yalnız "fiyatı 0" uyarısını ve tablo başlığını etkiler; fiyat HESABI değişmez. -->
-      <div class="field" style="max-width:340px;margin-bottom:.7rem"><label for="sezonFiyatTuru">Sezon fiyatı</label><select id="sezonFiyatTuru" onchange="markDirty();try{renderKalkisTablo();urunSekmeRozet();}catch(e){}"><option value="">Tam fiyat</option><option value="ek">Taban üstüne ek fark</option></select></div>
+      <!-- v947 (G-094): "Bu üründe 0 fiyatlı sezon olabilir" — sezon değeri kişi başı baz fiyattır, bazı sezonlarda gerçekten 0'dır (fatura paket ve uzatmayla kesilir). Yalnız "fiyatı 0" uyarısını susturur ve 0 hücresini "0" gösterir; fiyat HESABI değişmez. Saklanan alan: sezonFiyatTuru:'ek' (G-086 ile aynı). -->
+      <label class="mtz-anahtar" style="display:flex;margin-bottom:.7rem"><input type="checkbox" id="sezonFiyatTuru" onchange="markDirty();try{renderKalkisTablo();urunSekmeRozet();}catch(e){}"> Bu üründe 0 fiyatlı sezon olabilir (fatura paket ve uzatmayla kesilir)</label>
       <div id="otelUrunBox"></div>
       <div id="sezonlarTablosu"></div>
     </div>
@@ -3938,7 +4144,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v946 · 15.12.2026';
+const APP_VER='v951 · 15.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -8194,7 +8400,7 @@ function renderOzelKalemler(){
     if(k.kat==='otel'&&Array.isArray(k.odalar)){
       const odalar=k.odalar.map((o,j)=>`<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:6px;padding-left:14px;border-left:3px solid #bae6fd">
         <div class="field" style="width:120px;margin-bottom:0"><label>Oda tipi</label><input value="${esc(o.tip||'')}" oninput="ozelOdaSet(${i},${j},'tip',this.value)" placeholder="ör. DBL"></div>
-        <div class="field" style="width:120px;margin-bottom:0"><label>Birim</label><select onchange="ozelOdaSet(${i},${j},'birim',this.value)"><option value="odaGece"${o.birim!=='kisiGece'?' selected':''}>Oda / gece</option><option value="kisiGece"${o.birim==='kisiGece'?' selected':''}>Kişi / gece</option></select></div>
+        <div class="field" style="width:120px;margin-bottom:0"><label>Birim</label><select onchange="ozelOdaSet(${i},${j},'birim',this.value)"><option value="odaGece"${o.birim!=='kisiGece'?' selected':''}>Oda / gece</option><option value="kisiGece"${o.birim==='kisiGece'?' selected':''}>Kişi / gece</option></select></div><span data-ozel-gece style="align-self:center;font-size:.72rem;color:var(--muted);white-space:nowrap"></span>
         <div class="field" style="width:95px;margin-bottom:0"><label>Fiyat €</label><input inputmode="decimal" value="${o.fiyat||''}" oninput="ozelOdaSet(${i},${j},'fiyat',this.value)"></div>
         <div class="field" style="width:85px;margin-bottom:0"><label>${o.birim==='kisiGece'?'Kişi sayısı':'Oda sayısı'}</label><input inputmode="numeric" value="${esc(o.adet||'')}" placeholder="oto" title="Boş: rezervasyondan otomatik alınır" oninput="ozelOdaSet(${i},${j},'adet',this.value)"></div>
         <button onclick="ozelOdaSil(${i},${j})" style="flex-shrink:0;background:#fee2e2;color:#dc2626;border:none;border-radius:6px;width:28px;height:34px;cursor:pointer;font-size:14px;margin-bottom:1px">×</button>
@@ -8209,7 +8415,7 @@ function renderOzelKalemler(){
     return `<div class="row-item"><div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
     <select onchange="ozelKalemSet(${i},'kat',this.value)" style="width:92px;${selS};color:#b45309;background:#fef3c7"><option value="otel"${k.kat==='otel'?' selected':''}>OTEL</option><option value="hizmet"${k.kat!=='otel'?' selected':''}>HİZMET</option></select>
     <div class="field" style="flex:1;min-width:170px;margin-bottom:0"><label>Kalem adı</label><input value="${esc(k.ad)}" oninput="ozelKalemSet(${i},'ad',this.value)" placeholder="ör. Rehberlik + transferler"></div>
-    <div class="field" style="width:120px;margin-bottom:0"><label>Birim</label><select onchange="ozelKalemSet(${i},'birim',this.value)">${Object.keys(OZEL_BIRIM).map(b=>`<option value="${b}"${k.birim===b?' selected':''}>${OZEL_BIRIM[b]}</option>`).join('')}</select></div>
+    <div class="field" style="width:120px;margin-bottom:0"><label>Birim</label><select onchange="ozelKalemSet(${i},'birim',this.value)">${Object.keys(OZEL_BIRIM).map(b=>`<option value="${b}"${k.birim===b?' selected':''}>${OZEL_BIRIM[b]}</option>`).join('')}</select></div>${(k.birim==='kisiGece'||k.birim==='odaGece')?'<span data-ozel-gece style="align-self:center;font-size:.72rem;color:var(--muted);white-space:nowrap"></span>':''}
     <div class="field" style="width:95px;margin-bottom:0"><label>Fiyat €</label><input inputmode="decimal" value="${k.fiyat||''}" oninput="ozelKalemSet(${i},'fiyat',this.value)"></div>
     ${k.birim==='odaGece'?`<div class="field" style="width:80px;margin-bottom:0"><label>Oda sayısı</label><input inputmode="numeric" value="${esc(k.adet||'')}" placeholder="oto" title="Boş: rezervasyondaki oda kartı sayısı" oninput="ozelKalemSet(${i},'adet',this.value)"></div>`:''}
     ${k.birim==='gun'?`<div class="field" style="width:80px;margin-bottom:0"><label>Gün sayısı</label><input inputmode="numeric" value="${esc(k.adet||'')}" placeholder="oto" title="Boş: gece+1 gün kullanılır" oninput="ozelKalemSet(${i},'adet',this.value)"></div>`:''}
@@ -8218,7 +8424,9 @@ function renderOzelKalemler(){
   </div></div>`;}).join('')||'<div style="font-size:.78rem;color:var(--muted)">Kalem yok — otel ve hizmet kalemlerini ekleyin.</div>';
   const oz=document.getElementById('ozelKalemOzet');
   const g=+document.getElementById('gece')?.value||0;
-  if(oz) oz.textContent='Hesap: kişi başı × yolcu · kişi/gece × yolcu × '+g+' gece · oda/gece × oda × gece · günlük × gün (boşsa '+(g+1)+' gün) · grup sabit. Otel kaleminde her oda tipi ayrı hesaplanır.';
+  let BG={toplam:g,harici:0,bizim:g,not:g+' gece'}; try{ BG=urunBizimGece({gece:g,sablon:urunSablon}); }catch(e){} // G-094: gece başı kalemler harici blok gecelerini saymaz
+  if(oz) oz.textContent='Hesap: kişi başı × yolcu · kişi/gece × yolcu × '+BG.not+' · oda/gece × oda × '+(BG.harici?BG.not:'gece')+' · günlük × gün (boşsa '+(g+1)+' gün) · grup sabit. Otel kaleminde her oda tipi ayrı hesaplanır.';
+  el.querySelectorAll('[data-ozel-gece]').forEach(x=>{ x.textContent=BG.harici?BG.not:''; });
 }
 function addAktivite(){_aktAcik.add(aktiviteler.length);aktiviteler.push({ad:'',sure:'',fiyat:0,dahilMi:false,komTip:'',komDeg:'',aciklamaAcik:false,aciklama:'',operatoreGoster:false,operatorSatabilir:false,operatorFiyat:''});renderAktiviteler();markDirty();}
 // ═══ G-061 (v929): "Ekstra paketler ve aktiviteler" tek liste — ad · tür · kim satar · fiyat (yetkiye göre). Veri yapıları AYRI kalır. ═══
@@ -9100,7 +9308,7 @@ function _uhIc(H){
     +(git?'<button type="button" class="hz-git" onclick="urunHazirlikGit(\''+esc(x.kod)+'\')">Git</button>':'')+'</div>';
   const nE=H.engel.length, nU=H.uyari.length;
   return '<div class="hz-b"><b>Hazırlık</b><span>%'+H.ilerleme+'</span></div><div class="hz-cubuk" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+H.ilerleme+'"><i style="width:'+H.ilerleme+'%"></i></div>'
-    +H.engel.map(x=>satir(x,'hz-engel','!',true)).join('')+H.uyari.map(x=>satir(x,'hz-uyari','!',true)).join('')+H.tamam.map(x=>satir(x,'hz-tamam','✓',false)).join('')
+    +H.engel.map(x=>satir(x,'hz-engel','!',true)).join('')+H.uyari.map(x=>satir(x,'hz-uyari','!',true)).join('')+H.tamam.map(x=>satir(x,'hz-tamam','✓',false)).join('')+(H.bilgi||[]).map(x=>satir(x,'hz-bilgi','i',true)).join('')
     +'<div class="hz-durum '+(H.hazir?'hz-hazir':'hz-degil')+'"><b>'+(H.hazir?'Gönderilmeye hazır':'Hazır değil · '+nE+' engel, '+nU+' uyarı')+'</b>'
     +'<p>'+(H.hazir?(nU?nU+' uyarı var; ürün yine gönderilebilir, eksikler belgede boş kalır.':'Engel ve uyarı yok.'):'Kırmızı madde giderilmeden ürün aktif yapılamaz; taslak olarak her zaman kaydedilir. Turuncular uyarıdır.')+'</p></div>';
 }
@@ -9120,7 +9328,7 @@ function urunHazirlikAcKapa(){ _uhAcik=!_uhAcik; urunHazirlikCiz(); return _uhAc
 // "Git": maddenin adımını açar (eski düzende yalnız kaydırır), alana kaydırır ve alanı kısa süre vurgular. Hiçbir şey yazmaz.
 function urunHazirlikGit(kod){
   let H=null; try{ H=urunHazirlikVeri(); }catch(e){ return false; }
-  let x=H.engel.concat(H.uyari).find(m=>m.kod===kod); if(!x) return false;
+  let x=H.engel.concat(H.uyari,H.bilgi||[]).find(m=>m.kod===kod); if(!x) return false;
   try{ showPage('paket'); }catch(e){}
   // G-063: sezon / kalkış maddeleri adımlı görünümde yeni tabloya götürür (eski giriş alanı orada gizli; "Tümünü göster"de eski yerine)
   if(x.alan==='sezonlarTablosu'&&!_ubTumu()&&document.getElementById('kalkisTablo')) x={kod:x.kod,adim:x.adim,kart:'card-kalkistablo',alan:'kalkisTablo'};
@@ -9471,8 +9679,13 @@ function dahilDrop(ev,name,to){
   const [moved]=arr.splice(from,1);arr.splice(to,0,moved);
   renderDahilLists();renderPkgSummary();markDirty();
 }
-function uzatmaSet(f,v){ uzatma[f]=(f==='gece')?(+v||0):v; markDirty(); }
-function uzatmaFiyat(sez,tip,v){ if(!uzatma.fiyat[sez]) uzatma.fiyat[sez]={ciftKisi:0,tekSupp:0}; uzatma.fiyat[sez][tip]=+String(v).replace(/[^0-9.]/g,'')||0; markDirty(); }
+function uzatmaSet(f,v){ uzatma[f]=(f==='gece')?(+v||0):v; markDirty(); if(f==='otel'){ const s=document.getElementById('uzOtelOrnek'); if(s&&uzatma.otelOrnek==null) s.value=uzatmaOtelOrnekMi(uzatma)?'ornek':'kesin'; } }
+// G-095: "Uzatma oteli: kesin · örnek (veya eşdeğeri)" — alan (uzatma.otelOrnek) yalnız kullanıcı seçince yazılır
+function uzatmaOrnekSet(v){ uzatma.otelOrnek=(v==='ornek'); markDirty(); }
+// G-095: canlı örnek — ilk fiyatı girili sezondan "1 kişi: 449 + 169 = 618". Hesap motor/190'daki ile aynı: tek yolcuda çift kişi fiyatı + tek kişi farkı.
+function uzatmaTekOrnek(){ const sz=(sezonlar||[]).find(s=>+((uzatma.fiyat||{})[s.ad]||{}).ciftKisi>0); if(!sz) return ''; const f=uzatma.fiyat[sz.ad]; const d=+f.ciftKisi||0, t=+f.tekSupp||0;
+  return '1 kişi ('+sz.ad+'): '+d+' + '+t+' = '+(d+t); }
+function uzatmaFiyat(sez,tip,v){ if(!uzatma.fiyat[sez]) uzatma.fiyat[sez]={ciftKisi:0,tekSupp:0}; uzatma.fiyat[sez][tip]=+String(v).replace(/[^0-9.]/g,'')||0; markDirty(); const o=document.getElementById('uzTekOrnek'); if(o) o.textContent=uzatmaTekOrnek(); try{ urunSekmeRozet(); }catch(e){} }
 function uzatmaTog(el){ uzatma.aktif=el.checked; renderUzatma(); markDirty(); }
 function renderUzatma(){
   const el=document.getElementById('uzatmaBody'); if(!el) return;
@@ -9483,6 +9696,7 @@ function renderUzatma(){
     <label style="display:block"><span style="font-size:.74rem;font-weight:600;color:var(--muted)">Uzatma adı</span>${fld('ad','ör. Side deniz haftası')}</label>
     <label style="display:block"><span style="font-size:.74rem;font-weight:600;color:var(--muted)">Bölge</span>${fld('bolge','ör. Side')}</label>
     <label style="display:block"><span style="font-size:.74rem;font-weight:600;color:var(--muted)">Otel</span>${fld('otel','otel adı')}</label>
+    <label style="display:block"><span style="font-size:.74rem;font-weight:600;color:var(--muted)">Uzatma oteli <span style="font-weight:400">(örnek: kart otelsiz açılır, otel sonra atanır)</span></span><select id="uzOtelOrnek" onchange="uzatmaOrnekSet(this.value)" style="width:100%;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit"><option value="kesin"${uzatmaOtelOrnekMi(uzatma)?'':' selected'}>kesin</option><option value="ornek"${uzatmaOtelOrnekMi(uzatma)?' selected':''}>örnek (veya eşdeğeri)</option></select></label>
     <label style="display:block"><span style="font-size:.74rem;font-weight:600;color:var(--muted)">Sejour uzatma kodu <span style="font-weight:400">(virgüllü = 1., 2. hafta)</span></span>${fld('sejourKodlar','ör. CAP77 veya CAP77, CAP777')}</label>
     <div style="display:flex;gap:10px">
       <label style="display:block;flex:1"><span style="font-size:.74rem;font-weight:600;color:var(--muted)">Pansiyon</span>${fld('pansiyon','HB, AI…')}</label>
@@ -9491,11 +9705,12 @@ function renderUzatma(){
   </div>`;
   if(!sezonlar.length){ h+=`<div style="font-size:.8rem;color:var(--muted);padding:9px 11px;background:var(--light);border-radius:8px">Haftalık fiyat için önce <b>Sezon Fiyatlandırması</b>ndan sezonları oluştur; sonra burada her sezona haftalık fiyat girersin.</div>`; }
   else { h+=`<div style="font-size:.78rem;font-weight:700;color:var(--primary);margin-bottom:6px">Haftalık kişi başı fiyat (uzatma · ${esc(document.getElementById('para')?document.getElementById('para').value:'EUR')})</div>
-    <table class="rzmg" style="max-width:${cocukFiyatiAktif?520:440}px"><tr><th style="width:70px">Sezon</th><th>Haftalık DBL</th><th>Haftalık EZ farkı</th>${cocukFiyatiAktif?'<th>Haftalık ÇOCUK</th>':''}</tr>
+    <table class="rzmg" style="max-width:${cocukFiyatiAktif?520:440}px"><tr><th style="width:70px">Sezon</th><th>Haftalık DBL</th><th>Tek kişi farkı</th>${cocukFiyatiAktif?'<th>Haftalık ÇOCUK</th>':''}</tr>
     ${sezonlar.map(sz=>{ const fz=uzatma.fiyat[sz.ad]||{}; return `<tr><td style="font-weight:800;color:var(--primary)">${esc(sz.ad)}</td>
       <td><input inputmode="decimal" value="${fz.ciftKisi!=null&&fz.ciftKisi!==0?fz.ciftKisi:(fz.ciftKisi===0?0:'')}" onchange="uzatmaFiyat('${esc(sz.ad)}','ciftKisi',this.value)" style="width:100%;text-align:right"></td>
       <td><input inputmode="decimal" value="${fz.tekSupp!=null&&fz.tekSupp!==0?fz.tekSupp:(fz.tekSupp===0?0:'')}" onchange="uzatmaFiyat('${esc(sz.ad)}','tekSupp',this.value)" style="width:100%;text-align:right"></td>${cocukFiyatiAktif?`<td><input inputmode="decimal" value="${fz.cocuk!=null&&fz.cocuk!==0?fz.cocuk:(fz.cocuk===0?0:'')}" onchange="uzatmaFiyat('${esc(sz.ad)}','cocuk',this.value)" style="width:100%;text-align:right"></td>`:''}</tr>`; }).join('')}
-    </table>`; }
+    </table>
+    <div style="font-size:.76rem;color:var(--muted);margin-top:6px">Tek kişi farkı, çift kişi fiyatına eklenir. <b id="uzTekOrnek">${esc(uzatmaTekOrnek())}</b></div>`; }
   el.innerHTML=h;
 }
 function _fmtYas(x){ return String(+x||0).replace('.',','); }
@@ -9797,11 +10012,11 @@ function mtzFormOku(){ const el=id=>document.getElementById(id); const n=id=>{ c
   let es=null; try{ es=currentId?getPackages().find(p=>p.id===currentId):null; }catch(e){}
   if(es){ if('mtzUygula' in es&&!('mtzUygula' in o)) o.mtzUygula=true; if('mtzKararGun' in es&&!('mtzKararGun' in o)) o.mtzKararGun=''; if('mtzUyariGun' in es&&!('mtzUyariGun' in o)) o.mtzUyariGun=''; if('isimListeGun' in es&&!('isimListeGun' in o)) o.isimListeGun=''; }
   try{ Object.assign(o,donemEkiFormOku()); }catch(e){}
-  { const st=el('sezonFiyatTuru'); if(st){ if(st.value==='ek') o.sezonFiyatTuru='ek'; else if(es&&es.sezonFiyatTuru) o.sezonFiyatTuru=''; } } // G-086: yalnız "ek fark" seçiliyse yazılır
+  { const st=el('sezonFiyatTuru'); if(st){ if(st.checked) o.sezonFiyatTuru='ek'; else if(es&&es.sezonFiyatTuru) o.sezonFiyatTuru=''; } } // G-086 / G-094: yalnız "0 fiyatlı sezon olabilir" işaretliyse yazılır (alan adı ve değeri aynı)
   return o; } // hiç girilmemiş alan yazılmaz (eski kayıtların biçimi aynen)
 function mtzFormYukle(d){ const el=id=>document.getElementById(id); d=d||{}; if(el('mtzUygula')) el('mtzUygula').checked=d.mtzUygula!==false;
   if(el('mtzKararGun')) el('mtzKararGun').value=(parseInt(d.mtzKararGun)>0)?parseInt(d.mtzKararGun):''; if(el('mtzUyariGun')) el('mtzUyariGun').value=(parseInt(d.mtzUyariGun)>=0)?parseInt(d.mtzUyariGun):''; if(el('isimListeGun')) el('isimListeGun').value=(parseInt(d.isimListeGun)>0)?parseInt(d.isimListeGun):'';
-  try{ donemEkiFormYukle(d); }catch(e){} if(el('sezonFiyatTuru')) el('sezonFiyatTuru').value=d.sezonFiyatTuru==='ek'?'ek':''; mtzFormEsle(); }
+  try{ donemEkiFormYukle(d); }catch(e){} if(el('sezonFiyatTuru')) el('sezonFiyatTuru').checked=d.sezonFiyatTuru==='ek'; mtzFormEsle(); }
 // Karttaki "Minimum katılımcı" kutusu Kimlik'teki #pax'in aynası; anahtar kapalıyken alanlar soluk
 function mtzFormEsle(){ const p=document.getElementById('pax'), m=document.getElementById('mtzPax'); if(p&&m&&document.activeElement!==m&&m.value!==p.value) m.value=p.value;
   const a=document.getElementById('mtzAlanlar'), u=document.getElementById('mtzUygula'); if(a&&u) a.classList.toggle('mtz-kapali',!u.checked);
@@ -9918,17 +10133,20 @@ function renderKalkisTablo(){
   const urunM=_kftUrun(); const AM=mtzAyar(urunM); const bugun=_opsToday(); const mtzD={};
   const dolD={}; const dolOku=t=>{ if(dolD[t]) return dolD[t]; const B=kalkisBildirilen({fiyatlandirma},t); let isimli=0; if(_kftDoluluk&&currentId) isimli=kalkisIsimli(currentId,t); return dolD[t]=kalkisDolulukHesap(isimli,B); }; // G-070
   const mtzOku=t=>{ if(mtzD[t]) return mtzD[t]; return mtzD[t]=mtzDurum(urunM,t,_kftDoluluk?dolOku(t).gecerli:0,bugun); };
+  // G-095: isimli uzatmalı yolcu, bildirilen uzatmalının (G-070) yanında — yalnız "Doluluk göster" açıkken ve biri varsa
+  const uzTx=t=>{ if(!_kftDoluluk||!currentId) return ''; let i=0; try{ i=uzatmaliSay(currentId,t); }catch(e){} const B=kalkisBildirilen({fiyatlandirma},t); const b=B?(+B.uzatma||0):0; if(!i&&!b) return '';
+    return ' <span class="kft-pax" data-kft-uz="'+i+'" title="Uzatmalı: isimli'+(B?' / bildirilen':'')+'">uzatmalı '+i+(B?' / '+b:'')+'</span>'; };
   const tarihDugme=(g,t,kirmizi)=>{ const acik=_kftMenu&&_kftMenu.g===g.anahtar&&_kftMenu.t===t; const D=mtzOku(t); const DL=dolOku(t); const fr=fiyatlandirma.find(x=>x.tarih===t); const dustu=bildirimDustu(fr); const farkli=_kftDoluluk&&dolulukFarkli(DL); const gar=mtzGarantiKalkis(urunM,t); const az=_kftDoluluk&&['altinda','uyari','kararGecti'].includes(D.durum);
     let h='<button type="button" class="kft-t'+(kirmizi?' kft-kirmizi':'')+(acik?' kft-secili':'')+(gar?' kft-gar':'')+(az?' kft-az':'')+(farkli?' kft-fark':'')+(dustu?' kft-dustu':'')+'" data-kft-tarih="'+t+'"'+(DL.bildirilen!=null?' data-kft-bildirilen="'+DL.bildirilen+'"':'')+(gar?' data-kft-garanti="1"':'')+(_kftDoluluk?' data-kft-durum="'+D.durum+'"':'')+(ro?' disabled':' onclick="kftMenuAc(\''+g.anahtar+'\',\''+t+'\')"')
-      +' title="'+_kftTarihTR(t)+(gar?' · garanti kalkış':'')+(ro?'':' — sezonunu değiştir / garanti işaretle / sil')+'">'+(gar?'✓ ':'')+kisa(t)+(_kftDoluluk?' <span class="kft-pax">'+(DL.bildirilen!=null?DL.isimli+' / '+DL.bildirilen:D.pax+((AM.uygula&&AM.mtz&&AM.birim!=='oda')?'/'+AM.mtz:''))+'</span>':'')+(dustu?' <span class="kft-pax">bildirimden düştü</span>':'')+'</button>';
+      +' title="'+_kftTarihTR(t)+(gar?' · garanti kalkış':'')+(ro?'':' — sezonunu değiştir / garanti işaretle / sil')+'">'+(gar?'✓ ':'')+kisa(t)+(_kftDoluluk?' <span class="kft-pax">'+(DL.bildirilen!=null?DL.isimli+' / '+DL.bildirilen:D.pax+((AM.uygula&&AM.mtz&&AM.birim!=='oda')?'/'+AM.mtz:''))+'</span>':'')+(dustu?' <span class="kft-pax">bildirimden düştü</span>':'')+uzTx(t)+'</button>';
     if(acik) h+='<div class="kft-menu" id="kftMenu"><span>Sezon:</span>'+sezonlar.map((s,i)=>'<button type="button" class="kft-msz'+(g.sezon[t]===s.ad?' kft-secili':'')+'" style="border-color:'+renk(i)+';color:'+renk(i)+'" onclick="kftSezonDegis(\''+g.anahtar+'\',\''+t+'\',\''+esc(s.ad)+'\')">'+esc(s.ad)+'</button>').join('')
       +(AM.uygula?'<button type="button" class="kft-msz kft-garbtn" onclick="kftGarantiDegis(\''+t+'\')">'+(gar?'Garantiyi kaldır':'Garanti işaretle')+'</button>':'')
       +'<button type="button" class="kft-dug kft-bldbtn" onclick="kftBildirimAc(\''+t+'\')">Operatör bildirimi…</button>'
       +'<button type="button" class="kft-sil" onclick="kftTarihSil(\''+g.anahtar+'\',\''+t+'\')">Kalkışı sil</button><button type="button" class="kft-kapat" onclick="kftMenuAc(\''+g.anahtar+'\',\''+t+'\')" aria-label="Menüyü kapat">✕</button></div>';
     return h; };
-  const ekFark=(document.getElementById('sezonFiyatTuru')||{}).value==='ek'; // G-086: sezon fiyatı taban üstüne ek fark
+  const sifirOlur=!!(document.getElementById('sezonFiyatTuru')||{}).checked; // G-094: "0 fiyatlı sezon olabilir" — başlıkta "ek" yazısı yok; 0 baz fiyat hücresi "0" görünür
   let h='<div class="kft-sar"><table class="kft"><thead><tr><th scope="col" class="kft-k">Kalkış</th>'
-    +sezonlar.map((s,i)=>'<th scope="col" class="kft-sz'+(kul.has(s.ad)?'':' kft-soluk')+'" data-kft-sezon="'+esc(s.ad)+'" style="border-top:3px solid '+renk(i)+'"><b style="color:'+renk(i)+'">'+esc(s.ad)+'</b>'+(ekFark?'<span class="kft-kyok" data-kft-ek>ek</span>':'')+(kul.has(s.ad)?'':'<span class="kft-kyok">kullanılmıyor</span>')
+    +sezonlar.map((s,i)=>'<th scope="col" class="kft-sz'+(kul.has(s.ad)?'':' kft-soluk')+'" data-kft-sezon="'+esc(s.ad)+'" style="border-top:3px solid '+renk(i)+'"><b style="color:'+renk(i)+'">'+esc(s.ad)+'</b>'+(kul.has(s.ad)?'':'<span class="kft-kyok">kullanılmıyor</span>')
       +(ro?'':'<button type="button" class="kft-x" onclick="removeSezon('+i+')" title="Sezonu sil" aria-label="'+esc(s.ad)+' sezonunu sil">×</button>')+'</th>').join('')
     +(bosVar?'<th scope="col" class="kft-bos"><b>?</b><span class="kft-kyok">sezonu yok</span></th>':'')
     +(ro?'':'<th scope="col" class="kft-ek"><button type="button" class="kft-dug" onclick="addSezon()">+ Sezon</button>'+(sezonlar.length>1&&fg&&!ozelGrupAktif?'<button type="button" class="kft-dug" id="kftSiraBtn" onclick="kftSiraAc()">Fiyata göre sırala</button>':'')+'</th>')+'</tr></thead><tbody>';
@@ -9940,7 +10158,7 @@ function renderKalkisTablo(){
         +(ekle?'<div class="kft-menu" id="kftTek"><input type="date" id="kftTekTarih"><button type="button" class="kft-dug" onclick="kftTekEkle()">Ekle</button><button type="button" class="kft-kapat" onclick="kftEkleAc(\'tek\',\''+g.anahtar+'\',\''+esc(s.ad)+'\')" aria-label="Vazgeç">✕</button></div>':'')+'</td>'; }).join('')
     +(bosVar?'<td class="kft-bos" data-kft-hucre="">'+g.tarihler.filter(t=>!adlar.has(g.sezon[t])).map(t=>tarihDugme(g,t,true)).join('')+'</td>':'')+(ro?'':'<td class="kft-ek"></td>')+'</tr>'; });
   if(fg&&sezonlar.length&&!ozelGrupAktif) kftFiyatSatirlari().forEach((A,r)=>{ h+='<tr class="kft-f" data-kft-fiyat="'+A.alan+'"><th scope="row" class="kft-k">'+esc(A.ad)+' '+sym+'</th>'
-    +sezonlar.map((s,c)=>{ const v=_kftFiyatOku(A.alan,s); return '<td><input class="kft-inp" type="text" inputmode="decimal" autocomplete="off" data-kr="'+r+'" data-kc="'+c+'" data-kft-alan="'+A.alan+'" data-kft-sezon="'+esc(s.ad)+'" value="'+(v||'')+'" placeholder="0"'
+    +sezonlar.map((s,c)=>{ const v=_kftFiyatOku(A.alan,s); return '<td><input class="kft-inp" type="text" inputmode="decimal" autocomplete="off" data-kr="'+r+'" data-kc="'+c+'" data-kft-alan="'+A.alan+'" data-kft-sezon="'+esc(s.ad)+'" value="'+((v||(sifirOlur&&A.alan==='ciftKisi'))?v:'')+'" placeholder="0"'
       +(ro?' disabled':' onchange="kftFiyatDegis(this)" onkeydown="kftTus(event,this)" onpaste="kftYapistir(event,this)"')+' aria-label="'+esc(A.ad+' — sezon '+s.ad)+'"></td>'; }).join('')
     +(bosVar?'<td class="kft-bos"></td>':'')+(ro?'':'<td class="kft-ek"></td>')+'</tr>'; });
   h+='</tbody></table></div>';
@@ -9948,7 +10166,7 @@ function renderKalkisTablo(){
   if(G.length) h+='<div class="kft-arac">'+(ro?'':'<button type="button" class="kft-dug" id="kftTekrarBtn" onclick="kftEkleAc(\'tekrar\')">Tekrarlı ekle</button><button type="button" class="kft-dug" id="kftYapistirBtn" onclick="kftEkleAc(\'yapistir\')">Excel\'den yapıştır</button>')
     +(ro?'':'<button type="button" class="kft-dug" id="kftTopluBtn" onclick="kftEkleAc(\'toplu\')">Bildirim gir (toplu)</button><button type="button" class="kft-dug" id="kftDolulukYukleBtn" onclick="dolulukYukleAc(document.getElementById(\'operatorId\')?document.getElementById(\'operatorId\').value||currentOpId:currentOpId)">Doluluk listesi yükle</button>')
     +'<button type="button" class="kft-dug'+(_kftDoluluk?' kft-acik':'')+'" id="kftDolulukBtn" aria-pressed="'+(_kftDoluluk?'true':'false')+'" onclick="kftDolulukAcKapa()">Doluluk göster</button></div>';
-  if(_kftDoluluk) h+='<div class="kft-not" id="kftDolulukNot">'+(!currentId?'Ürün henüz kaydedilmedi — sayı yok.':(!AM.uygula?'Bu üründe MTZ uygulanmıyor: bütün kalkışlar garanti.':('Tarihin yanında: isimli (aktif) yolcu'+((AM.mtz&&AM.birim!=='oda')?' / MTZ. Kırmızı = MTZ\'nin altında.':'.')+' Operatör bildirimi varsa: isimli / bildirilen — MTZ, ikisinin büyüğüne bakar; turuncu = isimli sayı bildirilenle aynı değil. ✓ = garanti kalkış.')))+'</div>';
+  if(_kftDoluluk) h+='<div class="kft-not" id="kftDolulukNot">'+(!currentId?'Ürün henüz kaydedilmedi — sayı yok.':(!AM.uygula?'Bu üründe MTZ uygulanmıyor: bütün kalkışlar garanti.':('Tarihin yanında: isimli (aktif) yolcu'+((AM.mtz&&AM.birim!=='oda')?' / MTZ. Kırmızı = MTZ\'nin altında.':'.')+' Operatör bildirimi varsa: isimli / bildirilen — MTZ, ikisinin büyüğüne bakar; turuncu = isimli sayı bildirilenle aynı değil. ✓ = garanti kalkış. Uzatmalı: isimli / bildirilen.')))+'</div>';
   if(!ro&&G.length){
     if(_kftEkle&&_kftEkle.tip==='tekrar') h+='<div class="kft-form" id="kftTekrar"><label>Havalimanı satırı'+satirSec('kftTkSatir','')+'</label><label>Gün<select id="kftTkGun">'+[1,2,3,4,5,6,0].map(g=>'<option value="'+g+'"'+(g===6?' selected':'')+'>'+_KFT_GUNLER[g]+'</option>').join('')+'</select></label>'
       +'<label>Başlangıç<input type="date" id="kftTkBas"></label><label>Bitiş<input type="date" id="kftTkBit"></label><label>Sezon'+sezonSec('kftTkSezon','')+'</label><button type="button" class="kft-dug kft-ana" onclick="kftTekrarEkle()">Ekle</button><button type="button" class="kft-dug" onclick="kftEkleAc(\'tekrar\')">Vazgeç</button></div>';
@@ -14080,8 +14298,15 @@ function _vEsit(a,b){
 // v784: KARDEŞ SEFER — aynı operatörün aynı kalkışlı farklı ürünleri (Trendtours THIL7/THIL14/THIL21 tek uçak listesinde gelir;
 // yolcunun rezervasyonu THIL14'te, uçak listesi satırı THIL7 seferinde olabilir)
 function _kardesPkgIds(pkgId){ try{ const pk=getPackages().find(p=>p.id===pkgId); if(!pk||!pk.operatorId) return [pkgId]; return getPackages().filter(p=>p.operatorId===pk.operatorId).map(p=>p.id); }catch(e){ return [pkgId]; } }
+// G-095 SAF. r: rezervasyon · pk: ürünü · donusler: voucher'ın uçak listesindeki dönüş tarihleri (ISO). → null | {tip, gun, metin}
+//   uzatmaHafta 0 ve en geç dönüş tur bitişinden ≥ 5 gün sonra → 'uzatmaOlabilir' · uzatma işaretli ve bütün dönüşler tur bitiş gününde (ya da önce) → 'uzatmaDonus'
+function uzatmaDonusDurum(r,pk,donusler){ const g=parseInt(pk&&pk.gece)||0; const k=_pdate(r&&r.kalkis)||''; const D=(donusler||[]).filter(Boolean).sort(); if(!g||!k||!D.length) return null;
+  const bitis=_rzGun(k,g); const hf=Math.max(0,parseInt(r.uzatmaHafta)||0); const son=D[D.length-1]; const fark=Math.round((Date.parse(son+'T00:00:00Z')-Date.parse(bitis+'T00:00:00Z'))/86400000);
+  if(!hf&&fark>=5) return {tip:'uzatmaOlabilir',gun:fark,metin:'Dönüş '+fark+' gün sonra — uzatma olabilir'};
+  if(hf&&fark<=0) return {tip:'uzatmaDonus',gun:fark,metin:'Uzatma işaretli, dönüş tur bitişinde'};
+  return null; }
 function _mutIssues(){
-  const out=[]; const pkgs=getPackages(); const grids=egUcak(); /* G-047 */
+  const out=[]; const pkgs=getPackages(); const grids=egUcak(); /* G-047 */ let _gecis=null;
   const gridMap={}; grids.forEach(g=>{ gridMap[g.pkgId+'|'+g.kalkis]=g; });
   const rezvler=(egRezv()||[]).filter(r=>r.tip==='urun'&&r.pkgId&&r.kalkis&&String(r.voucher||'').trim());
   rezvler.forEach(r=>{
@@ -14119,6 +14344,13 @@ function _mutIssues(){
     // UÇUŞ FARKI uyarıları GEÇİCİ KAPALI (Emre 14.09.2026) — geri açmak için true yap
     const _UCFARK_AKTIF=false;
     if(_UCFARK_AKTIF&&farklar.length) out.push({tip:'ucFark',pkgId:r.pkgId,kalkis:r.kalkis,voucher:v,kod,detay:farklar.join(' · ')});
+    // G-095: "uzatma olabilir" — YALNIZ uyarı (hiçbir şeyi işaretlemez). Tur bitişi = kalkış + ürün gecesi; dönüş = uçak listesindeki d_tarih (iptal satırlar hariç).
+    // Başka ürüne geçiş (aynı voucher'ın ardışık ikinci ürünü — _urunGecisIdx) uzatma sayılmaz. "Uzatma olabilir" ayrıca aynı voucher'ın (voucher ekranı anahtarı: operatör + voucher)
+    // başka aktif kaydı varsa da çıkmaz: geç dönüşün nedeni o kayıttır (ör. ürün + araya otel + ikinci ürün zinciri).
+    try{ const U=uzatmaDonusDurum(r,pk,rows.filter(x=>_durumEff(x)!=='iptal').map(x=>_pdate(x.d_tarih||'')||'').filter(Boolean));
+      if(U){ if(!_gecis){ _gecis=_urunGecisIdx(pkgs); _gecis.say={}; (egRezv()||[]).forEach(x=>{ if(!x||x.durum==='iptal'||!String(x.voucher||'').trim()) return; const a=_vcAnahtar(x); if(a) _gecis.say[a]=(_gecis.say[a]||0)+1; }); }
+        const zincir=!!_gecis.ileri[r.pkgId+'|'+r.kalkis+'|'+v]||(U.tip==='uzatmaOlabilir'&&(_gecis.say[_vcAnahtar(r)||'-']||0)>1);
+        if(!zincir) out.push({tip:U.tip,pkgId:r.pkgId,kalkis:r.kalkis,voucher:v,kod,detay:U.metin}); } }catch(e){}
   });
   // uçakta var, rezervasyonda yok (yalnız o kalkış için rezv modülü kullanılıyorsa — gürültü olmasın)
   // İPTAL rezervasyonun yolcuları uçak listesinde hâlâ duruyorsa → BİLET İPTALİ uyarısı (uçak departmanı)
@@ -14240,7 +14472,7 @@ function _mutRezvChip(r){
 }
 function _mutPanel(list,baslik,digerN){
   if(!list.length) return ''; // bu tarihte uyarı yoksa bant hiç gösterilmez
-  const R={ucakYok:['#b45309','#fef3c7','UÇAK LİSTESİNDE YOK'],rezvYok:['#0369a1','#e0f2fe','REZV. KAYDI YOK'],ucFark:['#b91c1c','#fee2e2','UÇUŞ UÇLARI FARKLI'],seferUrunYok:['#7e22ce','#f3e8ff','ÜRÜNDE TARİH YOK'],iptalBilet:['#b91c1c','#fee2e2','İPTAL — BİLETİ İPTAL ET'],biletIptalRezvAktif:['#b45309','#fef3c7','BİLET İPTAL — REZV AKTİF'],resnoBos:['#b45309','#fef3c7','RESNO BOŞ — VOUCHER GİR']};
+  const R={ucakYok:['#b45309','#fef3c7','UÇAK LİSTESİNDE YOK'],rezvYok:['#0369a1','#e0f2fe','REZV. KAYDI YOK'],ucFark:['#b91c1c','#fee2e2','UÇUŞ UÇLARI FARKLI'],seferUrunYok:['#7e22ce','#f3e8ff','ÜRÜNDE TARİH YOK'],iptalBilet:['#b91c1c','#fee2e2','İPTAL — BİLETİ İPTAL ET'],biletIptalRezvAktif:['#b45309','#fef3c7','BİLET İPTAL — REZV AKTİF'],resnoBos:['#b45309','#fef3c7','RESNO BOŞ — VOUCHER GİR'],uzatmaOlabilir:['#0369a1','#e0f2fe','UZATMA OLABİLİR'],uzatmaDonus:['#b45309','#fef3c7','UZATMA — DÖNÜŞ TUR BİTİŞİNDE']};
   let ic2=list.slice(0,20).map(x=>`<div style="display:flex;gap:8px;align-items:center;font-size:.74rem;padding:3px 0;flex-wrap:wrap">
       <span style="background:${R[x.tip][1]};color:${R[x.tip][0]};font-weight:800;font-size:.58rem;padding:2px 7px;border-radius:9px;white-space:nowrap">${R[x.tip][2]}</span>
       <b>${esc(x.voucher)}</b><span style="color:#6b7280">${esc(x.kod)} · ${_fmtDateTR(x.kalkis)}</span><span>${esc(x.detay)}</span>${x.tip==='ucFark'?`<button class="btn btn-outline btn-sm" style="padding:1px 8px;font-size:.66rem;border-color:#86efac;color:#166534" title="Bilet listesindeki rota doğru kabul edilir; müşteri kayıtlarındaki geliş/dönüş alanları biletten güncellenir" onclick="_mutBiletiEsasAl('${x.pkgId}','${x.kalkis}','${esc(x.voucher)}')">✓ Bileti esas al</button>`:''}</div>`).join('');
@@ -14255,6 +14487,12 @@ const _rzGun=(t,n)=>{ const d=new Date(t+'T12:00:00'); d.setDate(d.getDate()+n);
 const _rzTrT=t=>t?String(t).split('-').reverse().join('.'):'—';
 const _rzTarih=t=>{ const m=String(t||'').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''; };
 function _rzGw(r){ const say={}; (r.musteriler||[]).forEach(m=>{const g=(m.gelis||'').trim().toUpperCase(); if(g)say[g]=(say[g]||0)+1;}); let en='',n=0; Object.keys(say).forEach(k=>{if(say[k]>n){en=k;n=say[k];}}); return en; }
+// G-094 (v947): "kişi / gece" ve "oda / gece" kalemleri ürünün toplam gecesiyle değil BİZİM gecelerimizle çarpılır:
+// toplam gece − şablonun ana satırlarındaki HARİCİ blok geceleri (yalnız tur==='harici'; otel dışı / tekne geceleri düşülmez). Şablonsuz / haricisiz üründe sonuç aynı.
+function urunBizimGece(pkg){ const toplam=+(pkg&&pkg.gece)||0; let harici=0;
+  try{ harici=sablonAl(pkg).satirlar.filter(s=>s&&s.tur==='harici').reduce((a,s)=>a+_sbGece(s),0); }catch(e){ harici=0; }
+  const bizim=Math.max(0,toplam-harici);
+  return {toplam,harici,bizim,not:harici?(bizim+' gece ('+toplam+' − '+harici+' harici)'):(toplam+' gece')}; }
 function _rzFiyatHesap(r,pkg){
   const uyar=[], satir=[], para=(pkg.para==='USD'?'$':pkg.para==='TRY'?'₺':pkg.para==='GBP'?'£':'€');
   const gw=_rzGw(r);
@@ -14281,21 +14519,21 @@ function _rzFiyatHesap(r,pkg){
   const ekle=(ad,tutar)=>{ satir.push({ad,tutar}); toplam+=tutar; };
   // ÖZEL GRUP: kalem bazlı fiyat (otel + hizmet ayrı ara toplamlar)
   if(pkg.ozelGrupFiyat&&Array.isArray(pkg.ozelKalemler)&&pkg.ozelKalemler.length){
-    const gece=+pkg.gece||0;
+    const gece=+pkg.gece||0; const BG=urunBizimGece(pkg); const geceB=BG.bizim, geceD=BG.not; // gece: günlük kalem (gece+1) · geceB: gece başı kalemler
     const odaSay=((r.ukartlar||[]).filter(k=>(k.uyeler||[]).some(id=>{const m=(r.musteriler||[]).find(x=>x.id===id);return m&&!m.iptal;})).length)||0;
     const kisiSay2=yet+cocY.length;
     const hesapla=k=>{
       const f=+k.fiyat||0;
       if(k.birim==='kisi') return {t:f*kisiSay2,d:kisiSay2+' kişi × '+f};
-      if(k.birim==='kisiGece') return {t:f*kisiSay2*gece,d:kisiSay2+' kişi × '+gece+' gece × '+f};
-      if(k.birim==='odaGece'){ const oda=(+k.adet||odaSay)||0; return {t:f*oda*gece,d:oda+' oda × '+gece+' gece × '+f+(+k.adet?'':' (oda kartlarından)')}; }
+      if(k.birim==='kisiGece') return {t:f*kisiSay2*geceB,d:kisiSay2+' kişi × '+geceD+' × '+f};
+      if(k.birim==='odaGece'){ const oda=(+k.adet||odaSay)||0; return {t:f*oda*geceB,d:oda+' oda × '+geceD+' × '+f+(+k.adet?'':' (oda kartlarından)')}; }
       if(k.birim==='gun'){ const gun=(+k.adet||(gece+1))||0; return {t:f*gun,d:gun+' gün × '+f+(+k.adet?'':' (gece+1)')}; }
       return {t:f,d:'grup sabit'};
     };
     const odaHesap=o=>{
       const f=+o.fiyat||0;
-      if(o.birim==='kisiGece'){ const n=(+o.adet||kisiSay2)||0; return {t:f*n*gece,d:n+' kişi × '+gece+' gece × '+f}; }
-      const n=(+o.adet||odaSay)||0; return {t:f*n*gece,d:n+' oda × '+gece+' gece × '+f+(+o.adet?'':' (oda kartlarından)')};
+      if(o.birim==='kisiGece'){ const n=(+o.adet||kisiSay2)||0; return {t:f*n*geceB,d:n+' kişi × '+geceD+' × '+f}; }
+      const n=(+o.adet||odaSay)||0; return {t:f*n*geceB,d:n+' oda × '+geceD+' × '+f+(+o.adet?'':' (oda kartlarından)')};
     };
     const KATAD={otel:'OTEL',hizmet:'HİZMET'};
     ['otel','hizmet'].forEach(kat=>{
@@ -14313,6 +14551,7 @@ function _rzFiyatHesap(r,pkg){
       satir.push({ad:'— '+KATAD[kat]+' ARA TOPLAM —',tutar:ara,ara:true});
     });
     if(!gece) uyar.push('Gece sayısı 0 — kişi/gece ve oda/gece kalemleri hesaplanamadı.');
+    else if(!geceB) uyar.push('Ürünün bütün geceleri harici blok — kişi/gece ve oda/gece kalemleri 0 hesaplandı.');
     if(pkg.ozelKalemler.some(k=>(k.birim==='odaGece'&&!(+k.adet)||(Array.isArray(k.odalar)&&k.odalar.some(o=>o.birim!=='kisiGece'&&!(+o.adet))))&&!odaSay)) uyar.push('Oda/gece kalemi için oda kartı yok — oda/kişi sayısını kaleme elle girin.');
     if(beb) satir.push({ad:beb+' × Bebek — ücretsiz',tutar:0});
   }
@@ -16683,10 +16922,39 @@ function sablonOneri(pkg,D){
 // otel / tekne satırı → kart (otel = gerçek otelin adı ya da BOŞ; sehir = yerin adı; yildiz = kategori). harici / otelDisi / ulasim kart AÇMAZ ama
 // tarihleri kaydırır (harici ve otelDisi gece sayar; ulasim saymaz). Kalkış "ters sıra" işaretliyse ana satırlar sondan başa.
 // o.uzatmaHafta > 0 ve şablonda uzatma bölümü varsa satırları sona eklenir (gece × hafta: tek satırlı uzatmada bugünkü "hafta × gece" ile aynı).
+// G-095: uzatma bölümü yoksa ürünün uzatma kartından tek kart (uzatmaKartTuret); o da yoksa out.uyari.
 function _sbOlayMetin(s,yerAd,g){
   if(s.tur==='ulasim') return (_sbMetin(s.not)||'ulaşım')+(_sbMetin(s.saglayan)?' (sağlayan: '+_sbMetin(s.saglayan)+')':'');
   const ne=s.tur==='harici'?(yerAd||_sbMetin(s.programAd)):(_sbMetin(s.not)||yerAd||_sbMetin(s.programAd));
   return (s.tur==='harici'?'harici blok':'otel dışı gece')+': '+[ne,_sbMetin(s.saglayan)].filter(Boolean).join(' — ')+' · '+g+' gece'; }
+// ═══ G-095 (v948) UZATMA HAFTASI — açılım ürünün uzatma kartından (SAF; hiçbir şey yazmaz) ═══
+// Uzatma oteli "örnek (veya eşdeğeri)" mi? Kullanıcı seçtiyse uzatma.otelOrnek (true / false); seçmediyse otel metninde "gleichwertig / eşdeğer" geçiyorsa örnek SAYILIR (alan yazılmaz).
+function uzatmaOtelOrnekMi(uz){ if(!uz) return false; if(uz.otelOrnek===true) return true; if(uz.otelOrnek===false) return false;
+  return /gleichwertig|e[sş]de[gğ]er/i.test(String(uz.otel||'')); }
+// hf hafta uzatmanın kartı: yer = bölge, gece = kartın gecesi × hafta, pansiyon = kartın pansiyonu. Kesin otel → otelli; örnek → OTELSİZ (ad notta "örnek: …").
+// → {kart|null, uyari}. Uzatma tanımı yok / aktif değil → kart yok + uyarı.
+function uzatmaKartTuret(pkg,hafta,baslangic){ const hf=Math.max(0,parseInt(hafta)||0); if(!hf) return {kart:null,uyari:''};
+  const uz=pkg&&pkg.uzatma; if(!uz||!uz.aktif) return {kart:null,uyari:'uzatma işaretli ama üründe uzatma tanımı yok'};
+  const ornek=uzatmaOtelOrnekMi(uz), ad=_sbMetin(uz.otel);
+  return {kart:{tur:'otel',otel:ornek?'':ad,sehir:_sbMetin(uz.bolge),yildiz:'',pansiyon:_sbMetin(uz.pansiyon)||'HB',baslangic:baslangic||'',gece:hf*(+uz.gece||7),uzatma:true,ornek:ornek,
+    not:'Uzatma haftası ('+hf+' hf)'+(ornek&&ad?' · örnek: '+ad:'')},uyari:''}; }
+// Rezervasyonun uzatma işareti: "uzatma +N hafta · otel / bölge" (uzatma kartından; kart yoksa ürünün uzatma tanımından). Uzatmasız kayıtta ''.
+function uzatmaIsaret(r,pkg){ const hf=Math.max(0,parseInt(r&&r.uzatmaHafta)||0); if(!hf) return '';
+  const k=((r&&r.kartlar)||[]).find(x=>x&&x.uzatma); const uz=(pkg&&pkg.uzatma)||{};
+  const yer=k?(_sbMetin(k.otel)||_sbMetin(k.sehir)):((uzatmaOtelOrnekMi(uz)?'':_sbMetin(uz.otel))||_sbMetin(uz.bolge));
+  return 'uzatma +'+hf+' hafta'+(yer?' · '+yer:''); }
+// Bir seferin isimli uzatmalı yolcu sayısı (aktif rezervasyon, iptal yolcu hariç). Yalnız OKUR.
+function uzatmaliSay(pkgId,kalkis){ let n=0; try{ (getRezv()||[]).forEach(r=>{ if(!r||r.tip!=='urun'||r.durum==='iptal'||r.pkgId!==pkgId||(_pdate(r.kalkis)||'')!==(_pdate(kalkis)||'')||!(+r.uzatmaHafta>0)) return;
+    n+=(r.musteriler||[]).filter(m=>m&&!m.iptal&&(m.ad||m.soyad)).length; }); }catch(e){} return n; }
+// Uzatma kartı OTELSİZ duran aktif rezervasyonlar (kartın çıkışı bugünden önce değilse). → [{id, voucher, giris}] giriş tarihine göre sıralı. Yalnız OKUR.
+function uzatmaOtelsizList(bugun){ const out=[]; try{ (egRezv()||[]).forEach(r=>{ if(!r||r.tip!=='urun'||r.durum==='iptal') return;
+    const k=(r.kartlar||[]).find(x=>x&&x.uzatma&&x.tip!=='ulasim'&&!_sbMetin(x.otel)); if(!k) return; const g=_pdate(k.baslangic)||'';
+    if(bugun&&g&&_rzGun(g,Math.max(0,+k.gece||0))<bugun) return; out.push({id:r.id,voucher:String(r.voucher||''),giris:g}); }); }catch(e){}
+  return out.sort((a,b)=>(a.giris||'9').localeCompare(b.giris||'9')||a.voucher.localeCompare(b.voucher)); }
+// SAF. isListesi('rezervasyon' | 'yonetim') bunu da kullanır: tek iş — "Uzatma oteli atanmadı" · N · en yakın giriş. Otel atanınca kayıt listeden düşer.
+function uzatmaOtelIsler(veri,bugun){ if(!veri||!bugun||!(veri.yetki||{}).mtz) return []; const L=veri.uzatmaOtelsiz||[]; if(!L.length) return [];
+  const ilk=L[0]; return [{anahtar:'uzatmaOtel',sayi:L.length,baslik:'Uzatma oteli atanmadı',alt:(ilk.giris?('En yakın giriş: '+_fmtDateTR(ilk.giris)):'Giriş tarihi yok')+(ilk.voucher?' · '+ilk.voucher:'')+'.',dugme:{ad:'Rezervasyonu aç',git:"uzatmaOtelGit('"+ilk.id+"')"},gecikmis:false}]; }
+function uzatmaOtelGit(id){ try{ if(!(getRezv()||[]).some(r=>r.id===id)){ showToast('Rezervasyon bulunamadı','error'); return; } showPage('rezervasyon'); rzAc(id); }catch(e){} }
 function sablonKartlar(pkg,kalkis,o){
   const sb=sablonAl(pkg); const bas=_pdate(kalkis)||''; const out={kartlar:[],olaylar:[],bitis:bas,ters:false};
   if(!/^\d{4}-\d{2}-\d{2}$/.test(bas)) return out;
@@ -16700,6 +16968,9 @@ function sablonKartlar(pkg,kalkis,o){
         uzatma:!!s._uz,not:s._uz?'Uzatma haftası ('+hf+' hf)':''}); }
     else out.olaylar.push({no,sablonSatirId:s.id,tur:s.tur,tarih:t,gece:g,yerAd,saglayan:_sbMetin(s.saglayan),not:_sbMetin(s.not),uzatma:!!s._uz,metin:_sbOlayMetin(s,yerAd,g)});
     t=_rzGun(t,g); });
+  // G-095: şablonda uzatma bölümü YOKSA uzatma satırı ürünün uzatma kartından türetilir (şablonda varsa öncelik şablonda — yukarıdaki yol aynen)
+  if(hf>0&&ana.length&&!sb.uzatma.length){ const T=uzatmaKartTuret(pkg,hf,t);
+    if(T.kart){ no++; out.kartlar.push(Object.assign({no,sablonSatirId:''},T.kart)); t=_rzGun(t,T.kart.gece); } else if(T.uyari) out.uyari=T.uyari; }
   out.bitis=t; return out; }
 // Rezervasyonun konaklama kartları şablonla uyuşuyor mu? Sıra, başlangıç ve gece; gerçek otelli satırda otel adı. Yer tutucu satırda otel karşılaştırılmaz
 // (gerçek otel sonradan atanır). Dönen: {uyum:true} ya da {uyum:false, neden}.
@@ -17063,7 +17334,7 @@ function urunKontrol(urun,tumUrunler){
   const sz=F.filter(r=>!String(r.sezon||'').trim()).length; if(sz) U('sezonsuzKalkis',sz+' kalkışın sezonu boş.','card-fiyat','sezonlarTablosu');
   // G-058a (v923): "kalkışlar tarih aralığının dışında" uyarısı kalktı — aralık artık kalkışların kendisinden hesaplanıyor, dışında kalkış olamaz.
   const S=Array.isArray(u.sezonlar)?u.sezonlar:[];
-  if(!u.ozelGrupFiyat&&u.sezonFiyatTuru!=='ek'&&(S.length||F.length)){ // G-086: "taban üstüne ek fark" türünde 0 doğrudur · G-068: "A en ucuz / ilk sezondur" varsayımı yok — kalkışlarda kullanılan (kalkış yoksa bütün) sezonlardan fiyatı 0 olanlar HESAPLANIR
+  if(!u.ozelGrupFiyat&&u.sezonFiyatTuru!=='ek'&&(S.length||F.length)){ // G-086 / G-094: "0 fiyatlı sezon olabilir" işaretliyse 0 doğrudur · G-068: "A en ucuz / ilk sezondur" varsayımı yok — kalkışlarda kullanılan (kalkış yoksa bütün) sezonlardan fiyatı 0 olanlar HESAPLANIR
     const kul=new Set(F.map(r=>String(r.sezon||'').trim()).filter(Boolean)); const bos=S.filter(s=>s&&!(+s.ciftKisi>0)&&(!kul.size||kul.has(String(s.ad||'').trim()))).map(s=>String(s.ad||'').trim()||'?');
     if(!S.length) U('aSezonFiyat0','Sezon fiyatı girilmemiş (0).','card-fiyat','sezonlarTablosu');
     else if(bos.length) U('aSezonFiyat0',bos.join(', ')+(bos.length>1?' sezonlarının':' sezonu')+' fiyatı girilmemiş (0).','card-fiyat','sezonlarTablosu'); }
@@ -17088,13 +17359,20 @@ function urunKontrol(urun,tumUrunler){
     if(!d1||!d2) U('dahilBos',(!d1&&!d2)?'“Dahil” ve “dahil değil” listeleri boş.':(!d1?'“Dahil” listesi boş.':'“Dahil değil” listesi boş.'),'card-dahil',!d1?'dahilList':'dahilDegilList'); }
   // G-064: MTZ uygulanan üründe karar günü boşsa uyarı üretilemez
   { const A=mtzAyar(u); if(A.uygula&&A.mtz&&A.birim!=='oda'&&!A.kararGun&&F.length) U('mtzKararYok','MTZ karar günü girilmedi','card-mtz','mtzKararGun'); }
+  // G-095: tek kişi alanı FARKTIR (çift kişi fiyatına eklenir) — fark ≥ çift kişi fiyatı ise tam fiyat girilmiş olabilir. Hesap değişmez; yalnız uyarı.
+  const bilgi=[];
+  if(!u.ozelGrupFiyat){ const b=S.filter(s=>s&&+s.ciftKisi>0&&+s.tekSupp>=+s.ciftKisi).map(s=>String(s.ad||'').trim()||'?');
+    if(b.length) U('tekFarkBuyuk','Sezon '+b.join(', ')+': tek kişi farkı çift kişi fiyatından büyük — tam fiyat girilmiş olabilir.','card-fiyat','sezonlarTablosu'); }
+  { const uz=u.uzatma; if(uz&&uz.aktif){ const fz=(uz.fiyat&&typeof uz.fiyat==='object')?uz.fiyat:{};
+      Object.keys(fz).forEach(ad=>{ const f=fz[ad]||{}; if(+f.ciftKisi>0&&+f.tekSupp>=+f.ciftKisi) U('uzatmaTekFark','Uzatma · sezon '+ad+': tek kişi farkı çift kişi fiyatından büyük — tam fiyat girilmiş olabilir.','card-fiyat','uzatmaBody'); });
+      if(!String(uz.sejourKodlar||'').trim()) bilgi.push(Object.assign(M('uzatmaSejourBos','Uzatma aktif, Sejour uzatma kodu girilmemiş — Sejour / uçak listesinden gelen uzatmalı kayıt kendiliğinden tanınmaz.','card-fiyat','uzatmaBody'),{panel:true})); } }
   for(let i=n0;i<uyari.length;i++) uyari[i].panel=true;
-  return {durum,engel,uyari}; }
+  return {durum,engel,uyari,bilgi}; } // bilgi (G-095): uyarı DEĞİL — sayılmaz, adım işaretini değiştirmez; yalnız Hazırlık panelinde gri satır
 // G-060 (v928) HAZIRLIK ÖZETİ — SAF. Panelin ve adım işaretlerinin TEK kaynağı; urunKontrol'ün üstüne yalnız sayım ve "tamam" başlıkları ekler.
 //   → {durum, engel, uyari, tamam:[{kod,metin,adim}], adim:{<adım>:{engel:n,uyari:n}}, ilerleme:0-100, hazir:bool}
 //   tamam: yedi başlıktan (kimlik, program, şablon, uçuş, kalkışlar, fiyat, koşullar) içeriği olup maddesi olmayanlar. ilerleme = tamam / 7.
 const _UK_BASLIK=[['kimlik','kimlik',['kodBos','adBos','operatorBos','aktifCakisma','bitisOnce']],['program','program',['geceProgram','sonGunKonaklama']],['sablon','program',['sablonGece','sablonProgram','sablonOtelKayitsiz']],
-  ['ucus','ucus',['varisBos','donusBos','havalimaniListeDisi','bagajYok']],['kalkis','kalkis',['sezonsuzKalkis','mtzKararYok']],['fiyat','kalkis',['aSezonFiyat0','sezonKullanilmayan']],['kosullar','kosullar',['dahilBos']]];
+  ['ucus','ucus',['varisBos','donusBos','havalimaniListeDisi','bagajYok']],['kalkis','kalkis',['sezonsuzKalkis','mtzKararYok']],['fiyat','kalkis',['aSezonFiyat0','sezonKullanilmayan','tekFarkBuyuk','uzatmaTekFark']],['kosullar','kosullar',['dahilBos']]];
 function urunHazirlikOzet(urun,tumUrunler){
   const u=urun||{}; const K=urunKontrol(u,tumUrunler); const var_=new Set(K.engel.concat(K.uyari).map(x=>x.kod));
   const adim={}; ['kimlik','program','ucus','kalkis','kosullar','gonder'].forEach(a=>adim[a]={engel:0,uyari:0});
@@ -17105,7 +17383,7 @@ function urunHazirlikOzet(urun,tumUrunler){
   const metin={kimlik:'Kimlik tam',program:'Program '+G.length+' gün · '+(+u.gece||0)+' gece',sablon:onayli?'Şablon onaylı':'Şablon ürünle tutuyor (onay bekliyor)',ucus:'Varış / dönüş havalimanı seçili',
     kalkis:F.length+' kalkışın sezonu tam',fiyat:u.ozelGrupFiyat?'Özel grup fiyatı (kalem bazlı)':'Sezon fiyatları girilmiş',kosullar:'Dahil / dahil değil dolu'};
   const tamam=_UK_BASLIK.filter(b=>icerik[b[0]]&&!b[2].some(k=>var_.has(k))).map(b=>({kod:b[0],metin:metin[b[0]],adim:b[1]}));
-  return {durum:K.durum,engel:K.engel,uyari:K.uyari,tamam,adim,ilerleme:Math.round(100*tamam.length/_UK_BASLIK.length),hazir:K.engel.length===0}; }
+  return {durum:K.durum,engel:K.engel,uyari:K.uyari,bilgi:K.bilgi||[],tamam,adim,ilerleme:Math.round(100*tamam.length/_UK_BASLIK.length),hazir:K.engel.length===0}; }
 // Kaydı DURDURAN engeller. Kurallar:
 //  · taslak (ve arşiv) her zaman kaydedilir → durdurmaz;
 //  · ürünün KAYITLI hâli zaten taslak-dışıydı ve aynı engeli taşıyordu (bu kurallardan önce girilmiş kayıt) → durdurmaz, kimse kilitlenmez;
@@ -17282,6 +17560,7 @@ function mtzIsVerisi(bugun){
       if(D.durum==='uyari'||D.durum==='kararGecti'){ let kod=''; try{ kod=gorunenKod(p)||p.paketKodu||p.paketAdi||''; }catch(e){ kod=p.paketKodu||''; }
         V.mtz.push({pkgId:p.id,kod,kalkis:t,pax:D.pax,mtz:D.mtz,kararTarihi:D.kararTarihi,durum:D.durum}); } }); });
   V.mtz.sort((x,y)=>x.kalkis.localeCompare(y.kalkis)||x.kod.localeCompare(y.kod));
+  try{ V.uzatmaOtelsiz=uzatmaOtelsizList(b); }catch(e){} // G-095: uzatma kartı otelsiz duran rezervasyonlar
   try{ const X=dolulukIsVerisi(b); V.isim=X.isim; V.fark=X.fark; }catch(e){} // G-070: isim listesi iste işi + isimli ≠ bildirilen kayıtları
   return V; }
 function _mtzGA(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||''); return m?m[3]+'.'+m[2]:''; }
@@ -17357,7 +17636,9 @@ function isimIsler(veri,bugun){ if(!veri||!bugun||!(veri.yetki||{}).mtz) return 
 function rezvGunumHtml(){ let L=[]; try{ L=mtzIsListesi('rezervasyon'); }catch(e){} if(!L.length) return ''; let ac=false; try{ ac=_acl('paket')!=='-'; }catch(e){}
   return '<div class="card bg-kart" id="rezvGunum"><div class="bg-bas"><h3>Benim günüm · '+L.length+'</h3><span>Rezervasyonun zamanı gelen işleri.</span></div>'
     +L.map(x=>'<div class="tk" data-bg="'+esc(x.anahtar)+'"><div class="n'+(x.gecikmis?' l':'')+'">'+x.sayi+'</div><div><b>'+esc(x.baslik)+'</b><span>'+esc(x.alt)+'</span></div>'
-      +(ac?'<button type="button" class="btn btn-outline btn-sm" onclick="'+x.dugme.git+'">'+esc(x.dugme.ad)+'</button>':'')+'</div>').join('')+'</div>'; }
+      +((ac||x.anahtar==='uzatmaOtel')?'<button type="button" class="btn btn-outline btn-sm" onclick="'+x.dugme.git+'">'+esc(x.dugme.ad)+'</button>':'')+'</div>').join('')+'</div>'; } // G-095: "uzatma oteli atanmadı" düğmesi rezervasyonu açar — ürün sayfası yetkisi aranmaz
+// G-095: Operasyon › Turlar satırındaki küçük not — o seferin isimli uzatmalı yolcusu (varsa). Salt okunur.
+function turUzatmaNot(pkgId,kalkis){ try{ const n=uzatmaliSay(pkgId,kalkis); return n?' <small class="bld-not" data-uz-say="'+n+'" title="Uzatma haftası işaretli rezervasyonların yolcusu">uzatmalı '+n+' kişi</small>':''; }catch(e){ return ''; } }
 // Operasyon › Turlar satırındaki küçük not: yalnız bildirim varken VE isimliden farklıyken. Salt okunur.
 function turBildirimNot(pkgId,kalkis){ try{ const p=getPackages().find(x=>x.id===pkgId); if(!p) return ''; const D=kalkisDoluluk(p,kalkis); if(D.bildirilen==null||!D.fark) return '';
     return ' <small class="bld-not" title="Operatörün bildirdiği isimsiz sayı (ürün › Kalkış ve fiyat)">bildirilen '+D.bildirilen+'</small>'; }catch(e){ return ''; } }
@@ -20127,9 +20408,10 @@ function _rzUzatmaSync(){
     if(hf>0&&!ana.length) showToast('Uzatma kaydedildi — "Açılımı Yap" yapınca uzatma satırları da eklenir','success',4000);
     return;
   }
-  if(uz&&uz.aktif&&hf>0&&ana.length){
-    const son=ana[ana.length-1]; const bas=_rzGun(son.baslangic,+son.gece||0);
-    r.kartlar.push({id:genId(),otel:uz.otel||'',sehir:uz.bolge||'',yildiz:'',pansiyon:uz.pansiyon||'HB',baslangic:bas,gece:hf*(+uz.gece||7),oda:_rzKompOzet(r)||'1×DBL',uyeler:(r.musteriler||[]).map(m=>m.id),konfirme:'Gönderilmedi',not:'Uzatma haftası ('+hf+' hf)',uzatma:true});
+  if(hf>0&&ana.length){ // G-095: uzatma kartı tek kuraldan (uzatmaKartTuret) — kesin otel → otelli · örnek → otelsiz · tanım yoksa uyarı
+    const son=ana[ana.length-1]; const bas=_rzGun(son.baslangic,+son.gece||0); const T=uzatmaKartTuret(pkg,hf,bas); const k=T.kart;
+    if(k) r.kartlar.push({id:genId(),otel:k.otel,sehir:k.sehir,yildiz:k.yildiz,pansiyon:k.pansiyon,baslangic:k.baslangic,gece:k.gece,oda:_rzKompOzet(r)||'1×DBL',uyeler:(r.musteriler||[]).map(m=>m.id),konfirme:'Gönderilmedi',not:k.not,uzatma:true});
+    else if(T.uyari) showToast('Uzatma kartı açılmadı — '+T.uyari,'error',6000);
   }
   rzSave(); rzKartlar();
   if(uz&&uz.aktif&&hf>0&&!ana.length) showToast('Uzatma kaydedildi — "Açılımı Yap" yapınca uzatma oteli de eklenir','success',4000);
@@ -20746,11 +21028,9 @@ function rzSablonAcilimYap(r,pkg){
   const at=sablonAtamalar(pkg)[_pdate(r.kalkis)||'']||{}; let atanan=0;
   const ortak=()=>({oda:_rzKompOzetDolu(r)||'1×DBL',uyeler:(r.musteriler||[]).map(m=>m.id),konfirme:'Gönderilmedi'});
   r.kartlar=A.kartlar.map(k=>{ let otel=k.otel; if(!otel&&at[k.sablonSatirId]){ otel=at[k.sablonSatirId].otelAd; atanan++; }
-    return Object.assign({id:genId(),otel:otel,sehir:k.sehir,yildiz:k.yildiz,pansiyon:k.pansiyon,baslangic:k.baslangic,gece:k.gece},ortak(),{not:k.not||'',sablonSatirId:k.sablonSatirId},k.uzatma?{uzatma:true}:{}); });
-  // şablonda uzatma bölümü yoksa uzatma bugünkü gibi ürünün "Uzatma Haftası" tanımından
-  { const _uz=pkg.uzatma; const _hf=+r.uzatmaHafta||0;
-    if(_uz&&_uz.aktif&&_hf>0&&!sablonAl(pkg).uzatma.length) r.kartlar.push(Object.assign({id:genId(),otel:_uz.otel||'',sehir:_uz.bolge||'',yildiz:'',pansiyon:_uz.pansiyon||'HB',baslangic:A.bitis,gece:_hf*(+_uz.gece||7)},ortak(),{not:'Uzatma haftası ('+_hf+' hf)',uzatma:true})); }
-  return {A,atanan,otelsiz:r.kartlar.filter(k=>!(k.otel||'').trim()).length};
+    return Object.assign({id:genId(),otel:otel,sehir:k.sehir,yildiz:k.yildiz,pansiyon:k.pansiyon,baslangic:k.baslangic,gece:k.gece},ortak(),{not:k.not||''},k.sablonSatirId?{sablonSatirId:k.sablonSatirId}:{},k.uzatma?{uzatma:true}:{}); });
+  // G-095: şablonda uzatma bölümü yoksa uzatma kartı sablonKartlar'ın içinde ürünün uzatma tanımından türetilir (kesin otel → otelli · örnek → otelsiz); tanım yoksa A.uyari
+  return {A,atanan,otelsiz:r.kartlar.filter(k=>!(k.otel||'').trim()).length,uyari:A.uyari||''};
 }
 function rzAcilim(){
   const r=rzR(); if(!r)return;
@@ -20763,7 +21043,7 @@ function rzAcilim(){
       const S=rzSablonAcilimYap(r,pkg); const A=S.A;
       rzSave(); rzKartlar(); rzMusteriler();
       const otelsiz=S.otelsiz;
-      showToast('Açılım (şablondan): '+r.kartlar.length+' kart'+(A.ters?' · ters sıra':'')+(S.atanan?' · '+S.atanan+' kart atanmış otelle':'')+(otelsiz?' — '+otelsiz+' kartta otel atanmadı':'')+(A.olaylar.length?' · '+A.olaylar.length+' satır kart açmaz (harici / ulaşım)':'')+(bosNot?' · '+bosNot:''),'success',4500);
+      showToast('Açılım (şablondan): '+r.kartlar.length+' kart'+(A.ters?' · ters sıra':'')+(S.atanan?' · '+S.atanan+' kart atanmış otelle':'')+(otelsiz?' — '+otelsiz+' kartta otel atanmadı':'')+(A.olaylar.length?' · '+A.olaylar.length+' satır kart açmaz (harici / ulaşım)':'')+(S.uyari?' · '+S.uyari:'')+(bosNot?' · '+bosNot:''),S.uyari?'error':'success',S.uyari?7000:4500);
     };
     if((r.kartlar||[]).length) showConfirm('⚠️','Açılımı Yenile','Mevcut '+r.kartlar.length+' kart silinip şablondan yeniden üretilecek.'+(bosNot?' '+bosNot+'.':''),'Devam',uygulaS);
     else uygulaS();
@@ -20777,11 +21057,11 @@ function rzAcilim(){
       r.kartlar.push({id:genId(),otel:b.otel||'',sehir:b.sehir,yildiz:b.yildiz||'',pansiyon:b.pansiyon,baslangic:t,gece:b.gece,oda:_rzKompOzetDolu(r)||'1×DBL',uyeler:(r.musteriler||[]).map(m=>m.id),konfirme:'Gönderilmedi',not:''});
       t=_rzGun(t,b.gece);
     });
-    { const _uz=pkg.uzatma; const _hf=+r.uzatmaHafta||0;
-      if(_uz&&_uz.aktif&&_hf>0){ r.kartlar.push({id:genId(),otel:_uz.otel||'',sehir:_uz.bolge||'',yildiz:'',pansiyon:_uz.pansiyon||'HB',baslangic:t,gece:_hf*(+_uz.gece||7),oda:_rzKompOzetDolu(r)||'1×DBL',uyeler:(r.musteriler||[]).map(m=>m.id),konfirme:'Gönderilmedi',not:'Uzatma haftası ('+_hf+' hf)',uzatma:true}); t=_rzGun(t,_hf*(+_uz.gece||7)); } }
+    let uzUyari=''; { const T=uzatmaKartTuret(pkg,+r.uzatmaHafta||0,t); const k=T.kart; uzUyari=T.uyari; // G-095: uzatma kartı tek kuraldan (kesin otel → otelli · örnek → otelsiz)
+      if(k){ r.kartlar.push({id:genId(),otel:k.otel,sehir:k.sehir,yildiz:k.yildiz,pansiyon:k.pansiyon,baslangic:k.baslangic,gece:k.gece,oda:_rzKompOzetDolu(r)||'1×DBL',uyeler:(r.musteriler||[]).map(m=>m.id),konfirme:'Gönderilmedi',not:k.not,uzatma:true}); t=_rzGun(t,k.gece); } }
     rzSave(); rzKartlar(); rzMusteriler();
     const bolgeli=r.kartlar.filter(k=>!(k.otel||'').trim()).length;
-    showToast('Açılım: '+r.kartlar.length+' kart'+(bolgeli?' — '+bolgeli+' kartta otel seçilecek':'')+' · Bu ürünün şablonu onaylı değil — açılım programdan yapıldı'+(bosNot?' · '+bosNot:''),'success',6000);
+    showToast('Açılım: '+r.kartlar.length+' kart'+(bolgeli?' — '+bolgeli+' kartta otel seçilecek':'')+' · Bu ürünün şablonu onaylı değil — açılım programdan yapıldı'+(uzUyari?' · '+uzUyari:'')+(bosNot?' · '+bosNot:''),uzUyari?'error':'success',6000);
     try{ const el=document.getElementById('rzKartlarDiv'); if(el) el.insertAdjacentHTML('afterbegin','<div id="rzAcilimBilgi" style="font-size:.76rem;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:6px 10px;margin-bottom:8px">Bu ürünün şablonu onaylı değil — açılım programdan yapıldı'+(bosNot?' · '+bosNot:'')+'</div>'); }catch(e){}
   };
   if((r.kartlar||[]).length) showConfirm('⚠️','Açılımı Yenile','Mevcut '+r.kartlar.length+' kart silinip şablondan yeniden üretilecek.'+(bosNot?' '+bosNot+'.':''),'Devam',uygula);
@@ -24258,7 +24538,7 @@ function _opsUyarilar(gun){
     out.push({tarih:x.tarih,ikon:x.tip==='konf'?'🏨':'⏳',onem:x.tip==='konf'?1:2,mesaj:(x.tip==='konf'?('Otel konfirmesi yok — '):(x.ne+' — '))+x.otel+' · '+x.kim+(x.ek?' · '+x.ek:'')+(x.tip!=='konf'?' · giriş '+_rzTrT(x.giris):''),git:"showPage('rezervasyon');rzDeadlineAc('"+x.rid+"',"+x.ki+")"}); }); }catch(e){}
   // uçak listesi ↔ rezervasyon ÇARPIŞMALARI (Rezervasyon Monitörü)
   try{ const sonTut=_isoAdd(bugun,14); _mutIssues().filter(x=>x.kalkis>=bugun&&x.kalkis<=sonTut).forEach(x=>{
-    const AD={ucakYok:'Rezervasyon var, UÇAK LİSTESİNDE YOK',rezvYok:'Uçak listesinde var, REZERVASYONDA YOK',ucFark:'Uçuş bilgisi UYUŞMUYOR',iptalBilet:'İPTAL rezervasyon — BİLET İPTALİ gerekli',biletIptalRezvAktif:'Bilet İPTAL işaretli — REZERVASYON AKTİF',ucussuz:'UÇUŞSUZ yolcu — PNR var, uçuş no yok',seferUrunYok:'Uçak listesi tarihi üründe yok',resnoBos:'Resno/voucher BOŞ satır — eşleşmiyor (pax uyuşmazlığı)'};
+    const AD={ucakYok:'Rezervasyon var, UÇAK LİSTESİNDE YOK',rezvYok:'Uçak listesinde var, REZERVASYONDA YOK',ucFark:'Uçuş bilgisi UYUŞMUYOR',iptalBilet:'İPTAL rezervasyon — BİLET İPTALİ gerekli',biletIptalRezvAktif:'Bilet İPTAL işaretli — REZERVASYON AKTİF',ucussuz:'UÇUŞSUZ yolcu — PNR var, uçuş no yok',seferUrunYok:'Uçak listesi tarihi üründe yok',resnoBos:'Resno/voucher BOŞ satır — eşleşmiyor (pax uyuşmazlığı)',uzatmaOlabilir:'Uzatma olabilir',uzatmaDonus:'Uzatma işaretli — dönüş tur bitişinde'};
     out.push({tarih:x.kalkis,ikon:x.tip==='ucussuz'?'✈️':'⚡',onem:3,pkgId:x.pkgId,kalkis:x.kalkis,mutTip:x.tip,voucher:x.voucher,kod:x.kod,mutAd:(AD[x.tip]||x.tip),mesaj:(AD[x.tip]||x.tip)+' — '+(x.kod||'')+' · '+(x.voucher||'')+(x.detay?' · '+x.detay:''),git:"showPage('ucak');setTimeout(()=>{try{ucakOpen('"+x.pkgId+"','"+x.kalkis+"')}catch(e){}},80)"}); }); }catch(e){}
   // UÇUŞ DEĞİŞİKLİKLERİ (import diff — son 3 günde tespit edilenler)
   try{ (window._ucusDegisim||[]).filter(d=>d.ts>Date.now()-3*86400000).forEach(d=>{
@@ -24387,7 +24667,7 @@ function _bgGunFark(a,b){ return Math.round((Date.parse(b+'T00:00:00Z')-Date.par
 // SAF. Dönen: [{anahtar, sayi, baslik, alt, dugme:{ad, git}, gecikmis}] — sayısı 0 olan iş YOK; gecikmiş olan üstte, sonra tablodaki sıra.
 // Kullanıcının göremediği sayfaya giden iş listede yok (veri.yetki: sayfa grubu → 'e' | 'v' | '-').
 function isListesi(departman,veri,bugun){
-  if(departman==='rezervasyon'||departman==='yonetim') return mtzIsler(veri,bugun).concat(isimIsler(veri,bugun)); // G-070: + isim listesi iste işi · G-064: MTZ altında kalan kalkışlar (veri: mtzIsVerisi) — Operasyon listesinde YOK
+  if(departman==='rezervasyon'||departman==='yonetim') return mtzIsler(veri,bugun).concat(isimIsler(veri,bugun),uzatmaOtelIsler(veri,bugun)); // G-095: + uzatma oteli atanmadı · G-070: + isim listesi iste işi · G-064: MTZ altında kalan kalkışlar (veri: mtzIsVerisi) — Operasyon listesinde YOK
   if(departman!=='operasyon'||!veri||!bugun) return [];
   const Y=veri.yetki||{}; const gorur=g=>!!Y[g]&&Y[g]!=='-'; const out=[];
   const ekle=(sayfa,anahtar,sayi,baslik,alt,ad,git,gecikmis)=>{ sayi=+sayi||0; if(sayi>0&&gorur(sayfa)) out.push({anahtar,sayi,baslik,alt:alt||'',dugme:{ad,git},gecikmis:!!gecikmis}); };
@@ -26808,6 +27088,12 @@ const _TR_DISA=[['Klasik iş listesi','_trKlasikExcel()','Turkuaz satırlı klas
   ['Taşımacı PDF','_trTasimaciPdf()','Taşımacı listesinin yazdırılabilir hali',0],['WhatsApp','_trWhatsapp()','Taşımacı Excel\'ini indirir + firmanın WhatsApp sohbetini açar',0],['Günün görev listeleri (PDF)','_trPrintDay()','',0],
   ['Rehbere iş listesi','_trRehberIsPdfWa()','Süzgeçten rehber seç — işlerini PDF + WhatsApp',0],['Rehber mesajı','_trRehberMesaj()','Rehber seç — işlerini kopyalanabilir mesaj olarak ver',0]];
 function _trDisaCalistir(i){ const o=_TR_DISA[i]; if(!o) return; if(o[3]&&!_trSel.size){ showToast('Önce listeden transfer seçin','error'); return; } window._trDisaAcik=false; renderOpsTransfer(); try{ (0,eval)(o[1]); }catch(e){ try{ console.warn('disa aktar',e); }catch(x){} } }
+// G-096 (v949): >980 px görünüm ÇİZİMDEN (1_Mimari/mockup/ui-03-transfer) kuruldu — gün şeridi + "Gün / 7 gün / 14 gün", lacivert dolu çipler, bölmeli sıralama,
+// tek satırlık sade tablo satırı (.trc), saat dilimi şeritleri, her zaman yerinde duran sağ panel, tek şeritlik "Günün tahsisleri". Hesap / süzgeç / atama mantığı AYNI.
+function _trGunGit(d){ if(!d) return; const n=_opsTrDate2?_isoDiff(_opsTrDate,_opsTrDate2):0; _opsTrDate=d; if(_opsTrDate2) _opsTrDate2=_isoAdd(d,n); renderOpsTransfer(); } // aralık açıkken gün değişirse aralığın uzunluğu korunur
+function _trTakvimAc(b){ try{ const i=b&&b.parentElement.querySelector('input[type=date]'); if(!i) return; if(i.showPicker) i.showPicker(); else { i.focus(); i.click(); } }catch(e){} }
+function _trSatirTik(e,el){ try{ if(e.target.closest('input,button,a,[data-detay]')) return; const cb=el.querySelector('.cb'); if(cb) cb.click(); }catch(x){} } // satıra tıklamak = kutuyu işaretlemek
+const _TR_IK=ad=>`<svg class="ic" aria-hidden="true"><use href="#i-${ad}"/></svg>`;
 function _trGenisH(C){
   const {gun,aralik,dayH,baslik,chip,uniq,firmalar,rehberler,Lg0,pax,acik,ths,hamN,ertesiN,L,Lg,araTx,sirali,listH}=C;
   const E=_trSuzEtkin(); const yeniN=_trGonderYeniN(); const secN=_trSel.size;
@@ -26820,31 +27106,31 @@ function _trGenisH(C){
       <div class="tdg-suz-alt"><button class="btn btn-outline btn-sm" onclick="_trUstTemizle()">Süzgeçleri temizle</button><button class="btn btn-outline btn-sm" onclick="_trSuzAcKapa()">Kapat</button></div>
     </div>`:'';
   const disaH=window._trDisaAcik?`<div class="tdg-menu" id="trDisaMenu" role="menu">${_TR_DISA.map((o,i)=>{ const sol=o[3]&&!secN; return `<button type="button" role="menuitem" data-disa="${i}" class="${sol?'sol':''}" ${sol?'aria-disabled="true"':''} title="${esc(o[2])}" onclick="_trDisaCalistir(${i})"><b>${o[0]}</b>${sol?'<small>önce listeden transfer seçin</small>':(o[3]?`<small>${secN} seçili</small>`:'')}</button>`; }).join('')}</div>`:'';
-  return `<div class="card tdm tdg">
+  const arN=aralik?_isoDiff(gun,_opsTrDate2)+1:0;
+  const seg=(n,ad)=>`<button type="button" role="radio" data-gun="${n}" aria-checked="${arN===n?'true':'false'}" class="${arN===n?'on':''}" onclick="opsTrAralik(${n})">${ad}</button>`;
+  const gunH=aralik?dayH.replace(/opsTrSet\('/g,"_trGunGit('"):dayH;
+  const U=_trIptalGunL();
+  const iptalH=U.length?`<div class="trg-uyari" id="trIptalUyari"><b>${U.length} bilet iptal — rezervasyon aktif:</b>${U.slice(0,6).map(u=>`<a href="#" title="Rezervasyonu aç" onclick="event.preventDefault();_trIptalAc('${esc(u.pkgId)}','${esc(u.kalkis)}','${esc(u.voucher)}')">${esc(u.kod)} · ${esc(u.voucher)}</a>`).join('')}${U.length>6?`<span>+${U.length-6} kayıt daha</span>`:''}</div>`:'';
+  return `<div class="tdm tdg trg">
     <div class="tdg-ust">
-      <div class="tdg-gun">
-        ${aralik?'':`<div class="days">${dayH}</div>`}
-        <div class="tdm-tb tdg-tb">
-          <div class="tb-g tb-tarih"><button class="btn btn-outline btn-sm" onclick="opsTrNav(-1)" aria-label="Önceki gün">◀</button><input type="date" class="ops-date" value="${gun}" onchange="opsTrSet(this.value)" aria-label="Gün"><button class="btn btn-outline btn-sm" onclick="opsTrNav(1)" aria-label="Sonraki gün">▶</button><span style="color:var(--muted)">~</span><input type="date" class="ops-date" value="${_opsTrDate2||''}" min="${gun}" onchange="opsTrSet2(this.value)" title="Bitiş tarihi — doluysa aralık listesi (boş = tek gün)" aria-label="Bitiş tarihi"></div>
-          <div class="tb-g tb-hizli"><button class="btn btn-outline btn-sm" onclick="opsTrBugun()">Bugün</button>
-          <button class="btn btn-outline btn-sm ${aralik&&_isoDiff(gun,_opsTrDate2)===6?'active-ops':''}" onclick="opsTrAralik(7)">7g</button>
-          <button class="btn btn-outline btn-sm ${aralik&&_isoDiff(gun,_opsTrDate2)===13?'active-ops':''}" onclick="opsTrAralik(14)">14g</button>
-          ${aralik?'<button class="btn btn-outline btn-sm" onclick="opsTrAralik(0)">Tek gün</button>':''}</div>
-        </div>
+      <div class="trg-gunler">
+        <div class="days">${gunH}</div>
+        <span class="trg-tak"><button type="button" id="trTakvimBtn" onclick="_trTakvimAc(this)" title="Belirli bir tarihe git" aria-label="Belirli bir tarihe git">${_TR_IK('calendar')}</button><input type="date" class="ops-date" id="trTarihGit" value="${gun}" tabindex="-1" aria-label="Tarihe git" onchange="_trGunGit(this.value)"></span>
+        <div class="trg-gk"><div class="trg-seg" id="trAralikSeg" role="radiogroup" aria-label="Kaç gün gösterilsin">${seg(0,'Gün')}${seg(7,'7 gün')}${seg(14,'14 gün')}</div><button type="button" class="trg-bag" id="trBugunBtn" onclick="opsTrBugun()">Bugüne dön</button></div>
       </div>
-      <div class="tdg-sag"><span class="tdg-mk"><button class="btn btn-outline btn-sm" id="trDisaBtn" aria-haspopup="menu" aria-expanded="${window._trDisaAcik?'true':'false'}" onclick="_trDisaAcKapa()">⤓ Dışa aktar ▾</button>${disaH}</span>
-        <button class="btn btn-primary btn-sm" id="trGonderBtn" onclick="trGonderimAc()" title="Firmaya toplu iş paketi: aralıktaki transferler + tahsisler${yeniN?'':' — yeni iş sayısı için süzgeçten tek firma seçin'}">📤 Taşımacıya gönder${yeniN?' · '+yeniN+' yeni':''}</button></div>
+      <div class="tdg-sag"><span class="tdg-mk"><button class="btn btn-outline" id="trDisaBtn" aria-haspopup="menu" aria-expanded="${window._trDisaAcik?'true':'false'}" onclick="_trDisaAcKapa()">${_TR_IK('download')}Dışa aktar</button>${disaH}</span>
+        <button class="btn btn-primary" id="trGonderBtn" onclick="trGonderimAc()" title="Firmaya toplu iş paketi: aralıktaki transferler + tahsisler${yeniN?'':' — yeni iş sayısı için süzgeçten tek firma seçin'}">${_TR_IK('share')}Taşımacıya gönder${yeniN?' · '+yeniN+' yeni':''}</button></div>
     </div>
     <div class="tdg-bas"><div class="title">${esc(baslik)}</div>
-      <div class="tdg-say" id="trGunOzet"><span data-say="n"><b>${Lg0.length}</b> transfer</span><span data-say="acik" class="${acik?'bad':(Lg0.length?'ok':'')}"><b>${acik}</b> atanmamış</span><span data-say="ths"><b>${ths}</b> tahsis aracı</span><span data-say="pax"><b>${pax}</b> yolcu</span>${ertesiN?`<span data-say="ertesi" class="mut" title="Ertesi günün 06:00 öncesi alışları — listede ayrıca görünür, ertesi günün sayısındadır">+${ertesiN} ertesi gece alışı</span>`:''}${hamN!==Lg0.length?`<span data-say="suz" class="mut">süzgeç: ${Lg0.length}/${hamN}</span>`:''}</div></div>
-    ${_trIptalUyariH()}
+      <div class="tdg-say" id="trGunOzet"><span data-say="n"><b>${Lg0.length}</b>transfer</span><span data-say="acik" class="${acik?'bad':(Lg0.length?'ok':'')}"><b>${acik}</b>atanmamış</span><span data-say="ths"><b>${ths}</b>tahsis aracı</span><span data-say="pax"><b>${pax}</b>yolcu</span>${ertesiN?`<span data-say="ertesi" class="mut" title="Ertesi günün 06:00 öncesi alışları — listede ayrıca görünür, ertesi günün sayısındadır">+${ertesiN} ertesi gece alışı</span>`:''}${hamN!==Lg0.length?`<span data-say="suz" class="mut">süzgeç: ${Lg0.length}/${hamN}</span>`:''}</div></div>
+    ${iptalH}
     <div class="tdg-flt">
-      <div class="chips">${chip(_trTipF.G,'g','Geliş',"_trChk('G')")}${chip(_trTipF.D,'d','Dönüş',"_trChk('D')")}${chip(_trTipF.ARAD&&_trTipF.ARAG,'a','Ara',"_trYeniChkAra()")}${chip(_trTipF.UZT,'u','Uzatma',"_trChk('UZT')")}${chip(_trTipF.TUR,'t','Tur yürüyüşü',"_trChk('TUR')")}<span class="sep"></span><button class="chip sel ${_trTipF.atanmamis?'on':''}" onclick="_trChk('atanmamis')">Yalnız atanmamış</button><button class="chip sel ${_trTipF.gece?'on':''}" onclick="_trChk('gece')" title="Ertesi gece 06:00 öncesi dönüş/ara deparlar bugünün listesinde">Ertesi gece alışları</button><span class="sep"></span><button class="chip ${E.length||window._trSuzAcik?'on':''}" id="trSuzBtn" aria-expanded="${window._trSuzAcik?'true':'false'}" onclick="_trSuzAcKapa()" title="Operatör, ürün, bölge, kalkış, varış, firma, rehber, durum, uçuş saati">Süzgeç${E.length?' · '+E.length:''} ▾</button>${E.map(x=>`<span class="chip on tdg-ek" data-ek="${x.k}">${x.etiket}: <b>${esc(x.deger)}</b><button type="button" onclick="${x.kaldir}" aria-label="${esc(x.etiket+' '+x.deger)} süzgecini kaldır" title="Süzgeci kaldır">×</button></span>`).join('')}</div>
-      <div class="tdg-arac">${L.length?`<button class="btn btn-outline btn-sm" onclick="_trHepsiSec()" title="Görünen tüm transferleri seç / bırak">${L.every(x=>_trSel.has((x.r||x).id))?'☑ Seçimi bırak':'☐ Hepsini seç'}</button><span class="mut">${secN?secN+' seçili':'görünen '+L.length+' transfer'}</span>`:''}<input id="trAraIn" value="${esc(window._trAra||'')}" placeholder="🔎 listede ara (uçuş, otel, ürün, not…)" title="Yalnız ekrandaki kartları süzer — Excel/PDF çıktıları etkilenmez" onchange="window._trAra=this.value;renderOpsTransfer()" onkeydown="if(event.key==='Enter')this.blur()" class="${araTx?'dolu':''}">${araTx?`<button class="btn btn-outline btn-sm" onclick="window._trAra='';renderOpsTransfer()" title="Aramayı temizle">✕ ${Lg.length}/${L.length}</button>`:''}<label class="mut" title="Listeyi sırala — seçim bu cihazda hatırlanır">Sırala <select id="trSiraSel" class="${sirali?'dolu':''}" onchange="_trSiraSet(this.value)">${_TR_SIRA.map(o=>`<option value="${o[0]}" ${_trSira===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label></div>
+      <div class="chips">${chip(_trTipF.G,'g','Geliş',"_trChk('G')")}${chip(_trTipF.D,'d','Dönüş',"_trChk('D')")}${chip(_trTipF.ARAD&&_trTipF.ARAG,'a','Ara',"_trYeniChkAra()")}${chip(_trTipF.UZT,'u','Uzatma',"_trChk('UZT')")}${chip(_trTipF.TUR,'t','Tur yürüyüşü',"_trChk('TUR')")}<span class="sep"></span><button class="chip sel ${_trTipF.atanmamis?'on':''}" onclick="_trChk('atanmamis')">Yalnız atanmamış</button><button class="chip sel ${_trTipF.gece?'on':''}" onclick="_trChk('gece')" title="Ertesi gece 06:00 öncesi dönüş/ara deparlar bugünün listesinde">Ertesi gece alışları</button><button class="chip ${E.length||window._trSuzAcik?'on':''}" id="trSuzBtn" aria-expanded="${window._trSuzAcik?'true':'false'}" onclick="_trSuzAcKapa()" title="Operatör, ürün, bölge, kalkış, varış, firma, rehber, durum, uçuş saati"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Süzgeç · ${E.length?E.length+' etkin':'operatör, ürün, bölge, firma, rehber, uçuş saati'}</button>${E.map(x=>`<span class="chip on tdg-ek" data-ek="${x.k}">${x.etiket}: <b>${esc(x.deger)}</b><button type="button" onclick="${x.kaldir}" aria-label="${esc(x.etiket+' '+x.deger)} süzgecini kaldır" title="Süzgeci kaldır">×</button></span>`).join('')}</div>
+      <div class="tdg-arac"><input id="trAraIn" value="${esc(window._trAra||'')}" placeholder="Listede ara (uçuş, otel, ürün, not…)" aria-label="Listede ara" title="Yalnız ekrandaki satırları süzer — Excel/PDF çıktıları etkilenmez" onchange="window._trAra=this.value;renderOpsTransfer()" onkeydown="if(event.key==='Enter')this.blur()" class="${araTx?'dolu':''}">${araTx?`<button class="btn btn-outline btn-sm" id="trAraTemizle" onclick="window._trAra='';renderOpsTransfer()" title="Aramayı temizle">Temizle · ${Lg.length}/${L.length}</button>`:''}<span class="trg-sl" title="Listeyi sırala — seçim bu cihazda hatırlanır">Sırala</span><div class="trg-seg${sirali?' dolu':''}" id="trSiraSel" role="radiogroup" aria-label="Sırala">${_TR_SIRA.map(o=>`<button type="button" role="radio" data-sira="${o[0]}" aria-checked="${_trSira===o[0]?'true':'false'}" class="${_trSira===o[0]?'on':''}" onclick="_trSiraSet('${o[0]}')">${o[1]}</button>`).join('')}</div></div>
     </div>
     ${suzH}
-    <div class="tdg-govde${secN?' pan':''}"><div class="tdg-sol"><div class="list">${listH}</div>
-    ${_trTahsisGunH()}</div><aside class="yanpanel${secN?' show':''}" id="trAtabar" aria-label="Atama paneli"></aside></div>
+    <div class="tdg-govde${secN?' pan':''}"><div class="tdg-sol"><div class="list trc-l">${listH}</div>
+    ${_trTahsisGunH(true)}</div><aside class="yanpanel${secN?' show':''}" id="trAtabar" aria-label="Atama paneli"></aside></div>
   </div>`;
 }
 function renderTrYeni(){
@@ -26864,7 +27150,8 @@ function renderTrYeni(){
   const L=_trGorunur();                                   // üst filtreler + saat
   const acikMi=_trAcikMi;
   // gün şeridi
-  const gunler=[]; for(let i=-2;i<=5;i++){ const d=_isoAdd(gun,i); const S=_trGunSayim(d); gunler.push({d,n:S.n,ac:S.acik}); } // G-039: tek sayım kaynağı
+  const gunler=[]; for(let i=(genis?-3:-2);i<=(genis?3:5);i++){ // G-096: geniş ekranda çizimdeki gibi 7 gün, seçili gün ortada
+    const d=_isoAdd(gun,i); const S=_trGunSayim(d); gunler.push({d,n:S.n,ac:S.acik}); } // G-039: tek sayım kaynağı
   const GUNAD=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
   const dayH=gunler.map(g=>{ const dt=new Date(g.d+'T12:00:00'); return `<button class="day ${g.d===gun?'on':''}" onclick="opsTrSet('${g.d}')"><span class="d">${GUNAD[dt.getDay()]}${g.d===bugun?' · bugün':''}</span><span class="n">${g.d.slice(8,10)}.${g.d.slice(5,7)}</span><span class="s"><i class="${!g.n?'bos':g.ac?'':'ok'}"></i>${g.n?g.n+' iş · '+(g.ac?g.ac+' açık':'tamam'):'iş yok'}</span></button>`; }).join('');
   // seçenekler
@@ -26947,7 +27234,51 @@ function renderTrYeni(){
         <button class="btn btn-outline btn-sm m-sheet-item" onclick="_trRehberMesaj()" title="Rehber seç — işlerini kopyalanabilir mesaj olarak ver">💬 Rehber Mesajı</button>
         </span>
       </span>`;
-  if(genis){ box.innerHTML=_trGenisH({gun,aralik,dayH,baslik,chip,uniq,firmalar,rehberler,Lg0,pax,acik,ths,hamN,ertesiN,L,Lg,araTx,sirali,listH}); try{ _trRenderAtabar(); }catch(e){} return; }
+  if(genis){
+    // G-096: çizimdeki TEK satırlık sade tablo satırı — tek kart ve birleşik kart aynı kalıp. Satırda giriş kutusu / düğme / menü yok: depar, not, alış - bırakış, onay, ayırma sağ panelde.
+    const TKL={G:'ge',D:'do',ARAD:'ar',ARAG:'ar',UZT:'uz',TUR:'tr'};
+    const TYZ={G:'Geliş · varış',D:'Dönüş · depar',ARAD:'Ara · depar',ARAG:'Ara · varış',UZT:'Uzatma · otel arası',TUR:'Tur yürüyüşü'};
+    const hatTx=rt=>{ const h=_trHatTipi(rt||''); return h==='IC'?'iç hat':h==='DIS'?'dış hat':''; };
+    const gSatir=U0=>{ const U=U0.length>1?U0.slice().sort((a,b)=>((_dk(a.dh&&a.dh.saat)??9999)-(_dk(b.dh&&b.dh.saat)??9999))||((_dk(a.r.saat)??9999)-(_dk(b.r.saat)??9999))||String(a.r.ucus||'').localeCompare(String(b.r.ucus||''))):U0;
+      const x=U[0], r=x.r, gr=_trGrupOf(r), cok=U.length>1, rows=U.map(y=>y.r);
+      const enc=rows.map(z=>encodeURIComponent(z.id)).join('~'), sel=rows.every(z=>_trSel.has(z.id));
+      const u1=f=>[...new Set(rows.map(z=>String(f(z)||'').trim()).filter(Boolean))];
+      const depL=U.map(y=>y.dh&&y.dh.saat).filter(Boolean).sort((a,b)=>_dk(a)-_dk(b)); const saat=depL[0]||r.saat||'—';
+      const yer=k=>{ const Y=u1(z=>z[k]); if(!Y.length) return '—'; if(Y.length>1) return esc(Y.map(n=>n.split(' · ')[0]).join(' / ')); const p=Y[0].split(' · '); return esc(p[0])+(p[1]?` <small>· ${esc(p.slice(1).join(' · '))}</small>`:''); };
+      const alt=[]; if(aralik) alt.push(esc(_fmtDateTR(r.tarih).slice(0,5)));
+      const uc=[...new Set(rows.map(z=>z.ucus?[z.ucus,z.saat].filter(Boolean).join(' · '):'').filter(Boolean))];
+      if(uc.length) alt.push(esc(uc.join(' + '))); else if(r.tip==='UZT') alt.push('ürün içi uzatma'); else if(r.saat&&x.dh&&x.dh.saat&&r.saat!==x.dh.saat) alt.push('saat '+esc(r.saat));
+      if(!cok){ if(r.rota&&r.rota.includes('→')) alt.push(esc(r.rota)); const h=hatTx(r.rota); if(h) alt.push(h); if(r.bolge) alt.push(esc(r.bolge)); }
+      else alt.push('birleşik · '+U.length+' transfer tek araç');
+      const pnr=u1(z=>z.grupKod); if(pnr.length) alt.push(esc(pnr.map(_trPnrYazi).join(' + ')));
+      if(x.dh&&x.dh.onceki) alt.push('alış önceki gün');
+      if(r.zincir) alt.push(`<span class="tr-gecis">ürün geçişi → ${esc(r.gecisUrun||'')} · çıkış rehberi: ${esc(r.cikisReh||'—')} · giriş rehberi: ${esc(r.girisReh||'—')}</span>`); else if(rows.some(z=>z.akt)) alt.push('aktarmalı');
+      const notL=u1(z=>z.not); let sjL=[]; try{ sjL=[...new Set(rows.flatMap(z=>_trRezvNot(z)))]; }catch(e){}
+      const notH=(notL.length?`<em class="trc-not" title="Transfer notu — sağ panelden değiştirilir">Not: ${esc(notL.join(' / '))}</em>`:'')+(sjL.length?`<em class="trc-not" title="Operatörden (Sejour transfer notu)">Operatör notu: ${esc(sjL.join(' / '))}</em>`:'');
+      let bol=''; try{ bol=_trBolumDagilimTx(rows)||''; }catch(e){} if(!bol) bol=u1(z=>z.bolum?'G'+z.bolum:'').join(' + ');
+      const rehL=[]; let rehFark=''; rows.forEach(z=>{ try{ const ri=_trRehInfo(z); const t=(ri.bolumTx||ri.ad||'').trim(); if(t){ const y=t+(cok||ri.kaynak==='görev'?'':' (grup)'); if(!rehL.includes(y)) rehL.push(y); } if(ri.bolumFark) rehFark=ri.bolumFark; }catch(e){} });
+      const paxT=rows.reduce((t,z)=>t+(+z.pax||0),0);
+      let as;
+      if(r.grup){ const arac=[gr.arac,gr.arac2].filter(Boolean).join(' + '); const yeni=U.some(y=>yeniH(y.r)), gon=U.every(y=>gonH(y.r)); const sofor=gr.soforAd||gr.sofor||'';
+        as=`<b>${esc([gr.firma,arac].filter(Boolean).join(' · ')||'firma seçilmedi')}</b><span><span class="kod">${esc(_trKodOf(r.grup))}</span> · ${gr.plaka?esc(gr.plaka):'plaka girilmedi'}${sofor?' · '+esc(sofor):''}${gon?' · <span class="tdg-gon" title="Bu firmaya son gönderimde vardı">gönderildi</span>':''}${yeni?' · <span class="trc-yeni" title="Bu firmaya son gönderimden sonra eklendi">yeni</span>':''}</span>${r.onay?`<span class="trc-bd g" title="${esc(_trOnayTtl(r))}">Onaylı</span>`:'<span class="trc-bd o" title="Araç atandı — onay bekliyor (onay sağ panelden)">Atandı</span>'}`; if(sofor||gr.soforTel||gr.stel) as=`<span class="trc-ip" title="${esc(['Şoför '+(sofor||'—'),gr.soforTel||gr.stel||''].filter(Boolean).join(' · '))}">${as}</span>`; }
+      else if(r.tahsis){ as=`<b>${esc([r.tahsis.firma,r.tahsis.arac].filter(Boolean).join(' · ')||'tur aracı')}</b><span>${r.tahsis.plaka?esc(r.tahsis.plaka):'plaka girilmedi — Tahsisler\'den ekle'}</span><span class="trc-bd n">Tahsis</span>`; }
+      else as=`${!(x.dh&&x.dh.saat)?'<span>depar saati yok</span>':''}<span class="trc-bd r">Atanmadı</span>`;
+      return `<div class="trc ${esc(r.tip)}${sel?' sel':''}${x.gece?' gece':''}${r.onay?' onay':''}" data-ids="${enc}" onclick="_trSatirTik(event,this)">
+      <input class="cb" type="checkbox" ${sel?'checked':''} onchange="${cok?`_trSecCoklu('${enc}',this.checked)`:`_trYeniSec('${esc(r.id)}',this.checked)`}" aria-label="seç">
+      <div class="tm"><b>${esc(saat)}</b><span class="${TKL[r.tip]||''}">${TYZ[r.tip]||esc(r.tip)}${r.trf?' · TRF':''}</span></div>
+      <div class="rt"><b data-detay="1" onclick="${cok?`_trDetayCoklu('${enc}')`:`_trDetayAc('${esc(r.id)}')`}" title="Yolcular ve uçuşlar">${yer('nereden')}<span class="arr">→</span>${yer('nereye')}</b><span>${alt.join(' · ')}</span>${notH}</div>
+      <div class="tu">${esc(u1(z=>trGorunenKod(z)).join(' + ')||'—')} · ${esc(u1(z=>z.op).join(' + ')||'—')}${bol?` <span class="cp" title="Bölüm">${esc(bol)}</span>`:''}<span${rehL.length?` title="${esc(rehL.join(' + '))}"`:''}>${rehL.length?'rehber '+esc(rehL.join(' + ')):'rehbersiz'}${rehFark?` <em>bölüm: ${esc(rehFark)}</em>`:''}</span></div>
+      <div class="px">${paxT} <span>pax</span></div>
+      <div class="as">${as}</div>
+    </div>`; };
+    const gDilim=x=>{ if(x.gece||x.ertesi) return 'e'; const m=_dk(x.dh.saat||x.r.saat); if(m===null) return 'b'; return m<360?'g':m<1080?'n':'a'; };
+    const yarin=_isoAdd(gun,1), yTx=yarin.slice(8,10)+'.'+yarin.slice(5,7), EK=['','de','de','te','te','te','da','de','de','da','da','de','de'][+yarin.slice(5,7)]||'de';
+    const GDAD={g:'Gece · 00:00 – 06:00',n:'Gündüz · 06:00 – 18:00',a:'Akşam · 18:00 – 24:00',b:'Saati belirsiz',e:`Ertesi gece alışları · ${yTx} ilk saatler <i>— sayısı ${yTx}'${EK}</i>`};
+    const hepsi=L.length&&L.every(x=>_trSel.has(x.r.id)); let ilk=true, gH='', gson=null;
+    const serit=lbl=>{ const h=`<div class="trc-dlm${ilk?' ilk':''}">${ilk?`<input type="checkbox" class="cb" id="trHepsi" ${hepsi?'checked':''} onchange="_trHepsiSec()" aria-label="Hepsini seç" title="Görünen tüm transferleri seç / bırak">`:''}<span>${lbl}</span>${ilk?`<span class="trc-dlm-sag" id="trSecSay">${_trSel.size?_trSel.size+' seçili':'görünen '+L.length+' transfer'}</span>`:''}</div>`; ilk=false; return h; };
+    cizim.forEach(U=>{ const x=U[0]; const key=aralik?x.r.tarih:(sirali?'s:'+_trSiraDeger(x):gDilim(x)); if(key!==gson){ gH+=serit(aralik?esc(_trGunAd(x.r.tarih)):(sirali?esc(SAD[_trSira]+': '+(_trSiraDeger(x)||'—')):GDAD[key])); gson=key; } gH+=gSatir(U); });
+    if(!Lg.length) gH=listH;
+    box.innerHTML=_trGenisH({gun,aralik,dayH,baslik,chip,uniq,firmalar,rehberler,Lg0,pax,acik,ths,hamN,ertesiN,L,Lg,araTx,sirali,listH:gH}); try{ _trRenderAtabar(); }catch(e){} return; }
   box.innerHTML=`<div class="card tdm">
     <div class="band">
       <div class="tdm-tb" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
@@ -26980,6 +27311,7 @@ function opsTab(t,noPush){
   if(t==='birlestir') t='turlar';
   if(!noPush&&typeof _opsTab!=='undefined'&&t!==_opsTab) _navPush();
   _opsTab=t; try{localStorage.setItem('dmc_opsTab',t);}catch(e){}
+  try{ const ol=document.getElementById('opsListe'); if(ol) ol.setAttribute('data-ot',t); }catch(e){} // G-097 eki (v951): çizime uydurulan sekmelerde dış beyaz çerçeve yok (stil.css)
   try{ if(t!=='transfer'){ const ab=document.querySelector('body>#trAtabar'); ab&&ab.remove(); } }catch(e){} _rehEdit=null; _opsView(false);
   document.querySelectorAll('.ops-navitem').forEach(b=>b.classList.toggle('active-ops', b.getAttribute('data-ot')===t));
   ['anasayfa','gunluk','rehtak','grup','transfer','tahsis','tanim','mutabakat','oren','hesap','birlestir','turlar'].forEach(p=>{const el=document.getElementById('opsPane_'+p); if(el) el.style.display=(p===t)?'':'none';});
@@ -28402,6 +28734,39 @@ function otHazirlik(t,D,rehEksik){
   const A=ana?{d:'mut',ayr:'tahsis gruplarda'}:(th.tip==='ok'?{d:'ok',ayr:'tur aracı ayarlandı'+(th.ad?': '+th.ad:'')}:th.tip==='plaka'?{d:'warn',ayr:'tahsis var, plaka girilmedi'+(th.ad?': '+th.ad:'')}:th.tip==='gerekmez'?{d:'mut',ayr:'tahsis gerekmez'}:{d:'bad',ayr:'tur aracı atanmadı — dosyadan Araçlar'});
   const O=!kf.n?{d:'mut',ayr:'otel kartı yok'}:{d:kf.e>=kf.n?'ok':(kf.e?'warn':'bad'),ayr:'otel konfirmesi '+kf.e+'/'+kf.n};
   return [Object.assign({h:'R',ad:'Rehber'},R),Object.assign({h:'T',ad:'Transfer'},T),Object.assign({h:'A',ad:'Tahsis aracı'},A),Object.assign({h:'O',ad:'Otel'},O)]; }
+// G-097 (v950): Turlar >980 px — çizimden (1_Mimari/mockup/ui-05-operasyon-diger): TEK araç satırı, TEK sayım satırı, açık başlıklı sade tablo. Hesap / süzgeç mantığı aynen.
+function _otSuzAcKapa(){ window._otSuzAcik=!window._otSuzAcik; renderOpsTurlar(); }
+function _otBirlesIpucu(){ showToast('Önce listeden kutuyla sefer seçin: iki ya da daha çok sefer → Birleştir; tek sefer → Grubu böl','info',5000); }
+function _otGenisH(C){
+  const {L,ham,pax,rehsiz,trfE,thsY,listH,uniq,kodB,bugun}=C; const gunN=_isoDiff(_otBas,_otSon)+1;
+  const seg=(n,ad,fn,on)=>`<button type="button" role="radio" data-gun="${n}" aria-checked="${on?'true':'false'}" class="${on?'on':''}" onclick="${fn}">${ad}</button>`;
+  const sel=(k,lbl,opts)=>`<label><span>${lbl}</span><select data-suz="${k}" onchange="otF('${k}',this.value)"><option value="">Hepsi</option>${opts.map(o=>`<option ${_otF[k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
+  const suzE=['op','urun','reh'].filter(k=>_otF[k]); const aktif=['op','urun','reh','rehbersiz','trf','ths'].filter(k=>_otF[k]).length;
+  const say=(k,n,ad,kotu)=>`<span data-say="${k}" class="${kotu&&n?'bad':''}"><b>${n}</b>${ad}</span>`;
+  const secN=_gbSec.size;
+  return `<div class="tdm trg otl otg">
+    <div class="otg-arac">
+      <div class="otg-sol">
+        <div class="trg-seg" id="otGorSeg" role="radiogroup" aria-label="Görünüm">${seg('','Liste','','1')}<button type="button" role="radio" aria-checked="false" onclick="opsTab('rehtak')">Rehber takvimi</button></div>
+        <div class="trg-seg" id="otAralikSeg" role="radiogroup" aria-label="Kaç gün gösterilsin">${seg(1,'Bugün',`otGun('${bugun}',1)`,gunN===1&&_otBas===bugun)}${seg(7,'7 gün','otGun(_otBas,7)',gunN===7)}${seg(14,'14 gün','otGun(_otBas,14)',gunN===14)}${seg(30,'30 gün','otGun(_otBas,30)',gunN===30)}</div>
+        <span class="trg-tak"><button type="button" id="otTakvimBtn" onclick="_trTakvimAc(this)" title="Belirli bir tarihten başlat" aria-label="Belirli bir tarihten başlat">${_TR_IK('calendar')}</button><input type="date" id="otTarihGit" value="${_otBas}" tabindex="-1" aria-label="Başlangıç tarihi" onchange="otGun(this.value||'${bugun}',${gunN})"></span>
+        <button class="chip" id="otModBtn" onclick="otF('mod','${_otF.mod==='cikis'?'giris':'cikis'}')" title="Sıralama ve gün başlıkları — basınca değişir">${_otF.mod==='cikis'?'Çıkışa göre':'Girişe göre'}</button>
+        <button class="chip ${_otF.rehbersiz?'on':''}" data-f="rehbersiz" onclick="otF('rehbersiz')">Rehbersiz · ${rehsiz}</button><button class="chip ${_otF.trf?'on':''}" data-f="trf" onclick="otF('trf')">Transfer eksik · ${trfE}</button><button class="chip ${_otF.ths?'on':''}" data-f="ths" onclick="otF('ths')">Tahsis yok · ${thsY}</button>
+        <button class="chip ${suzE.length||window._otSuzAcik?'on':''}" id="otSuzBtn" aria-expanded="${window._otSuzAcik?'true':'false'}" onclick="_otSuzAcKapa()">Süzgeç · ${suzE.length?suzE.length+' etkin':'operatör, ürün, rehber'}</button>
+        ${aktif?`<button type="button" class="trg-bag" id="otTemizle" onclick="_otF={mod:_otF.mod,rehbersiz:0,trf:0,ths:0,op:'',urun:'',reh:''};otF('mod',_otF.mod)">Süzgeçleri temizle</button>`:''}
+        <input id="otAraInp" placeholder="Ara: kod, operatör, rehber…" aria-label="Turlarda ara" value="${esc(_otAra)}" oninput="_otAra=this.value;clearTimeout(window._otAraT);window._otAraT=setTimeout(()=>{renderOpsTurlar();const e=document.getElementById('otAraInp');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}},250)">
+      </div>
+      <div class="otg-sag">${secN?`<span class="otg-sec">${secN} sefer seçili</span><button class="btn btn-outline btn-sm" id="otBirlestir" onclick="gbBirlestir()">Birleştir — tek tur yap</button>${(secN===1&&![..._gbSec][0].startsWith('G:'))?`<button class="btn btn-outline btn-sm" id="otBol" onclick="otBolPopup()">Grubu böl</button>`:''}<button class="btn btn-outline btn-sm" onclick="_gbSec.clear();window._otBol=null;renderOpsTurlar()">Vazgeç</button>`:''}<button class="btn btn-outline btn-sm" id="otExcelBtn" onclick="otExcel()">${_TR_IK('download')}Excel</button>${secN?'':`<button class="btn btn-outline btn-sm" id="otBirlesBtn" onclick="_otBirlesIpucu()" title="Listeden kutuyla sefer seç: iki ya da daha çok → birleştir; tek sefer → grubu böl">Birleştir / grubu böl</button>`}</div>
+    </div>
+    ${window._otSuzAcik?`<div class="otg-suz" id="otSuzPanel">${sel('op','Operatör',uniq(t=>t.op))}${sel('urun','Ürün',uniq(t=>kodB(t)))}${sel('reh','Rehber',uniq(t=>t.rehberAd))}<button class="btn btn-outline btn-sm" onclick="_otSuzAcKapa()">Kapat</button></div>`:''}
+    <div class="tdg-say" id="otSay">${say('n',L.length,'grup')}${say('pax',pax,'pax')}${say('rehsiz',rehsiz,'rehbersiz',1)}${say('trf',trfE,'transfer eksik',1)}${say('ths',thsY,'tahsis yok',1)}<span class="mut" id="otAralik">${esc(_fmtDateTR(_otBas))} – ${esc(_fmtDateTR(_otSon))}${ham.length!==L.length?` · süzgeç: ${L.length}/${ham.length}`:''}</span></div>
+    <div class="list otg-list">
+      <div class="otr hd"><span></span><span>Giriş → çıkış</span><span>Tur · oteller</span><span>Operatör</span><span>Pax</span><span>Rehber</span><span class="sag">Hazırlık</span><span></span></div>
+      ${listH}
+    </div>
+    <div class="otl-aciklama" id="otHzAciklama">Hazırlık: <b>R</b> rehber · <b>T</b> transfer · <b>A</b> tahsis aracı · <b>O</b> otel — yeşil tamam, turuncu kısmen, kırmızı yok, gri gerekmez. Satıra tıkla → tur dosyası; ayrıntı için satır sonundaki ok.</div>
+  </div>`;
+}
 function renderTurlarYeni(){
   const box=document.getElementById('opsPane_turlar'); if(!box) return;
   if(!_otBas){ _otBas=_opsToday(); _otSon=_isoAdd(_otBas,13); }
@@ -28450,11 +28815,34 @@ function renderTurlarYeni(){
       <span class="dt">${altMi?`<small>${parseInt(t.bolum,10)||t.bolum}. grup</small>`:`${_fmtDateTR(t.kalkis).slice(0,5)} → ${_fmtDateTR(t.end).slice(0,5)} <small>${gece}g</small>`}</span>
       <span class="kod"><b>${altMi?'G'+esc(t.bolum):esc(kodB(t))}</b>${altMi?'':arsivRozetCoklu(((t.uyeSeferler&&t.uyeSeferler.length)?t.uyeSeferler:[t]).map(sf=>sf.pkgId))}${ana?`<span class="tag bol">${bolumSay} grup</span>`:''}${t.uyeSeferler&&t.uyeSeferler.length?`<span class="tag birl">🔗 ${t.uyeSeferler.length} sefer</span>`:''}${ot.length?(()=>{ const adlar=[]; ot.forEach(o=>(o.oteller||[{ad:o.ad}]).forEach(x=>{ if(!adlar.some(a=>_norm(a)===_norm(x.ad))) adlar.push(x.ad); })); return `<span class="r" title="${esc(adlar.join(' → '))}${ot[0].plan?' (ürün planından — rezervasyon kartı yok)':''}" ${ot[0].plan?'style="font-style:italic"':''}>${esc(adlar.join(' → '))}</span>`; })():''}</span>
       <span class="op">${altMi?'':esc(t.op||'—')}</span>
-      <span class="pax">${t.pax}${(t.birlesikGrupId||t._bol)?'':turBildirimNot(t.pkgId,t.kalkis)}${ana&&t._parcalar?` <small>${esc(t._parcalar)}</small>`:''}${t.acilimsiz?' <small title="açılım bekleyen rezervasyon">⏳</small>':''}</span>
+      <span class="pax">${t.pax}${(t.birlesikGrupId||t._bol)?'':turBildirimNot(t.pkgId,t.kalkis)+turUzatmaNot(t.pkgId,t.kalkis)}${ana&&t._parcalar?` <small>${esc(t._parcalar)}</small>`:''}${t.acilimsiz?' <small title="açılım bekleyen rezervasyon">⏳</small>':''}</span>
       ${reh}
       <span class="st${genis?' hzl':''}">${genis?harf:rozet}</span>
       <span class="act"><button class="btn btn-outline btn-sm" onclick="event.stopPropagation();${dosya}">📂${altMi?' G'+esc(t.bolum):' Dosya'}</button>${ana?`<button class="btn btn-outline btn-sm" title="Grupları düzenle (böl / değiştir)" onclick="event.stopPropagation();_gbSec.clear();_gbSec.add('${t.pkgId}|${t.kalkis}');otBolPopup()">⑃</button>`:''}</span>
     </div>`;
+    if(genis){ // G-097: çizimdeki (ui-05) sade satır — satıra tıkla = tur dosyası; ayrıntı satır sonundaki okla; bölünmüş sefer TEK satır + bölüm rozetleri (bölüm satırları okla açılır)
+      const cocuk=t._cocuk||[]; const KT={bad:3,warn:2,ok:1,mut:0};
+      let hz=otHazirlik(t,D,rehEksik);
+      if(ana&&cocuk.length){ const C=cocuk.map(c=>otHazirlik(c,D,rehEksik)); hz=hz.map((z,i)=>{ if(z.h!=='R'&&z.h!=='A') return z; const en=C.map(c=>c[i]).sort((a,b)=>KT[b.d]-KT[a.d])[0]; return Object.assign({},z,{d:en.d,ayr:cocuk.map((c,k)=>'G'+c.bolum+': '+C[k][i].ayr).join(' · ')}); }); }
+      const harfH=hz.map(z=>{ const fn=z.h==='R'?`otAcTog('${key}')`:z.h==='T'?(tr.n?`_opsTrDate='${t.kalkis}';opsTab('transfer')`:''):z.h==='A'?((th.tip==='plaka'||th.tip==='yok')&&!ana?dosya:(ana&&(z.d==='bad'||z.d==='warn')?`otAcTog('${key}')`:'')):'';
+        return `<span class="hz ${z.d}" data-hz="${z.h}" title="${esc(z.ad+': '+z.ayr)}" aria-label="${esc(z.ad+': '+z.ayr)}"${fn?` role="button" tabindex="0" onclick="event.stopPropagation();${fn}" style="cursor:pointer"`:''}>${z.h}</span>`; }).join('');
+      const adlar=[]; ot.forEach(o=>(o.oteller||[{ad:o.ad}]).forEach(x=>{ if(x.ad&&!adlar.some(a=>_norm(a)===_norm(x.ad))) adlar.push(x.ad); }));
+      const pk=_P.find(p2=>p2.id===t.pkgId)||{}; const gunS=gece+1, icinde=bugun>=t.kalkis&&bugun<=t.end;
+      const rehY=`<span class="trc-bd r" role="button" tabindex="0" title="Rehber atanmadı — atamak için tıkla" onclick="event.stopPropagation();otAcTog('${key}')">Rehber yok</span>`;
+      let rehH;
+      if(ana){ const R=cocuk.map(c=>c.rehberAd?esc(c.rehberAd):(rehEksik(c)?`<em>G${esc(c.bolum)} rehber yok</em>`:'')).filter(Boolean); rehH=R.length?R.join(' · '):'<span class="mut">—</span>'; }
+      else rehH=t.rehberAd?esc(t.rehberAd):(rehEksik(t)?rehY:'<span class="mut" title="Bu turda rehber gerekmez">—</span>');
+      const cipler=ana?cocuk.map(c=>`<span class="cp" role="button" tabindex="0" title="G${esc(c.bolum)} dosyasını aç · ${c.pax} pax" onclick="event.stopPropagation();opsOpen('${t.pkgId}','${t.kalkis}','${esc(c.bolum)}')">G${esc(c.bolum)}</span>`).join(''):'';
+      h=`<div class="otr ${durum}${ana?' ana':''}${altMi?' alt':''}${acik?' acik':''}" data-key="${esc(key)}" onclick="${dosya}" title="Tur dosyasını aç">
+      <input class="cb" type="checkbox" ${secOk&&!altMi?'':'style="visibility:hidden"'} ${_gbSec.has(secKey)?'checked':''} onclick="event.stopPropagation()" onchange="otSecTog('${secKey}',this.checked)" title="Birleştirmek / bölmek için seç" aria-label="Seç">
+      <div class="dt">${altMi?`<span class="s">${parseInt(t.bolum,10)||t.bolum}. grup</span>`:`<b>${_fmtDateTR(t.kalkis).slice(0,5)} → ${_fmtDateTR(t.end).slice(0,5)}</b><span class="s">${gunS} gün${icinde?' · '+(_isoDiff(t.kalkis,bugun)+1)+'. günde':''}</span>`}</div>
+      <div class="otk"><b>${altMi?'G'+esc(t.bolum):esc(kodB(t))+(pk.paketAdi?' · '+esc(pk.paketAdi):'')}</b>${altMi?'':arsivRozetCoklu(((t.uyeSeferler&&t.uyeSeferler.length)?t.uyeSeferler:[t]).map(sf=>sf.pkgId))}${cipler}${t.uyeSeferler&&t.uyeSeferler.length?`<span class="cp" title="Birleşik grup">${t.uyeSeferler.length} sefer birleşik</span>`:''}<span class="s"${ot.length&&ot[0].plan?' title="Ürün planından — rezervasyon kartı yok"':''}>${adlar.length?esc(adlar.join(' → ')):(altMi?'':'otel atanmadı')}</span></div>
+      <div class="op">${altMi?'':esc(t.op||'—')}</div>
+      <div class="pax"><b>${t.pax}</b>${(t.birlesikGrupId||t._bol)?'':turBildirimNot(t.pkgId,t.kalkis)+turUzatmaNot(t.pkgId,t.kalkis)}${ana&&t._parcalar?` <small>${esc(t._parcalar)}</small>`:''}${t.acilimsiz?' <small title="açılım bekleyen rezervasyon var">açılım bekliyor</small>':''}</div>
+      <div class="reh">${rehH}</div>
+      <div class="prep st hzl">${harfH}</div>
+      <button type="button" class="otr-ok" aria-expanded="${acik?'true':'false'}" aria-label="Ayrıntıyı ${acik?'kapat':'aç'}" title="Ayrıntı: rehber, transferler, tahsis, oteller, mağaza programı" onclick="event.stopPropagation();otAcTog('${key}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div>`; }
     if(acik){
       const rehSel=`<select onchange="otRehAta('${t.pkgId}','${t.kalkis}','${t.bolum||'01'}','${t.birlesikGrupId||''}',this.value)" onclick="event.stopPropagation()"><option value="">— atanmadı —</option>${rehL.map(r=>`<option value="${r.id}" ${(t.rehberId&&t.rehberId===r.id)||(!t.rehberId&&t.rehberAd&&_rehbNrm(t.rehberAd)===_rehbNrm(r.ad||''))?'selected':''}>${esc(r.ad||'—')}</option>`).join('')}</select>${t.rehberAd&&_rehTelBul(t.rehberAd)?` <span style="color:var(--muted);font-size:.72rem">☎ ${esc(_rehTelBul(t.rehberAd))}</span>`:''}`;
       let trfL=[]; try{ const sf=(t.uyeSeferler&&t.uyeSeferler.length)?t.uyeSeferler:[{pkgId:t.pkgId,kalkis:t.kalkis}]; trfL=_trGenRows().filter(r=>r.tip!=='TUR'&&sf.some(q=>q.pkgId===r.pkgId&&q.kalkis===r.kalkis)&&(!tr.bol||_trSatirBolum(r)===tr.bol)).sort((a,b)=>String(a.tarih+a.saat).localeCompare(String(b.tarih+b.saat))); }catch(e){}
@@ -28474,6 +28862,7 @@ function renderTurlarYeni(){
         ${altMi?'':`<div><h4>Yürüyüş yönü</h4><div class="l">${_opsTers(t.pkgId,t.kalkis)?'<b style="color:#6d28d9">↔ TERS</b> — program ve mağaza günleri aynadan':'Normal (ürün programı sırasıyla)'} <button class="btn btn-outline btn-sm" style="margin-left:6px" onclick="event.stopPropagation();opsTersTog('${t.pkgId}','${t.kalkis}')">${_opsTers(t.pkgId,t.kalkis)?'Normale çevir':'↔ Ters yap'}</button></div></div>`}
         ${birlesikH}
       </div>`;
+      if(genis) h=h.replace(/(?:🚙|📂|✂|🧭|🚌|🏬|🏨|☎|↔|↺)\s?/gu,''); // G-097: geniş ekranda emoji simge yok
     }
     return h;
   };
@@ -28481,12 +28870,15 @@ function renderTurlarYeni(){
   // bölünmüş seferler: aynı pkgId|kalkis'te birden çok bölüm satırı → sentetik ANA satır + her bölüm alt satır
   const cizim=[]; const seen=new Set();
   sira.forEach(t=>{ if(t.birlesikGrupId){ cizim.push(t); return; } const sk=t.pkgId+'|'+t.kalkis; if(seen.has(sk)) return; const grp=sira.filter(x=>!x.birlesikGrupId&&x.pkgId===t.pkgId&&x.kalkis===t.kalkis).sort((a,b)=>String(a.bolum||'01').localeCompare(String(b.bolum||'01'))); seen.add(sk);
-    if(grp.length>1){ const ana=Object.assign({},grp[0],{bolum:'',_ana:true,_grupSay:grp.length,pax:grp.reduce((a,x)=>a+(+x.pax||0),0),_parcalar:grp.map(x=>x.pax).join('+'),rehberAd:'',rehberId:'',kod:kodB(grp[0])}); cizim.push(ana); grp.forEach(x=>cizim.push(Object.assign({},x,{_bol:true}))); }
+    if(grp.length>1){ const ana=Object.assign({},grp[0],{bolum:'',_ana:true,_grupSay:grp.length,pax:grp.reduce((a,x)=>a+(+x.pax||0),0),_parcalar:grp.map(x=>x.pax).join('+'),rehberAd:'',rehberId:'',kod:kodB(grp[0]),_cocuk:grp}); cizim.push(ana); grp.forEach(x=>cizim.push(Object.assign({},x,{_bol:true}))); }
     else cizim.push(t); });
   let listH='', son=null;
-  cizim.forEach(t=>{ const key=_otF.mod==='cikis'?t.end:t.kalkis; if(!t._bol&&key!==son){ const R=cizim.filter(x=>(_otF.mod==='cikis'?x.end:x.kalkis)===key&&!x._bol); listH+=`<div class="gun">${esc(_trGunAd(key))} <b>${R.length} ${_otF.mod==='cikis'?'çıkış':'giriş'} · ${R.reduce((a,x)=>a+(+x.pax||0),0)} pax</b></div>`; son=key; } listH+=satir(t); });
+  cizim.forEach(t=>{ const key=_otF.mod==='cikis'?t.end:t.kalkis; if(genis&&t._bol&&!(window._otAcik&&window._otAcik.has(t.pkgId+'|'+t.kalkis+'|ANA'))) return; // G-097: bölüm satırları ana satırın okuyla açılır
+    if(genis&&!t._bol&&key!==son){ const R=cizim.filter(x=>(_otF.mod==='cikis'?x.end:x.kalkis)===key&&!x._bol); listH+=`<div class="trc-dlm"><span>${esc(_trGunAd(key))} · ${R.length} ${_otF.mod==='cikis'?'çıkış':'giriş'} · ${R.reduce((a,x)=>a+(+x.pax||0),0)} pax</span></div>`; son=key; }
+    else if(!t._bol&&key!==son){ const R=cizim.filter(x=>(_otF.mod==='cikis'?x.end:x.kalkis)===key&&!x._bol); listH+=`<div class="gun">${esc(_trGunAd(key))} <b>${R.length} ${_otF.mod==='cikis'?'çıkış':'giriş'} · ${R.reduce((a,x)=>a+(+x.pax||0),0)} pax</b></div>`; son=key; } listH+=satir(t); });
   if(!sira.length) listH=`<div class="bos" style="padding:14px">${ham.length?'Filtreye uyan tur yok.':'Bu aralıkta tur yok.'}</div>`;
   const aktif=['op','urun','reh','rehbersiz','trf','ths'].filter(k=>_otF[k]).length;
+  if(genis){ box.innerHTML=_otGenisH({L,ham,pax,rehsiz,trfE,thsY,listH,uniq,kodB,bugun,sira}); return; }
   box.innerHTML=`<div class="card tdm otl">
     <div class="band">
       <div class="tdm-tb" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -29164,12 +29556,12 @@ function renderTurDosyasi(box){
     const _opAd=k=>{ try{ const rz=_tdRezv(k.resno); return (rz&&(rz.operator||'').trim())||''; }catch(e){ return ''; } };
     const _gcIdx=_urunGecisIdx(); // G-044: başka ürüne geçen / başka üründen gelen yolcu
     kisiler.forEach((k,i)=>{
-      const v0=String(k.resno||'').trim(); if(v0!==_pjV){ _pjTog=!_pjTog; _pjV=v0; }
+      const v0=String(k.resno||'').trim(); let _uzH=''; if(v0!==_pjV){ _pjTog=!_pjTog; _pjV=v0; if(!rehMod){ try{ const rz=_tdRezv(v0); const iz=(rz&&rz.durum!=='iptal')?uzatmaIsaret(rz,getPackages().find(p=>p.id===rz.pkgId)):''; if(iz) _uzH=`<div class="td-uzatma" style="margin-top:2px;font-size:.72rem;font-weight:700;color:var(--navy)">${esc(iz)}</div>`; }catch(e){} } } // G-095: uzatmalı voucher'ın ilk satırında işaret (rehber oturumu aynen)
       const notlar=_tdTrfNot(k);
       const dg=_pdate(k.dogum||''); 
       const _nsK=_nsKisiKayit(E,k);
       const _gcH=_tdGecisNotlar(E,k,_gcIdx).map(n=>`<div class="td-gecis td-gecis-${n.yon}" style="margin-top:2px;font-size:.72rem;font-weight:700;color:var(--navy)">${esc(n.metin)}</div>`).join('');
-      h+=`<tr${_pjTog?' style="background:#D9E2F2"':''}>${_nsY?`<td>${_nsTdHucre(E,k,i)}</td>`:''}<td>${i+1}</td><td><b>${esc(k.resno)}</b></td><td style="font-size:.72rem">${esc(_opAd(k))||'<span style="color:var(--muted)">—</span>'}</td><td style="text-align:center">${esc(_tdUnvan(k))||'<span style="color:var(--muted)">—</span>'}</td><td><b>${esc(k.soyad)}</b>, ${esc(k.ad)}${_nsK?' '+_nsRozet(_nsK):''}${_gcH}</td><td style="font-size:.74rem">${dg?_fmtDateTR(dg):'<span style="color:var(--muted)">—</span>'}</td><td>${esc(k.oda)||'—'}</td>
+      h+=`<tr${_pjTog?' style="background:#D9E2F2"':''}>${_nsY?`<td>${_nsTdHucre(E,k,i)}</td>`:''}<td>${i+1}</td><td><b>${esc(k.resno)}</b></td><td style="font-size:.72rem">${esc(_opAd(k))||'<span style="color:var(--muted)">—</span>'}</td><td style="text-align:center">${esc(_tdUnvan(k))||'<span style="color:var(--muted)">—</span>'}</td><td><b>${esc(k.soyad)}</b>, ${esc(k.ad)}${_nsK?' '+_nsRozet(_nsK):''}${_gcH}${_uzH}</td><td style="font-size:.74rem">${dg?_fmtDateTR(dg):'<span style="color:var(--muted)">—</span>'}</td><td>${esc(k.oda)||'—'}</td>
       <td style="font-size:.74rem;${notlar?'color:#92400e;font-weight:700':''}">${notlar?('⚠ '+esc(notlar)):'<span style="color:var(--muted)">—</span>'}</td></tr>`;
     });
     h+=`</table>`;
@@ -29464,7 +29856,7 @@ function renderTurDosyasi(box){
     </div>`;
     if(satir.length){
       h+=`<table class="rzmg"><tr><th style="width:86px">Voucher</th><th>Otel</th><th style="width:92px">Giriş</th><th style="width:92px">Çıkış</th><th style="width:52px">Gece</th><th style="width:90px">Oda</th><th style="width:70px">Pansiyon</th></tr>
-        ${satir.map(r=>`<tr><td><b>${esc(r.resno)}</b></td><td>${esc(r.otel)}</td><td>${r.bas?_fmtDateTR(r.bas):'—'}</td><td>${r.bit?_fmtDateTR(r.bit):'—'}</td><td>${r.gece||'—'}</td><td>${esc(r.oda)||'—'}</td><td>${esc(r.pans)||'—'}</td></tr>`).join('')}
+        ${satir.map(r=>`<tr><td><b>${esc(r.resno)}</b></td><td>${esc(r.otel)}${(r.uz&&!rehMod)?` <small class="bld-not td-uzatma">uzatma +${r.uz} hafta${r.bos&&r.sehir?' · '+esc(r.sehir):''}</small>`:''}</td><td>${r.bas?_fmtDateTR(r.bas):'—'}</td><td>${r.bit?_fmtDateTR(r.bit):'—'}</td><td>${r.gece||'—'}</td><td>${esc(r.oda)||'—'}</td><td>${esc(r.pans)||'—'}</td></tr>`).join('')}
       </table>`;
     }
   }
@@ -29674,7 +30066,7 @@ function _tdOtelSatirlar(E){
     _tdUyeFiltre(E).forEach(u=>{ const rz=_tdRezv(u.resno); if(!rz||rz.durum==='iptal') return;
       (rz.kartlar||[]).filter(k=>k.tip!=='ulasim').forEach(k=>{
         const gece=+k.gece||0, bas=_pdate(k.baslangic)||'';
-        satir.push({resno:u.resno,otel:(k.otel||'').trim()||('('+(k.sehir||'?')+' — otel seçilmedi)'),bas,bit:bas?_isoAdd(bas,gece):'',gece,oda:(k.oda||'')+(k.odaT?('/'+k.odaT):''),pans:k.pansiyon||'',pax:+u.pax||0,bos:!(k.otel||'').trim(),sehir:(k.sehir||'').trim(),konf:_rzKonfSira(k)});
+        satir.push({resno:u.resno,otel:(k.otel||'').trim()||('('+(k.sehir||'?')+' — otel seçilmedi)'),bas,bit:bas?_isoAdd(bas,gece):'',gece,oda:(k.oda||'')+(k.odaT?('/'+k.odaT):''),pans:k.pansiyon||'',pax:+u.pax||0,bos:!(k.otel||'').trim(),sehir:(k.sehir||'').trim(),konf:_rzKonfSira(k),uz:k.uzatma?(Math.max(0,parseInt(rz.uzatmaHafta)||0)||1):0}); // uz (G-095): uzatma kartı → hafta sayısı
       });
     });
     satir.sort((a,b)=>String(a.bas).localeCompare(String(b.bas))||a.otel.localeCompare(b.otel,'tr')||String(a.resno).localeCompare(String(b.resno)));
@@ -32156,6 +32548,7 @@ function renderOpsHesap(){
   if(F.bas) L=L.filter(x=>x.h.bitis>=F.bas); if(F.bit) L=L.filter(x=>x.h.bitis<=F.bit);
   if(F.reh) L=L.filter(x=>x.rehAd===F.reh); if(F.op) L=L.filter(x=>x.op===F.op);
   L.sort((a,b)=>(a.h.kapali===b.h.kapali?0:(a.h.kapali?1:-1))||String(b.h.bitis).localeCompare(String(a.h.bitis)));
+  if(genis){ box.innerHTML=_ohGenisH({F,L,acik,kapali,kapAy,rehVer,sirOde,bos,kapTeslim,rehOpt,opOpt,bugun}); return; } // G-097: >980 px çizimden; ≤980 px aşağıdaki eski düzen
   const fin='padding:5px 8px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.74rem';
   const chip=(k,lbl,n)=>`<button class="btn ${F.durum===k?'btn-primary':'btn-outline'} btn-sm" onclick="_ohFSet('durum','${k}')">${lbl} (${n})</button>`;
   const tile=(n,l,sub,c)=>`<div style="border:1.5px solid var(--border);border-radius:10px;padding:10px 14px;flex:1;min-width:170px"><div style="font-size:1.4rem;font-weight:800;color:${c||'var(--text)'}">${n}</div><div style="font-size:.62rem;color:var(--muted);font-weight:700;letter-spacing:.5px">${l}</div>${sub?`<div style="font-size:.66rem;color:var(--muted);margin-top:2px">${sub}</div>`:''}</div>`;
@@ -32210,6 +32603,53 @@ function renderOpsHesap(){
   h+='</div>';
   box.innerHTML=h;
 }
+// G-097 (v950): Hesaplaşma >980 px — çizimden (ui-05): bölmeli Açık / Kapanan / Hepsi, tek "Süzgeç" çipi, tek sayım satırı, açık başlıklı tablo, sağda TEK durum. Hesaplar ve süzme aynen (yukarıdaki L).
+function _ohSuzAcKapa(){ window._ohSuzAcik=!window._ohSuzAcik; renderOpsHesap(); }
+function _ohGenisH(C){
+  const {F,L,acik,kapali,kapAy,rehVer,sirOde,bos,kapTeslim,rehOpt,opOpt,bugun}=C; const E2=v=>_tdEur(v); const yazar=_trYazar();
+  const seg=(k,lbl,n)=>`<button type="button" role="radio" data-durum="${k}" aria-checked="${F.durum===k?'true':'false'}" class="${F.durum===k?'on':''}" onclick="_ohFSet('durum','${k}')">${lbl} · ${n}</button>`;
+  const suzN=['bas','bit','reh','op'].filter(k=>F[k]).length;
+  const say=(k,n,ad,cls)=>`<span data-say="${k}" class="${cls||''}"><b>${n}</b>${ad}</span>`;
+  let h=`<div class="tdm trg ohg">
+    <div class="otg-arac">
+      <div class="otg-sol">
+        <div class="trg-seg" id="ohDurumSeg" role="radiogroup" aria-label="Hangi hesaplar">${seg('acik','Açık',acik.length)}${seg('kapali','Kapanan',kapali.length)}${seg('hepsi','Hepsi',acik.length+kapali.length)}</div>
+        <button class="chip ${suzN||window._ohSuzAcik?'on':''}" id="ohSuzBtn" aria-expanded="${window._ohSuzAcik?'true':'false'}" onclick="_ohSuzAcKapa()">Süzgeç · ${suzN?suzN+' etkin':'tarih, rehber, operatör'}</button>
+        ${suzN?`<button type="button" class="trg-bag" id="ohTemizle" onclick="window._ohF={durum:'${F.durum}',bas:'',bit:'',reh:'',op:''};renderOpsHesap()">Süzgeçleri temizle</button>`:''}
+      </div>
+      <div class="otg-sag"><button class="btn btn-outline btn-sm" id="ohExcelBtn" onclick="_ohExcel()">${_TR_IK('download')}Excel</button></div>
+    </div>
+    ${window._ohSuzAcik?`<div class="otg-suz" id="ohSuzPanel"><label><span>Tur bitişi — başlangıç</span><input type="date" value="${esc(F.bas)}" onchange="_ohFSet('bas',this.value)"></label><label><span>Tur bitişi — son</span><input type="date" value="${esc(F.bit)}" onchange="_ohFSet('bit',this.value)"></label><label><span>Rehber</span><select onchange="_ohFSet('reh',this.value)"><option value="">Hepsi</option>${rehOpt.map(r=>`<option value="${esc(r)}"${F.reh===r?' selected':''}>${esc(r)}</option>`).join('')}</select></label><label><span>Operatör</span><select onchange="_ohFSet('op',this.value)"><option value="">Hepsi</option>${opOpt.map(r=>`<option value="${esc(r)}"${F.op===r?' selected':''}>${esc(r)}</option>`).join('')}</select></label><button class="btn btn-outline btn-sm" onclick="_ohSuzAcKapa()">Kapat</button></div>`:''}
+    <div class="tdg-say" id="ohSay">${say('acik',acik.length,'açık hesap',acik.length?'bad':'')}${say('rehver',E2(rehVer),'rehber şirkete verecek')}${say('sirode',E2(sirOde),'şirket rehbere ödeyecek')}${say('net',E2(rehVer-sirOde),'net bakiye (açık)')}<span data-say="kapay" title="Bu ay kapanan hesaplarda teslim alınan toplam: ${esc(E2(kapTeslim))}"><b>${kapAy.length}</b>bu ay kapandı · teslim alınan ${E2(kapTeslim)}</span>${say('bos',bos.length,'satış girilmemiş (tur bitti)',bos.length?'bad':'')}<span class="mut">${L.length} dosya listede</span></div>`;
+  if(!L.length) return h+'<div class="list otg-list"><div class="bos">Bu süzgeçte dosya yok.</div></div></div>';
+  const tot={ciro:0,teslimHedef:0,yev:0,kom:0,mas:0,net:0,alinan:0,bakiye:0}; let bolum='';
+  h+=`<div class="otg-list"><table class="opt" id="ohTablo"><tr><th>Tur bitiş</th><th>Dosya</th><th>Tur</th><th>Rehber</th><th class="r">Pax</th><th class="r">Ciro</th><th class="r">Teslim hedefi</th><th class="r" title="Yevmiye + komisyon + masraf">Kesintiler</th><th class="r">Net</th><th class="r">Alınan</th><th class="r">Bakiye</th><th class="r">Durum</th></tr>`;
+  L.forEach(x=>{ const hh=x.h;
+    const b=hh.kapali?'Kapanan hesaplar':'Açık hesaplar';
+    if(F.durum==='hepsi'&&b!==bolum){ bolum=b; h+=`<tr class="ogr"><td colspan="12">${b}</td></tr>`; }
+    if(hh.satisVar){ tot.ciro+=hh.ciro; tot.teslimHedef+=hh.teslimHedef; tot.yev+=hh.yev; tot.kom+=hh.kom; tot.mas+=hh.mas; tot.net+=hh.net; tot.alinan+=hh.alinan; tot.bakiye+=hh.bakiye; }
+    const gec=_ohGecikti(x), kapat=_ohKapatilabilir(x); const kes=hh.yev+hh.kom+hh.mas;
+    const bakCls=hh.bakiye===0?'':(hh.bakiye>0?'kirmizi':'lacivert'); const bakTit=hh.bakiye===0?'bakiye yok':(hh.bakiye>0?'rehber şirkete verecek':'şirket rehbere ödeyecek');
+    const neden=!hh.satisVar?'satış girilmemiş':bakTit;
+    // sağda TEK durum: kapandı · Kapat düğmesi · Gecikti · Tur sürüyor
+    const durum=hh.kapali?`<span class="trc-bd g">Kapandı${hh.kapanis?' '+_fmtDateTR(hh.kapanis).slice(0,5):''}</span>`
+      :(kapat&&yazar)?`<button class="btn btn-primary btn-sm" data-kapat title="Bakiye sıfır — hesabı kapat" onclick="event.stopPropagation();_ohKapat('${x.id}')">Kapat</button>`
+      :gec?`<span class="trc-bd r" title="Tur bitti, hesap kapanmadı — ${esc(neden)}">Gecikti</span>`
+      :kapat?`<span class="trc-bd n" title="Bakiye sıfır — kapatılabilir">Kapatılabilir</span>`
+      :`<span class="trc-bd n" title="${esc(neden)}">Tur sürüyor</span>`;
+    h+=`<tr class="sat${hh.kapali?' kap':''}"${gec?' data-gecikti':''} data-id="${esc(x.id)}" onclick="_ohDosyaAc('${x.id}')" title="Tur dosyası › Satış ve hesap">
+      <td class="nw"><span title="${esc(_fmtDateTR(hh.bitis))}">${hh.bitis?_fmtDateTR(hh.bitis).slice(0,5):'—'}</span>${hh.bitis?` <span class="sm${gec?' kirmizi':''}">· <span data-bitis>${esc(_ohBitisNot(hh.bitis,bugun))}</span></span>`:''}</td>
+      <td class="nw">${esc(x.no||'—')}</td>
+      <td class="nw"><b>${esc(x.tur)}${x.op?' · '+esc(x.op):''}</b><span class="s">kalkış ${_fmtDateTR(x.tarih)}</span></td>
+      <td class="reh" title="${esc(x.rehAd)}">${esc(x.rehAd)||'<span class="sm">—</span>'}</td><td class="r">${x.pax}</td>
+      ${hh.satisVar?`<td class="r">${E2(hh.ciro)}</td><td class="r">${E2(hh.teslimHedef)}</td><td class="r" title="Yevmiye ${E2(hh.yev)} · Komisyon ${E2(hh.kom)} · Masraf ${E2(hh.mas)}">−${E2(kes)}</td><td class="r"><b>${E2(hh.net)}</b></td><td class="r">${E2(hh.alinan)}</td><td class="r ${bakCls}" title="${bakTit}"><b>${E2(Math.abs(hh.bakiye))}</b></td>`
+        :`<td colspan="6" class="orta sm">satış girilmemiş</td>`}
+      <td class="r">${durum}</td></tr>`;
+  });
+  h+=`<tr class="top"><td colspan="5">Toplam (süzgeçteki dosyalar)</td><td class="r">${E2(tot.ciro)}</td><td class="r">${E2(tot.teslimHedef)}</td><td class="r" title="Yevmiye ${E2(tot.yev)} · Komisyon ${E2(tot.kom)} · Masraf ${E2(tot.mas)}">−${E2(tot.yev+tot.kom+tot.mas)}</td><td class="r">${E2(tot.net)}</td><td class="r">${E2(tot.alinan)}</td><td class="r">${E2(tot.bakiye)}</td><td></td></tr></table></div>
+    <div class="otl-aciklama">Bakiye = net (teslim hedefi − yevmiye − komisyon − masraf) − teslim alınan. <b class="kirmizi">Kırmızı</b>: rehber şirkete verecek · <b class="lacivert">lacivert</b>: şirket rehbere ödeyecek. Satıra tıkla → tur dosyası › Satış ve hesap.</div></div>`;
+  return h;
+}
 // G-075: Hesaplaşma satır ekleri — ölçütler tek yerde (iş listesi de bunları kullanır)
 function _ohGecikti(x){ return !!(x&&x.h&&!x.h.kapali&&x.bitti); } // turu bitmiş, hesabı açık
 function _ohKapatilabilir(x){ return !!(x&&x.h&&!x.h.kapali&&x.h.satisVar&&x.h.bakiye===0); }
@@ -32243,9 +32683,16 @@ function renderOpsMutabakat(){
   let list=_mutAracSatirlar();
   const firmalar=[...new Set(list.map(x=>x.firma||'—'))].sort((a,b)=>a.localeCompare(b,'tr'));
   if(_mutFirmaF) list=list.filter(x=>(x.firma||'—')===_mutFirmaF);
-  const th='background:var(--navy);color:#fff;padding:5px 9px;font-size:.64rem;text-align:left;white-space:nowrap';
-  const td='padding:5px 9px;font-size:.76rem;border-bottom:1px solid var(--border)';
-  let h=`<div style="margin-bottom:8px"><button class="btn btn-outline btn-sm" onclick="opsTab('anasayfa')">← Ana Sayfa</button></div>
+  const th=genis?'':'background:var(--navy);color:#fff;padding:5px 9px;font-size:.64rem;text-align:left;white-space:nowrap';
+  const td=genis?'':'padding:5px 9px;font-size:.76rem;border-bottom:1px solid var(--border)';
+  const KAYAD={'TRANSFER':'Transfer','TAHSİS':'Tahsis','TUR GÖREVİ':'Tur görevi'};
+  // G-097: >980 px çizimden (ui-05) — tek araç satırı, açık başlıklı tablo, "← Ana Sayfa" yok (sekmeden geçilir), emoji yok. Satırlar ve ücret hesabı aynen.
+  const ayAd=(function(){ try{ return new Date(_mutAy+'-15T12:00:00').toLocaleDateString('tr-TR',{month:'long',year:'numeric'}); }catch(e){ return _mutAy; } })();
+  const ustG=`<div class="otg-arac"><div class="otg-sol"><label class="ohg-ay" title="Ay seç"><span>${esc(ayAd)}</span><input type="month" id="mutAyIn" value="${_mutAy}" aria-label="Ay" onchange="_mutAy=this.value;renderOpsMutabakat()"></label><span id="mutFirmaCip"><span class="chips"><button class="chip ${_mutFirmaF?'':'on'}" onclick="_mutFirmaF='';renderOpsMutabakat()">Tüm firmalar</button>${firmalar.map(f=>`<button class="chip ${_mutFirmaF===f?'on':''}" data-firma="${esc(f)}" onclick="_mutFirmaF=this.dataset.firma;renderOpsMutabakat()">${esc(f)}</button>`).join('')}</span></span></div><div class="otg-sag"><button class="btn btn-outline btn-sm" id="mutExcelBtn" onclick="_mutAracExcel()">${_TR_IK('download')}Excel (firma sayfalı)</button></div></div>
+    <div class="tdg-say" id="mutSay"><span><b>${list.length}</b>kayıt</span><span><b>${[...new Set(list.map(x=>x.firma||'—'))].length}</b>firma</span><span class="mut">Transfer görevleri + tur araçları (tahsis / nokta görev) tek dökümde</span></div>`;
+  const altG='<div class="otl-aciklama">Ücretler transfer görevlerinde buradan girilir; tur araçlarının fiyatı rehber dosyasından gelir. Tur aracına yaptırılan transferler tahsise dahildir, ayrıca ücretlendirilmez.</div>';
+  if(genis&&!list.length){ box.innerHTML='<div class="tdm trg ohg mtg">'+ustG+'<div class="list otg-list"><div class="bos">Bu ayda kayıt yok.</div></div></div>'; return; }
+  let h=genis?'<div class="tdm trg ohg mtg">'+ustG:`<div style="margin-bottom:8px"><button class="btn btn-outline btn-sm" onclick="opsTab('anasayfa')">← Ana Sayfa</button></div>
     <div class="ops-datebar">
       <b style="font-size:.9rem">🚌 Araç Mutabakatı</b>
       <input type="month" value="${_mutAy}" onchange="_mutAy=this.value;renderOpsMutabakat()" style="padding:5px 8px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit">
@@ -32258,11 +32705,12 @@ ${genis?`<span class="tdm" id="mutFirmaCip"><span class="chips"><button class="c
     <div style="font-size:.7rem;color:var(--muted);margin-bottom:8px">Transfer görevleri + tur araçları (tahsis / nokta görev) tek dökümde. Ücretler transfer görevlerinde buradan girilir; tur araçlarının fiyatı rehber dosyasından gelir. TUR ARACI'na yaptırılan transferler tahsise dahildir, ayrıca ücretlendirilmez.</div>`;
   if(!list.length){ box.innerHTML=h+'<p style="color:var(--muted);font-size:.85rem">Bu ayda kayıt yok.</p>'; return; }
   let curF=null;
-  h+=`<div class="card" style="padding:.4rem .6rem;overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:900px">
+  h+=genis?'<div class="otg-list"><table class="opt mt" id="mutTablo">':`<div class="card" style="padding:.4rem .6rem;overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:900px">`; h+=`
     <tr><th style="${th}">Tarih</th><th style="${th}">Kaynak</th><th style="${th}">Görev/Tur</th><th style="${th}">Güzergâh</th><th style="${th}">Araç</th><th style="${th}">Pax</th><th style="${th}">Detay</th><th style="${th}">Gün</th><th style="${th}">Ücret</th></tr>`;
   const araToplam=(F,bas)=>{
     const L=list.filter(x=>(x.firma||'—')===F);
     const tut={}; L.forEach(x=>{ const v=_tdN(x.ucret); if(v&&!x.tahsis) tut[x.ucretPara]=(tut[x.ucretPara]||0)+v*(x.kaynak==='TAHSİS'?1:1); });
+    if(bas) return `<tr class="ogr" data-mut-firma="${esc(F)}"><td colspan="6"><b>${esc(F)}</b> · ${L.reduce((t2,x)=>t2+x.isSay,0)} iş · ${esc(ayAd)} toplamı</td><td></td><td><b>${L.reduce((t2,x)=>t2+x.gun,0)}</b></td><td><b>${Object.keys(tut).length?Object.entries(tut).map(([p,v])=>(Math.round(v*100)/100).toLocaleString('tr-TR')+' '+p).join(' + '):'—'}</b></td></tr>`;
     return `<tr${bas?' data-mut-firma="'+esc(F)+'"':''}><td colspan="6" style="${td};background:var(--primary-soft);font-weight:800">${bas?'🚐 '+esc(F)+' · '+L.reduce((t2,x)=>t2+x.isSay,0)+' iş':esc(F)+' — ARA TOPLAM · '+L.reduce((t2,x)=>t2+x.isSay,0)+' iş'}</td>
       <td style="${td};background:var(--primary-soft);font-weight:800"></td>
       <td style="${td};background:var(--primary-soft);font-weight:800">${L.reduce((t2,x)=>t2+x.gun,0)}</td>
@@ -32275,7 +32723,7 @@ ${genis?`<span class="tdm" id="mutFirmaCip"><span class="chips"><button class="c
     const KAY={'TRANSFER':['#e0f2fe','#0369a1'],'TAHSİS':['#fef3c7','#92400e'],'TUR GÖREVİ':['#e4ecf7','#1e3a5f']};
     h+=`<tr>
       <td style="${td};white-space:nowrap"><b>${_fmtDateTR(x.tarih)}</b></td>
-      <td style="${td}"><span style="background:${(KAY[x.kaynak]||[])[0]};color:${(KAY[x.kaynak]||[])[1]};font-weight:800;font-size:.6rem;padding:2px 7px;border-radius:8px;white-space:nowrap">${x.kaynak}</span></td>
+      <td style="${td}">${genis?esc(KAYAD[x.kaynak]||x.kaynak):`<span style="background:${(KAY[x.kaynak]||[])[0]};color:${(KAY[x.kaynak]||[])[1]};font-weight:800;font-size:.6rem;padding:2px 7px;border-radius:8px;white-space:nowrap">${x.kaynak}</span>`}</td>
       <td style="${td}"><b>${esc(x.kod)}</b></td>
       <td style="${td};white-space:nowrap"><b>${esc(x.guzergah||'—')}</b></td>
       <td style="${td}">${esc(x.arac||'—')}</td>
@@ -32286,6 +32734,7 @@ ${genis?`<span class="tdm" id="mutFirmaCip"><span class="chips"><button class="c
   });
   if(!genis&&curF!==null) h+=araToplam(curF);
   h+='</table></div>';
+  if(genis) h=h.replace(/⚠\s?/g,'')+altG+'</div>';
   box.innerHTML=h;
 }
 function _mutAracExcel(){
@@ -32964,51 +33413,57 @@ function _thsTekSatirlar(bugun,L){
   return {S,artan,rehOpt,fBas,fBit,F};
 }
 function _thsTekTablo(C){
-  const {bugun,L,firmalar,td2,thsEditH,thsFormH}=C; const V=_thsTekSatirlar(bugun,L); const F=V.F; const yaz=_trYazar();
+  const {bugun,L,firmalar,thsEditH:_eH,thsFormH:_fH}=C; const td2=''; const sade=x=>String(x).replace(/💾\s?/g,''); const thsEditH=(a,b)=>sade(_eH(a,b)), thsFormH=(a,b,c)=>sade(_fH(a,b,c)); // G-097: çizimden (ui-05) — tek araç satırı, açık başlıklı tablo, emoji yok
+   const V=_thsTekSatirlar(bugun,L); const F=V.F; const yaz=_trYazar();
   const tahsissizN=V.S.filter(z=>z.tahsissiz).length;
   let S=V.S; if(window._thsYalniz) S=S.filter(z=>z.tahsissiz); else if(_thsFirmaF) S=S.filter(z=>z.kendi.length||z.baska.length);
   const artan=window._thsYalniz?[]:V.artan;
-  const th='padding:6px 9px;font-size:.62rem;text-align:left;white-space:nowrap;background:var(--navy);color:#fff';
   const gun=L.reduce((a,t)=>a+((t.bas&&t.bit)?(_isoDiff(t.bas,t.bit)+1):0),0);
   const fin='padding:5px 8px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.74rem';
-  const durum=x=>x.gon==='YENI'?'<span class="rzchip rzc-bek" title="Firmaya henüz gönderilmedi">Gönderilmedi</span>':x.gon==='✓'?'<span class="rzchip rzc-ok">Gönderildi</span>':'<span style="color:var(--muted)">—</span>';
-  const arac=x=>`<div><b>${esc(x.firma)||'<span style="color:#b45309">firma yok</span>'}</b> · ${esc(x.arac)} · ${x.plaka?`<b>${esc(x.plaka)}</b>`:'<span style="color:#b45309">plaka bekliyor</span>'}${x.sofor?' · '+esc(x.sofor):''}${x.stel?` <span style="color:var(--muted)">${esc(x.stel)}</span>`:''}</div>
-      <div style="font-size:.64rem;color:var(--muted)">${_fmtDateTR(x.bas).slice(0,5)} → ${_fmtDateTR(x.bit).slice(0,5)}${(x.bas&&x.bit)?' · '+(_isoDiff(x.bas,x.bit)+1)+' gün':''}${(x.basYer||x.basSaat)?' · '+esc([x.basYer,x.basSaat].filter(Boolean).join(' '))+' başlar':''}${x.gorev?' · '+esc(x.gorev):''}</div>${x.prog?`<div style="font-size:.62rem;color:var(--muted)">${esc(x.prog)}</div>`:''}`;
+  const durum=x=>x.gon==='YENI'?'<span class="trc-bd o" title="Firmaya henüz gönderilmedi">Gönderilmedi</span>':x.gon==='✓'?'<span class="trc-bd g">Gönderildi</span>':'<span class="sm">—</span>';
+  const arac=x=>`<div>${esc(x.firma)||'<span style="color:#b45309">firma yok</span>'} · ${esc(x.arac)} · ${x.plaka?esc(x.plaka):'<span style="color:#b45309">plaka bekliyor</span>'}${x.sofor?' · '+esc(x.sofor):''}${x.stel?` <span style="color:var(--muted)">${esc(x.stel)}</span>`:''}</div>
+      <div class="s">${_fmtDateTR(x.bas).slice(0,5)} → ${_fmtDateTR(x.bit).slice(0,5)}${(x.bas&&x.bit)?' · '+(_isoDiff(x.bas,x.bit)+1)+' gün':''}${(x.basYer||x.basSaat)?' · '+esc([x.basYer,x.basSaat].filter(Boolean).join(' '))+' başlar':''}${x.gorev?' · '+esc(x.gorev):''}</div>${x.prog?`<div class="s">${esc(x.prog)}</div>`:''}`;
   const bolumUyar=x=>x.bolumUyar?`<div style="font-size:.64rem;color:#b91c1c;font-weight:700" title="Sefer bölünmüş ama bu tahsis bir bölüme bağlı değil — pax ve rehber tüm seferden görünüyor">Bölüm seçilmedi <select onchange="thsBolumSet('${x.gid}','${x.aid}',this.value)" style="font-size:.66rem;padding:2px 4px;border:1.5px solid #fca5a5;border-radius:6px;font-family:inherit"><option value="">bölüm seç…</option>${x.bolumler.map(b=>`<option value="${b}">G${b}</option>`).join('')}</select></div>`:'';
-  const islem=x=>`<button class="btn ${window._thsEdit===(x.gid+'|'+x.aid)?'btn-primary':'btn-outline'} btn-sm" ${yaz?'':'disabled'} onclick="thsEditAc('${x.gid}','${x.aid}')" title="Araç bilgilerini düzelt — rehberin ekranına düşer">Düzelt</button> <button class="btn btn-outline btn-sm" onclick="thsPrint('${x.gid}','${x.aid}')" title="Görev emri: isim listesi + yapılacak iş (yazdır / PDF)">Görev emri</button> <button class="btn btn-outline btn-sm" onclick="thsTekExcel('${x.gid}','${x.aid}')" title="Görev emri Excel">Excel</button> <button class="btn btn-outline btn-sm" onclick="trTahsisDosya('${x.gid}')" title="Tur dosyasının Araçlar sekmesi">Dosya</button>${yaz?` <button class="btn btn-outline btn-sm" style="color:#dc2626" onclick="thsSil('${x.gid}','${x.aid}')">Sil</button>`:''}`;
-  const turH=(t,enc)=>`<td style="${td2};white-space:nowrap"><b>${_fmtDateTR(t.kalkis).slice(0,5)} → ${_fmtDateTR(t.end).slice(0,5)}</b></td>
-      <td style="${td2}"><b>${esc(t.kod)}</b>${(t.uyeSeferler&&t.uyeSeferler.length)?' <span class="rzchip" style="background:#ede9fe;color:#6d28d9">Birleşik</span>':''} <span style="color:var(--muted);font-size:.68rem">${esc(t.op||'')}</span></td>
-      <td style="${td2};text-align:right"><b>${t.pax}</b></td><td style="${td2}">${esc(t.rehberAd)||'<span style="color:#b45309">—</span>'}</td>`;
-  let h=`<div class="card" id="thsTek"><div class="card-title" style="flex-wrap:wrap;gap:8px">Tahsisler <span style="font-weight:500;color:var(--muted);font-size:.7rem" id="thsTekOzet">${S.length} tur · ${L.length} tahsis aracı · ${gun} gün</span>
-      <span style="margin-left:auto;display:flex;gap:6px"><button class="btn btn-outline btn-sm" onclick="thsExcel()" title="Süzgece göre tahsis listesini Excel olarak indirir">Excel</button><button class="btn btn-primary btn-sm" onclick="trGonderimAc()" title="Aralıktaki transfer + tahsisleri firmaya paket halinde gönder">Firmaya iş gönder</button></span></div>
-    <div class="tdm"><div class="chips" id="thsTekSuz">
-      <button class="chip ${(F.bas||F.bit)?'':'on'}" onclick="_thsAralik('','')" title="Bugünden 90 gün sonrasına kadar">Bugün → 90 gün</button>
-      <button class="chip" onclick="_thsAralik(_isoAdd(_opsToday(),-30),_opsToday())" title="Son 30 gün">Son 30 gün</button>
-      <input type="date" value="${esc(V.fBas)}" onchange="_thsAralik(this.value,'${esc(F.bit||V.fBit)}')" style="${fin}" aria-label="Aralık başı"> →
-      <input type="date" value="${esc(V.fBit)}" onchange="_thsAralik('${esc(F.bas||V.fBas)}',this.value)" style="${fin}" aria-label="Aralık sonu">
-      <button class="chip ${window._thsYalniz?'on':''}" id="thsYalnizCip" onclick="_thsYalnizTog()">Yalnız tahsissiz · ${tahsissizN}</button>
-      <label class="chip ${_thsFirmaF?'on':''}">Firma: <select onchange="thsFiltre('firma',this.value)"><option value="">Hepsi</option>${firmalar.map(f=>`<option ${_thsFirmaF===f?'selected':''}>${esc(f)}</option>`).join('')}</select></label>
-      <label class="chip ${F.reh?'on':''}">Rehber: <select onchange="_thsFSet('reh',this.value)"><option value="">Hepsi</option>${V.rehOpt.map(r=>`<option value="${esc(r)}"${F.reh===r?' selected':''}>${esc(r)}</option>`).join('')}</select></label>
-      ${(F.bas||F.bit||F.reh||_thsFirmaF||window._thsYalniz)?`<button class="chip" onclick="window._thsF={bas:'',bit:'',reh:''};_thsFirmaF='';_thsBasF='';_thsBitF='';window._thsYalniz=false;renderOpsTahsis()">Süzgeçleri temizle</button>`:''}
-    </div></div>`;
-  if(!S.length&&!artan.length){ return h+`<p class="section-tip" style="margin-top:10px">${window._thsYalniz?'Bu aralıkta tahsissiz tur yok.':'Bu aralıkta tur yok.'}</p></div>`; }
-  h+=`<div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse" id="thsTekT">
-    <tr><th style="${th}">Kalkış → bitiş</th><th style="${th}">Tur</th><th style="${th};text-align:right">Pax</th><th style="${th}">Rehber</th><th style="${th}">Tahsis aracı</th><th style="${th}">Durum</th><th style="${th}"></th></tr>`;
+  const islem=x=>`<button class="opt-is${window._thsEdit===(x.gid+'|'+x.aid)?' on':''}" ${yaz?'':'disabled'} onclick="thsEditAc('${x.gid}','${x.aid}')" title="Araç bilgilerini düzelt — rehberin ekranına düşer">Düzelt</button> <button class="opt-is" onclick="thsPrint('${x.gid}','${x.aid}')" title="Görev emri: isim listesi + yapılacak iş (yazdır / PDF)">Görev emri</button> <button class="opt-is" onclick="thsTekExcel('${x.gid}','${x.aid}')" title="Görev emri Excel">Excel</button> <button class="opt-is" onclick="trTahsisDosya('${x.gid}')" title="Tur dosyasının Araçlar sekmesi">Dosya</button>${yaz?` <button class="opt-is sil" onclick="thsSil('${x.gid}','${x.aid}')">Sil</button>`:''}`;
+  const turH=(t,enc)=>`<td class="nw">${_fmtDateTR(t.kalkis).slice(0,5)} → ${_fmtDateTR(t.end).slice(0,5)}</td>
+      <td class="nw"><b>${esc(t.kod)}${t.op?' · '+esc(t.op):''}</b>${(t.uyeSeferler&&t.uyeSeferler.length)?' <span class="cp">Birleşik</span>':''}</td>
+      <td class="r">${t.pax}</td><td class="nw">${esc(t.rehberAd)||'<span class="sm">—</span>'}</td>`;
+  const ozel=!!(F.bas||F.bit), son30=F.bas===_isoAdd(bugun,-30)&&F.bit===bugun; const suzN=(ozel&&!son30?1:0)+(_thsFirmaF?1:0)+(F.reh?1:0);
+  const seg=(ad,fn,on,tit)=>`<button type="button" role="radio" aria-checked="${on?'true':'false'}" class="${on?'on':''}" onclick="${fn}" title="${tit}">${ad}</button>`;
+  let h=`<div class="tdm trg ohg thg" id="thsTek">
+    <div class="otg-arac">
+      <div class="otg-sol" id="thsTekSuz">
+        <div class="trg-seg" id="thsAralikSeg" role="radiogroup" aria-label="Tarih aralığı">${seg('Bugün → 90 gün',"_thsAralik('','')",!ozel,'Bugünden 90 gün sonrasına kadar')}${seg('Son 30 gün',"_thsAralik(_isoAdd(_opsToday(),-30),_opsToday())",son30,'Son 30 gün')}${ozel&&!son30?seg(_fmtDateTR(V.fBas).slice(0,5)+' → '+_fmtDateTR(V.fBit).slice(0,5),'_thsSuzAcKapa()',true,'Elle seçilen aralık'):''}</div>
+        <button class="chip ${window._thsYalniz?'on':''}" id="thsYalnizCip" onclick="_thsYalnizTog()">Yalnız tahsissiz · ${tahsissizN}</button>
+        <button class="chip ${suzN||window._thsSuzAcik?'on':''}" id="thsSuzBtn" aria-expanded="${window._thsSuzAcik?'true':'false'}" onclick="_thsSuzAcKapa()">Süzgeç · ${suzN?suzN+' etkin':'tarih, firma, rehber'}</button>
+        ${(F.bas||F.bit||F.reh||_thsFirmaF||window._thsYalniz)?`<button type="button" class="trg-bag" onclick="window._thsF={bas:'',bit:'',reh:''};_thsFirmaF='';_thsBasF='';_thsBitF='';window._thsYalniz=false;renderOpsTahsis()">Süzgeçleri temizle</button>`:''}
+      </div>
+      <div class="otg-sag"><button class="btn btn-outline btn-sm" onclick="thsExcel()" title="Süzgece göre tahsis listesini Excel olarak indirir">${_TR_IK('download')}Excel</button><button class="btn btn-outline btn-sm" onclick="trGonderimAc()" title="Aralıktaki transfer + tahsisleri firmaya paket halinde gönder">${_TR_IK('share')}Firmaya iş gönder</button>${yaz?`<button class="btn btn-primary btn-sm" id="thsIlkAtaBtn" onclick="_thsIlkAta()" title="Sıradaki tahsissiz turun atama formunu açar">Tahsis ata</button>`:''}</div>
+    </div>
+    ${window._thsSuzAcik?`<div class="otg-suz" id="thsSuzPanel"><label><span>Aralık başı</span><input type="date" value="${esc(V.fBas)}" onchange="_thsAralik(this.value,'${esc(F.bit||V.fBit)}')"></label><label><span>Aralık sonu</span><input type="date" value="${esc(V.fBit)}" onchange="_thsAralik('${esc(F.bas||V.fBas)}',this.value)"></label><label><span>Firma</span><select onchange="thsFiltre('firma',this.value)"><option value="">Hepsi</option>${firmalar.map(f=>`<option ${_thsFirmaF===f?'selected':''}>${esc(f)}</option>`).join('')}</select></label><label><span>Rehber</span><select onchange="_thsFSet('reh',this.value)"><option value="">Hepsi</option>${V.rehOpt.map(r=>`<option value="${esc(r)}"${F.reh===r?' selected':''}>${esc(r)}</option>`).join('')}</select></label><button class="btn btn-outline btn-sm" onclick="_thsSuzAcKapa()">Kapat</button></div>`:''}
+    <div class="tdg-say" id="thsTekOzet"><span><b>${S.length}</b>tur</span><span><b>${L.length}</b>tahsis aracı</span><span><b>${gun}</b>gün</span><span class="${tahsissizN?'bad':''}"><b>${tahsissizN}</b>tahsissiz</span></div>`;
+  if(!S.length&&!artan.length){ return h+`<div class="list otg-list"><div class="bos">${window._thsYalniz?'Bu aralıkta tahsissiz tur yok.':'Bu aralıkta tur yok.'}</div></div></div>`; }
+  h+=`<div class="otg-list"><table class="opt" id="thsTekT">
+    <tr><th>Kalkış → bitiş</th><th>Tur</th><th class="r">Pax</th><th>Rehber</th><th>Tahsis aracı</th><th>Durum</th><th></th></tr>`;
   S.forEach(z=>{ const t=z.t, enc=z.enc, acik=window._thsAcik===enc;
-    const ataBtn=yaz?`<button class="btn ${acik?'btn-outline':(z.tahsissiz?'btn-primary':'btn-outline')} btn-sm" data-ata onclick="thsFormAc('${enc}')">${acik?'Vazgeç':(z.tahsissiz?'Ata':'Araç ekle')}</button>`:'';
+    const ataBtn=yaz?`<button class="${z.tahsissiz||acik?'btn btn-outline btn-sm'+(acik?'':' opt-ata'):'opt-is'}" data-ata onclick="thsFormAc('${enc}')">${acik?'Vazgeç':(z.tahsissiz?'Ata':'Araç ekle')}</button>`:'';
     if(!z.kendi.length){
-      const ic=z.baska.length?z.baska.map(x=>`<div style="font-size:.7rem;color:var(--muted)">${esc(x.firma)} · ${esc(x.arac)} — bölüm seçilmemiş araç (ilk bölüm satırında)</div>`).join('')
-        :z.gizli.length?z.gizli.map(a=>`<div style="font-size:.7rem;color:var(--muted)">${esc([a.firma,a.ad||a.arTip,a.plaka].filter(Boolean).join(' · '))||'tahsis var'} — süzgeç dışında</div>`).join('')
-        :'<span class="rzchip rzc-bek">Yok</span>';
-      h+=`<tr data-tur="${esc(enc)}"${z.tahsissiz?' data-tahsissiz':''}>${turH(t,enc)}<td style="${td2}">${ic}</td><td style="${td2}"></td><td style="${td2};white-space:nowrap;text-align:right">${ataBtn}</td></tr>`;
+      const ic=z.baska.length?z.baska.map(x=>`<div class="s">${esc(x.firma)} · ${esc(x.arac)} — bölüm seçilmemiş araç (ilk bölüm satırında)</div>`).join('')
+        :z.gizli.length?z.gizli.map(a=>`<div class="s">${esc([a.firma,a.ad||a.arTip,a.plaka].filter(Boolean).join(' · '))||'tahsis var'} — süzgeç dışında</div>`).join('')
+        :'<span class="trc-bd r">Yok</span>';
+      h+=`<tr data-tur="${esc(enc)}"${z.tahsissiz?' data-tahsissiz':''}>${turH(t,enc)}<td>${ic}</td><td></td><td class="r is">${ataBtn}</td></tr>`;
     } else z.kendi.forEach((x,i)=>{
-      h+=`<tr data-tur="${esc(enc)}" data-ths="${esc(x.gid+'|'+x.aid)}">${i?`<td colspan="4" style="${td2}"></td>`:turH(t,enc)}<td style="${td2}">${arac(x)}${bolumUyar(x)}</td><td style="${td2}">${durum(x)}</td><td style="${td2};white-space:nowrap;text-align:right">${islem(x)}${i===z.kendi.length-1&&ataBtn?' '+ataBtn:''}</td></tr>`;
+      h+=`<tr data-tur="${esc(enc)}" data-ths="${esc(x.gid+'|'+x.aid)}">${i?`<td colspan="4"></td>`:turH(t,enc)}<td>${arac(x)}${bolumUyar(x)}</td><td>${durum(x)}</td><td class="r is">${islem(x)}${i===z.kendi.length-1&&ataBtn?' '+ataBtn:''}</td></tr>`;
       if(window._thsEdit===(x.gid+'|'+x.aid)) h+=thsEditH(x,7); });
     if(acik) h+=thsFormH(t,enc,7); });
-  if(artan.length){ h+=`<tr><td colspan="7" style="${td2};background:var(--light);font-weight:800;font-size:.68rem" id="thsTekArtan">Listedeki turlara bağlı olmayan tahsisler · ${artan.length}</td></tr>`;
-    artan.forEach(x=>{ h+=`<tr data-ths="${esc(x.gid+'|'+x.aid)}"><td style="${td2};white-space:nowrap"><b>${_fmtDateTR(x.bas).slice(0,5)} → ${_fmtDateTR(x.bit).slice(0,5)}</b></td><td style="${td2}"><b>${esc(x.tur)}</b></td><td style="${td2};text-align:right"><b>${esc(String(x.pax||''))}</b></td><td style="${td2}">${esc(x.reh)||'—'}</td><td style="${td2}">${arac(x)}${bolumUyar(x)}</td><td style="${td2}">${durum(x)}</td><td style="${td2};white-space:nowrap;text-align:right">${islem(x)}</td></tr>`;
+  if(artan.length){ h+=`<tr class="ogr"><td colspan="7" id="thsTekArtan">Listedeki turlara bağlı olmayan tahsisler · ${artan.length}</td></tr>`;
+    artan.forEach(x=>{ h+=`<tr data-ths="${esc(x.gid+'|'+x.aid)}"><td class="nw"><b>${_fmtDateTR(x.bas).slice(0,5)} → ${_fmtDateTR(x.bit).slice(0,5)}</b></td><td><b>${esc(x.tur)}</b></td><td class="r"><b>${esc(String(x.pax||''))}</b></td><td>${esc(x.reh)||'—'}</td><td>${arac(x)}${bolumUyar(x)}</td><td>${durum(x)}</td><td class="r is">${islem(x)}</td></tr>`;
       if(window._thsEdit===(x.gid+'|'+x.aid)) h+=thsEditH(x,7); }); }
   return h+'</table></div></div>';
+}
+function _thsSuzAcKapa(){ window._thsSuzAcik=!window._thsSuzAcik; renderOpsTahsis(); }
+// G-097: sayfanın tek ana işi — sıradaki tahsissiz turun atama formunu açar (form ve kayıt eskisiyle aynı: thsFormAc)
+function _thsIlkAta(){ const r=document.querySelector('#thsTekT tr[data-tahsissiz]'); if(!r){ showToast('Bu aralıkta tahsissiz tur yok','info'); return; } if(window._thsAcik!==r.dataset.tur) thsFormAc(r.dataset.tur); const y=document.getElementById('ths_firma'); if(y){ try{ y.scrollIntoView({block:'center'}); y.focus(); }catch(e){} }
 }
 // ═══ TRANSFER — TAHSİS BÖLÜMÜ, ATAMA, INFO PDF (G-007: önceki "v813: TUR HESAPLAŞMALARI" bölümünden ayrı başlık) ═══
 // v904 (G-036): SEÇİLİ GÜNÜN (ya da aralığın) tahsis kayıtları — klasik görünümün alt tablosundaki bilgiler aynen (v898 _trTahsisBolumHTML).
@@ -33037,8 +33492,8 @@ function _trTahsisGunL(){
   L.sort((a,b)=>String(a.bas).localeCompare(String(b.bas)));
   return L;
 }
-function _trTahsisGunH(){
-  const L=_trTahsisGunL(); if(!L.length) return '';
+function _trTahsisGunH(genis){
+  const L=_trTahsisGunL(); if(genis) return _trTahsisSeritH(L); if(!L.length) return '';
   const th2='background:#0369a1;color:#fff;padding:4px 9px;font-size:.62rem;text-align:left;white-space:nowrap';
   const td2='padding:4px 9px;font-size:.76rem;border-bottom:1px solid var(--border)';
   return `<details id="trTahsisBolum" ${window._trThsAcik?'open':''} ontoggle="window._trThsAcik=this.open" style="margin:10px 14px 12px;border:1.5px solid var(--border);border-radius:10px;padding:8px 12px">
@@ -33052,6 +33507,21 @@ function _trTahsisGunH(){
       <td style="${td2};font-size:.7rem;color:var(--muted)">${esc(t.not)}</td>
       <td style="${td2};white-space:nowrap"><button class="btn btn-outline btn-sm" onclick="trTahsisDosya('${t.gid}')" title="Tur dosyasının Araçlar sekmesini açar — tahsisi orada düzeltirsin">🔧 Tahsisi düzelt</button></td></tr>`).join('')}
     </table></div></details>`;
+}
+// G-096: >980 px — "Günün tahsisleri · N" tablonun altında TEK şerit (çizim); açılınca aynı bilgiler (başlangıç · bitiş · tur · firma · araç · plaka / şoför · pax · rehber · gönderim · program / iç not · düzelt).
+function _trTahsisSeritH(L){
+  const sag=!L.length?'tur aracı ayrılmamış':((_trUst.firma?_trUst.firma+' süzgeci':'tüm firmalar')+' — tur dosyalarından atananlar');
+  if(!L.length) return `<div class="trg-ths bos" id="trTahsisBolum"><div class="trg-ths-b"><span>Günün tahsisleri · 0</span><span class="mut">${sag}</span></div></div>`;
+  return `<details class="trg-ths" id="trTahsisBolum" ${window._trThsAcik?'open':''} ontoggle="window._trThsAcik=this.open">
+    <summary class="trg-ths-b"><span>Günün tahsisleri · ${L.length}</span><span class="mut">${esc(sag)}</span></summary>
+    <div class="trg-ths-t"><table><thead><tr><th>Başlangıç</th><th>Bitiş</th><th>Tur</th><th>Firma</th><th>Araç</th><th>Plaka / Şoför</th><th>Pax</th><th>Rehber</th><th>Gönderim</th><th title="Program + iç not — iç not yalnız ekranda görünür, belgeye çıkmaz">Program / İç not</th><th></th></tr></thead><tbody>
+    ${L.map(t=>`<tr><td><b>${_fmtDateTR(t.bas)}</b></td><td>${_fmtDateTR(t.bit)}</td><td><b>${esc(t.tur)}</b>${t.gorev?`<small>${esc(t.gorev)}</small>`:''}</td><td>${esc(t.firma)||'<span class="uy">firma yok</span>'}</td><td>${esc(t.arac)}</td>
+      <td>${t.plaka?`<b>${esc(t.plaka)}</b>`:'<span class="uy">plaka bekliyor</span>'}${t.sofor?` · ${esc(t.sofor)}`:''}${t.stel?` <span class="mut">${esc(t.stel)}</span>`:''}</td>
+      <td><b>${esc(String(t.pax||''))}</b></td><td>${esc(t.reh)||'—'}</td>
+      <td>${t.gon?(t.gon==='YENI'?'<span class="trc-bd r">Yeni — gönderilmedi</span>':`<span class="trc-bd g">Gönderildi</span> <span class="mut">${new Date(+t.gon.split('|')[1]).toLocaleDateString('tr-TR')}</span>`):'<span class="mut">—</span>'}</td>
+      <td class="mut">${esc(t.not)}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="trTahsisDosya('${t.gid}')" title="Tur dosyasının Araçlar sekmesini açar — tahsisi orada düzeltirsin">Tahsisi düzelt</button></td></tr>`).join('')}
+    </tbody></table></div></details>`;
 }
 function trTahsisDosya(gid){ try{ opsTdAc(gid); _tdTab='arac'; opsTab('grup',true); renderOpsGrup(); }catch(e){} }
 function _trDetayAc(id){
@@ -33332,7 +33802,7 @@ function _trPanEnc(rows){ return rows.map(r=>encodeURIComponent(r.id)).join('~')
 // Seçimin özeti: "3 transfer · 41 pax" + "19.12 · PC5047 06:15 · AYT → 2 otel"
 function _trPanOzet(rows){ const pax=rows.reduce((t,r)=>t+(+r.pax||0),0); const u=f=>[...new Set(rows.map(f).map(x=>String(x||'').trim()).filter(Boolean))];
   const yer=L=>L.length===1?L[0].split(' · ')[0]:(L.length?L.length+' yer':'—'); const gun=u(r=>r.tarih).map(t=>_fmtDateTR(t).slice(0,5)); const uc=u(r=>[r.ucus,r.saat].filter(Boolean).join(' '));
-  return {baslik:rows.length+' transfer · '+pax+' pax',alt:[gun.join(' / '),uc.length===1?uc[0]:(uc.length>1?uc.length+' uçuş':''),yer(u(r=>_trYerAd(r.nereden)))+' → '+yer(u(r=>_trYerAd(r.nereye)))].filter(Boolean).join(' · '),pax}; }
+  return {baslik:rows.length+' transfer seçili · '+pax+' pax',alt:[gun.join(' / '),uc.length===1?uc[0]:(uc.length>1?uc.length+' uçuş':''),yer(u(r=>_trYerAd(r.nereden)))+' → '+yer(u(r=>_trYerAd(r.nereye)))].filter(Boolean).join(' · '),pax}; }
 function _trPanModSet(m){ window._trPanMod=(m==='ayri')?'ayri':'birlesik'; window._trAbSnapOnce=_trAbSnapAl(); _trRenderAtabar(); }
 // "Ata" düğmesi: seçilen kipe göre ESKİ çubuğun düğmeleriyle aynı fonksiyon
 function _trPanAta(){ const rows=_trPanSecili(); const grp=[...new Set(rows.map(r=>r.grup).filter(Boolean))]; const karma=grp.length===1&&rows.some(r=>!r.grup)&&rows.some(r=>r.grup);
@@ -33355,7 +33825,7 @@ function _trPanSor(devam){ if(!_trGenis()||!_trPanKirli()) return false; showCon
 function _trPanKapat(){ if(!_trSel.size) return; if(_trPanSor(()=>_trSecTemizle())) return; _trSecTemizle(); }
 // ↑ ↓ : kartlar arasında gez — panel sıradaki kartın bilgisiyle dolar
 function _trPanGez(yon){ const S=window._trKartSira||[]; if(!S.length||!_trSel.size) return false; let i=-1; S.forEach((U,k)=>{ if(U.some(id=>_trSel.has(id))) i=(yon>0?k:(i<0?k:i)); }); if(i<0) return false; const j=i+yon; if(j<0||j>=S.length) return false;
-  const git=()=>{ _trSel.clear(); S[j].forEach(id=>_trSel.add(id)); window._trPanIlk=null; renderOpsTransfer(); try{ const el=document.querySelector('#opsPane_transfer .list .row.sel'); el&&el.scrollIntoView({block:'nearest'}); }catch(e){} };
+  const git=()=>{ _trSel.clear(); S[j].forEach(id=>_trSel.add(id)); window._trPanIlk=null; renderOpsTransfer(); try{ const el=document.querySelector('#opsPane_transfer .list .trc.sel,#opsPane_transfer .list .row.sel'); el&&el.scrollIntoView({block:'nearest'}); }catch(e){} };
   if(_trPanSor(git)) return true; git(); return true; }
 document.addEventListener('keydown',e=>{ try{
   if(!_trSel.size||!document.getElementById('trPanel')||e.ctrlKey||e.metaKey||e.altKey) return;
@@ -33367,52 +33837,73 @@ document.addEventListener('keydown',e=>{ try{
 function _trPanTurDosyasi(){ const r=_trPanSecili()[0]; if(!r||!r.pkgId||!r.kalkis){ showToast('Bu transferin tur dosyası yok','error'); return; } const git=()=>{ let b; try{ b=_trSatirBolum(r)||undefined; }catch(e){} try{ opsOpen(r.pkgId,r.kalkis,b); }catch(e){} }; if(_trPanSor(git)) return; git(); }
 // Salt-okunur rol: panel alanları kilitli (liste doldurulduktan SONRA çağrılır)
 function _trPanSalt(bar){ if(_trYazar()) return; bar.querySelectorAll('#trPanel input,#trPanel select,#trPanel textarea').forEach(el=>{ el.disabled=true; }); }
+// G-096: panel çizimdeki düzende — başlık "N transfer seçili · N pax" + "Seçimi kaldır"; Seçilenler; birleştirme önerisi; Araç; Depar saati; Özel alış / bırakış; Not; "Birleştir ve ata" + "Ayrı ayrı ata"; Belgeler.
+// Alan kimlikleri ve yazdıkları yer G-074'teki gibi. Satırdan kalkan işler burada: satır satır depar (_trDeparElle), yolcular ve uçuşlar (_trDetayAc), görev listesi (PDF), rehbere WhatsApp, tur yürüyüşü ↔ transfer.
+function _trPanAtaKip(m){ window._trPanMod=(m==='ayri')?'ayri':'birlesik'; _trPanAta(); }
 function _trRenderPanel(bar,rows,pax,T){
   const yazar=_trYazar(); const grp=[...new Set(rows.map(r=>r.grup).filter(Boolean))];
   const hepsiBos=!grp.length, birlesikTek=grp.length===1&&rows.every(r=>r.grup===grp[0])&&rows.length>1, karma=grp.length===1&&rows.some(r=>!r.grup)&&rows.some(r=>r.grup);
   const tekAtanmis=grp.length===1&&rows.length===1&&!!rows[0].grup; const tekGorev=birlesikTek||tekAtanmis; const gr=tekGorev?((getTransfer().gruplar||{})[grp[0]]||{}):null;
-  const O=_trPanOzet(rows); const enc=_trPanEnc(rows); const mod=window._trPanMod==='ayri'?'ayri':'birlesik'; const cok=rows.length>1&&!tekGorev;
+  const O=_trPanOzet(rows); const enc=_trPanEnc(rows); const cok=rows.length>1&&!tekGorev;
   const F=(lbl,inner,cls)=>`<label class="yp-f${cls?' '+cls:''}"><span>${lbl}</span>${inner}</label>`;
   const dugme=(txt,fn,title,cls,id)=>`<button type="button" class="btn ${cls||'btn-outline'} btn-sm"${id?` id="${id}"`:''} onclick="${fn}" title="${title||''}">${txt}</button>`;
-  const sec=rows.slice().sort((a,b)=>String(a.tarih).localeCompare(String(b.tarih))||String(a.saat||'').localeCompare(String(b.saat||''))).map(r=>{ let dh={}; try{ dh=_trDeparHesap(r)||{}; }catch(e){} const otel=_trYerAd((r.tip==='G'||r.tip==='ARAG')?r.nereye:r.nereden);
-    return `<li><span class="s">${esc(dh.saat||r.saat||'—')}</span><span class="o">${esc(String(otel||'—').split(' · ')[0])}</span><span class="k">${esc(trGorunenKod(r))}${r.bolum?' G'+esc(r.bolum):''}${r.grup?' · '+esc(_trKodOf(r.grup)):''}</span><b>${r.pax||0}</b></li>`; }).join('');
-  const fark=cok?_trBirlesimFark(rows):''; const kapasiteUy=cok&&mod==='birlesik'?'Birleştirilirse seçilenler TEK görev olur — tek araç.':(cok?'Her transfer ayrı görev olur — aynı araç bilgisi kopyalanır.':'');
-  const depH=[...new Set(rows.map(r=>{ try{ return (_trDeparHesap(r)||{}).saat||''; }catch(e){ return ''; } }).filter(Boolean))];
+  const sirali=rows.slice().sort((a,b)=>String(a.tarih).localeCompare(String(b.tarih))||String(a.saat||'').localeCompare(String(b.saat||'')));
+  const depOf=r=>{ try{ return _trDeparHesap(r)||{}; }catch(e){ return {}; } }; const otelOf=r=>String(_trYerAd((r.tip==='G'||r.tip==='ARAG')?r.nereye:r.nereden)||'—').split(' · ')[0];
+  const sec=sirali.map(r=>{ const dh=depOf(r);
+    return `<li><span class="s">${esc(dh.saat||r.saat||'—')}</span><span class="o">${esc(otelOf(r))}</span><span class="k">${esc(trGorunenKod(r))}${r.bolum?' G'+esc(r.bolum):''}${r.ucus?' · '+esc(r.ucus):''}${r.grup?' · '+esc(_trKodOf(r.grup)):''}</span><b>${r.pax||0}</b></li>`; }).join('');
+  const fark=cok?_trBirlesimFark(rows):'';
+  let oneri='';
+  if(cok&&fark) oneri=`<div class="yp-uyari" id="trPanFark">${esc(fark.split('\n\n')[0]).replace(/\n/g,'<br>')}</div>`;
+  else if(cok){ const D=[]; sirali.map(r=>({o:otelOf(r),s:depOf(r).saat||''})).sort((a,b)=>String(a.s).localeCompare(String(b.s))).forEach(z=>{ if(!D.some(y=>y.o===z.o)) D.push(z); });
+    oneri=`<div class="yp-uyari" id="trPanOneri">${D.length>1?`Aynı uçuş, ${D.length} otel. Tek araca birleştirilirse sıra: ${D.map(z=>esc(z.o+(z.s?' '+z.s:''))).join(' → ')}.`:'Aynı uçuş, aynı otel. Birleştirilirse seçilenler tek görev olur — tek araç.'}</div>`; }
+  const depH=[...new Set(rows.map(r=>depOf(r).saat||'').filter(Boolean))];
   const ovr=k=>[...new Set(rows.map(r=>String(r[k]||'').trim()).filter(Boolean))];
   const onayli=rows.length&&rows.every(r=>r.onay), atanmis=rows.length&&rows.every(r=>r.grup);
+  const onayD=yazar&&atanmis?dugme(onayli?'Onayı geri al':'Onayla',tekGorev?`_trOnayGrup('${esc(grp[0])}')`:`_trOnayCoklu('${enc}')`,'','','trPanOnay'):'';
   let ana='';
   if(!yazar) ana='<span class="yp-not">Bu bölümde yalnızca görüntüleme yetkiniz var.</span>';
-  else if(tekGorev) ana=dugme('Kaydet',`_trPanKaydet('${esc(grp[0])}')`,'Formdaki değişiklikleri bu göreve yaz (görev kodu korunur)','btn-primary','trPanAta')+(birlesikTek?dugme('Ayır',`_trAtamaKaldirCoklu('${enc}')`,'Atamaları kaldır — transferler yeniden ayrı görünür'):dugme('Atamayı kaldır',`_trAtamaKaldir('${esc(rows[0].id)}')`));
-  else ana=dugme(rows.length===1?'Ata':(mod==='ayri'?'Ayrı ayrı ata':'Birleştir ve ata'),'_trPanAta()',rows.length===1?'Seçili transfere görev oluştur ve ata':(mod==='ayri'?'Her transfer ayrı görev — aynı araç bilgisi kopyalanır':(karma?'Normal transferleri mevcut birleşik göreve ekler':'Seçilenler TEK görev olur — tek araç')),'btn-primary','trPanAta');
+  else if(tekGorev) ana=dugme('Kaydet',`_trPanKaydet('${esc(grp[0])}')`,'Formdaki değişiklikleri bu göreve yaz (görev kodu korunur)','btn-primary','trPanAta')+onayD+(birlesikTek?dugme('Ayır',`_trAtamaKaldirCoklu('${enc}')`,'Atamaları kaldır — transferler yeniden ayrı görünür','','trPanAyir'):dugme('Atamayı kaldır',`_trAtamaKaldir('${esc(rows[0].id)}')`,'','','trPanKaldir'));
+  else if(rows.length===1) ana=dugme('Ata','_trPanAta()','Seçili transfere görev oluştur ve ata','btn-primary','trPanAta');
+  else ana=dugme('Birleştir ve ata',"_trPanAtaKip('birlesik')",karma?'Normal transferleri mevcut birleşik göreve ekler':'Seçilenler TEK görev olur — tek araç','btn-primary','trPanAta')+dugme('Ayrı ayrı ata',"_trPanAtaKip('ayri')",'Her transfer ayrı görev — aynı araç bilgisi kopyalanır','','trPanAyri')+onayD;
+  const tekR=rows.length===1?rows[0]:null;
+  const depSatir=rows.length>1?`<div class="yp-deps" id="trPanDeps"><div class="yp-not">Transferlere ayrı ayrı depar saati (yazınca hemen kaydedilir; boş = otomatik):</div>${sirali.map(r=>{ const dh=depOf(r); const man=!!(r.deparMan&&r.depar&&!r.deparGrup); return `<label><span>${esc(otelOf(r))}${r.ucus?' · '+esc(r.ucus):''}</span><input value="${esc(dh.saat||'')}" placeholder="ss:dd" inputmode="numeric" class="${man?'man':''}" title="${man?'Elle girildi':'Otomatik — elle girmek için yaz'}" aria-label="${esc(otelOf(r))} depar saati" onchange="_trDeparElle('${esc(r.id)}',this.value)" onkeydown="if(event.key==='Enter')this.blur()"></label>`; }).join('')}</div>`:'';
+  let sj=[]; try{ sj=[...new Set(rows.flatMap(r=>_trRezvNot(r)))]; }catch(e){}
   bar.innerHTML=`<div class="yp-ic" id="trPanel">
-    <div class="yp-bas"><div><h3 id="trPanBaslik">${tekGorev?esc(_trKodOf(grp[0]))+' · ':''}${O.baslik}</h3><div class="yp-alt-y" id="trPanAlt">${esc(O.alt)}</div></div><button type="button" class="yp-kapat" onclick="_trPanKapat()" aria-label="Paneli kapat" title="Paneli kapat (Esc)">✕</button></div>
-    ${cok?`<div class="yp-kip" role="radiogroup" aria-label="Atama biçimi"><button type="button" role="radio" aria-checked="${mod==='birlesik'}" class="${mod==='birlesik'?'on':''}" onclick="_trPanModSet('birlesik')">Birleştir ve ata</button><button type="button" role="radio" aria-checked="${mod==='ayri'}" class="${mod==='ayri'?'on':''}" onclick="_trPanModSet('ayri')">Ayrı ayrı ata</button></div><div class="yp-not">${kapasiteUy}</div>`:''}
-    ${fark&&mod==='birlesik'?`<div class="yp-uyari" id="trPanFark">${esc(fark.split('\n\n')[0]).replace(/\n/g,'<br>')}</div>`:''}
+    <div class="yp-bas"><div><h3 id="trPanBaslik">${tekGorev?esc(_trKodOf(grp[0]))+' · ':''}${O.baslik}</h3><div class="yp-alt-y" id="trPanAlt">${esc(O.alt)}</div></div><button type="button" class="yp-kapat" onclick="_trPanKapat()" title="Seçimi kaldır (Esc)">Seçimi kaldır</button></div>
     <div class="yp-bol">Seçilenler</div><ul class="yp-sec" id="trPanSec">${sec}</ul>
+    ${oneri}
     <div class="yp-bol">Araç <span id="trSecPax" class="cap">${pax} pax</span></div>
     <div class="yp-f2">
-      ${F('Firma',`<select id="trFirma" onchange="_trAracDoldur()"><option value="">Seç…</option>${(T.aracFirmalari||[]).map(x=>`<option>${esc(x.ad)}</option>`).join('')}</select>`)}
+      ${F('Taşımacı',`<select id="trFirma" onchange="_trAracDoldur()"><option value="">Seç…</option>${(T.aracFirmalari||[]).map(x=>`<option>${esc(x.ad)}</option>`).join('')}</select>`)}
       ${F('Araç tipi',`<select id="trArac" onchange="_trKapKontrol()"><option value="">Araç…</option></select>`)}
+      ${tekGorev?F('Plaka',`<input id="tpPlaka" value="${esc(gr.plaka||'')}" placeholder="taşımacı bildirecek">`)+F('Şoför',`<input id="tpSoforAd" value="${esc(gr.soforAd||'')}" placeholder="—">`)+F('Şoför telefonu',`<input id="tpSoforTel" value="${esc(gr.soforTel||'')}" placeholder="—" inputmode="tel">`,'yp-tam'):`<div class="yp-not yp-tam" id="trPanAracNot">Plaka, şoför ve telefon atamadan sonra girilir.</div>`}
       ${F('2. araç',`<select id="trArac2" onchange="_trKapKontrol()"><option value="">yok</option></select>`)}
       ${F('Tarife',`<select id="trTarife" title="Fiyat kaynağı — Otomatik: güzergâh tarifesinden"><option value="">Otomatik</option></select>`)}
-      ${tekGorev?F('Plaka',`<input id="tpPlaka" value="${esc(gr.plaka||'')}" placeholder="taşımacı bildirecek">`)+F('Şoför',`<input id="tpSoforAd" value="${esc(gr.soforAd||'')}" placeholder="—">`)+F('Şoför telefonu',`<input id="tpSoforTel" value="${esc(gr.soforTel||'')}" placeholder="—" inputmode="tel">`):`<div class="yp-not yp-tam" id="trPanAracNot">Plaka, şoför ve telefon atamadan sonra girilir.</div>`}
-      ${F('Rehber',`<select id="trRehber"><option value="">—</option>${(T.rehberler||[]).map(x=>`<option>${esc(x.ad)}</option>`).join('')}</select>`)}
+      ${F('Rehber',`<select id="trRehber"><option value="">—</option>${(T.rehberler||[]).map(x=>`<option>${esc(x.ad)}</option>`).join('')}</select>`,'yp-tam')}
     </div>
     <div class="yp-bol">Depar saati</div>
-    <div class="yp-f2">${F('Hesaplanan',`<input id="trPanDepH" value="${esc(depH.length===1?depH[0]:(depH.length?'satır bazlı farklı':'—'))}" readonly tabindex="-1">`)}${F('Elle (isteğe bağlı)',`<input id="trDepar" placeholder="boş = otomatik" inputmode="numeric">`)}</div>
+    <div class="yp-f2">${F('Hesaplanan',`<input id="trPanDepH" value="${esc(depH.length===1?depH[0]:(depH.length?'satır bazlı farklı':'—'))}" readonly tabindex="-1">`)}${F(rows.length>1?'Elle — hepsine (isteğe bağlı)':'Elle (isteğe bağlı)',`<input id="trDepar" placeholder="ss:dd" inputmode="numeric">`)}</div>
+    ${yazar?depSatir:''}
     <div class="yp-bol">Özel alış / bırakış yeri</div>
-    <div class="yp-sira">${yazar?dugme('Alış yerini değiştir',`_trYerAc('${enc}','nereden',1)`,'Seçili bütün transferlere yazılır','','trPanAlis')+dugme('Bırakış yerini değiştir',`_trYerAc('${enc}','nereye',1)`,'Seçili bütün transferlere yazılır','','trPanBirakis'):''}</div>
+    <div class="yp-sira">${yazar?dugme('Alış yeri değiştir',`_trYerAc('${enc}','nereden',1)`,'Seçili bütün transferlere yazılır','','trPanAlis')+dugme('Bırakış yeri değiştir',`_trYerAc('${enc}','nereye',1)`,'Seçili bütün transferlere yazılır','','trPanBirakis'):''}</div>
     ${ovr('ovrNereden').length||ovr('ovrNereye').length?`<div class="yp-not" id="trPanOvr">${ovr('ovrNereden').length?'Alış (elle): <b>'+ovr('ovrNereden').map(esc).join(' / ')+'</b>':''}${ovr('ovrNereden').length&&ovr('ovrNereye').length?' · ':''}${ovr('ovrNereye').length?'Bırakış (elle): <b>'+ovr('ovrNereye').map(esc).join(' / ')+'</b>':''}</div>`:''}
-    <div class="yp-bol">Not</div>
-    ${F('Transfer notu',`<input id="trSecNot" placeholder="iç hat, T1…">`,'yp-tam')}
+    <div class="yp-bol">Not (taşımacıya gider)</div>
+    ${F('Transfer notu',`<input id="trSecNot" placeholder="örn. 2 tekerlekli sandalye">`,'yp-tam')}
+    ${sj.length?`<div class="yp-not" id="trPanSjNot">Operatör notu: <b>${sj.map(esc).join(' / ')}</b></div>`:''}
     <div class="yp-not" id="trPanNotBilgi">Çıktığı belgeler: Taşımacı Excel / PDF, WhatsApp (aynı Excel), Klasik iş listesi, Seçili Excel, Günün görev listeleri, Rehbere iş listesi. Info PDF ve Rehber mesajına çıkmaz.</div>
     ${F('Güzergâh notu',`<input id="trGuzergah" placeholder="…">`,'yp-tam')}
     <div class="yp-not" id="trPanGuzBilgi">Yalnız “Günün görev listeleri (PDF)” başlığına çıkar; araç atanırken kaydedilir. Taşımacıya ve rehbere giden diğer belgelerde yoktur.</div>
-    <div class="yp-ana">${ana}${yazar?dugme('Sadece notu kaydet','_trNotToplu()','Araç atamadan yalnız not yazar'):''}</div>
-    <div class="yp-bol">Onay ve belgeler</div>
-    <div class="yp-sira yp-alt">${yazar&&atanmis?dugme(onayli?'Onayı geri al':'Onayla',tekGorev?`_trOnayGrup('${esc(grp[0])}')`:`_trOnayCoklu('${enc}')`,'','','trPanOnay'):''}${dugme('Info PDF',"_trInfoDilSor('')",'Seçili uçuş transferleri için Abreise / Anreise Information PDF — dil seçilir')}${dugme('Seçili Excel','_trExcelSecili()','Yalnız seçili transferleri Excel indir')}${dugme('Tur dosyasını aç','_trPanTurDosyasi()','İlk seçili transferin tur dosyası','','trPanDosya')}</div>
+    <div class="yp-ana">${ana}${yazar?dugme('Sadece notu kaydet','_trNotToplu()','Araç atamadan yalnız not yazar','','trPanNot'):''}</div>
+    <div class="yp-bol">Belgeler</div>
+    <div class="yp-sira yp-alt">${dugme('Info PDF',"_trInfoDilSor('')",'Seçili uçuş transferleri için Abreise / Anreise Information PDF — dil seçilir')}${dugme('Seçili Excel','_trExcelSecili()','Yalnız seçili transferleri Excel indir')}${dugme('Tur dosyasını aç','_trPanTurDosyasi()','İlk seçili transferin tur dosyası','','trPanDosya')}${dugme('Yolcular ve uçuşlar',rows.length>1?`_trDetayCoklu('${enc}')`:`_trDetayAc('${esc(rows[0]?rows[0].id:'')}')`,'Seçili transferlerin yolcu ve uçuş dökümü','','trPanDetay')}${tekGorev?dugme('Görev listesi (PDF)',`_trPrintGrup('${esc(grp[0])}')`,'Bu görevin yazdırılabilir listesi','','trPanGorevPdf')+dugme('Rehbere WhatsApp',`trRehberWa('${esc(grp[0])}')`,'Görevi rehbere WhatsApp ile gönder','','trPanRehWa'):''}${yazar&&tekR&&tekR.tip==='TUR'?dugme(tekR.trf?'Tur yürüyüşüne dön':'Transfer olarak işle',`_trTipTog('${esc(tekR.id)}')`,'Tur yürüyüşü satırını transfer gibi (ya da tersine) işle','','trPanTip'):''}</div>
   </div>`;
 }
+// G-096: seçim yokken de panel yerinde durur (≥1440 px): ne yapılacağını ve günün kısa özetini söyler. Dar pencerede görünmez (show sınıfı yok).
+function _trPanBosH(){ let L=[]; try{ L=_trGorunur().filter(x=>!x.ertesi); }catch(e){} const A=L.filter(x=>_trAcikMi(x.r)); const pax=L.reduce((t,x)=>t+(+x.r.pax||0),0);
+  const enErken=K=>{ const S=K.map(x=>x.dh&&x.dh.saat).filter(Boolean).sort((a,b)=>_dk(a)-_dk(b)); return S[0]||'—'; };
+  return `<div class="yp-ic yp-bos" id="trPanBos"><div class="yp-bas"><div><h3>Bir ya da birkaç transfer seç</h3><div class="yp-alt-y">Atama, depar saati, alış / bırakış yeri, not ve belgeler burada yapılır. Satıra tıkla ya da kutuyu işaretle; ↑ ↓ ile satırlar arasında gezilir.</div></div></div>
+    <div class="yp-bol">Günün özeti</div>
+    <ul class="yp-ozet"><li><span>Transfer</span><b>${L.length}</b></li><li class="${A.length?'bad':''}"><span>Atanmamış</span><b>${A.length}</b></li><li><span>En erken depar</span><b>${esc(enErken(L))}</b></li>${A.length?`<li><span>En erken atanmamış depar</span><b>${esc(enErken(A))}</b></li>`:''}<li><span>Yolcu</span><b>${pax}</b></li></ul></div>`; }
 function _trAbOnDoldur(rows){
   try{
     const grp=[...new Set(rows.map(r=>r.grup).filter(Boolean))]; if(grp.length!==1||rows.some(r=>!r.grup)) return false;
@@ -33440,7 +33931,7 @@ function _trAbSnapUygula(sn){ try{ if(!sn||sn.sel!==[..._trSel].sort().join('|')
   ['trArac','trArac2','trTarife'].forEach(id=>{ if(E(id)&&sn.v[id]) E(id).value=sn.v[id]; });
   ['trDepar','trSecNot','trGuzergah'].forEach(id=>{ if(E(id)&&sn.v[id]) E(id).value=sn.v[id]; });
   try{ _trKapKontrol(); }catch(e){} }catch(e){} }
-function _trRenderAtabar(){ const bar=document.getElementById('trAtabar'); if(!bar) return; if(!_trSel.size){ bar.classList.remove('show'); bar.innerHTML=''; window._trAbSnap=null; window._trPanSel=null; return; } bar.classList.add('show');
+function _trRenderAtabar(){ const bar=document.getElementById('trAtabar'); if(!bar) return; if(!_trSel.size){ bar.classList.remove('show'); bar.innerHTML=_trGenis()?_trPanBosH():''; window._trAbSnap=null; window._trPanSel=null; return; } bar.classList.add('show');
   let _snap=_trAbSnapAl()||window._trAbSnapOnce||null; window._trAbSnapOnce=null; // v805: yeniden çizimde form değerleri korunur
   { const sk=[..._trSel].sort().join('|'); if(_trGenis()&&window._trPanSel!=null&&window._trPanSel!==sk) _snap=null; window._trPanSel=sk; } // G-074: panelde seçim DEĞİŞİNCE önceki kartın değerleri yeni karta taşınmaz (değişiklik varsa önce sorulur)
   const _bitir=()=>{ if(_snap) _trAbSnapUygula(_snap); };
