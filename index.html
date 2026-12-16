@@ -4014,6 +4014,31 @@ table.rzot .rzot-sil:hover{color:var(--danger,#b91c1c)}
   table.rzot tr.rzl-bos td{display:block;width:100%}
 }
 
+/* ═══ Rötuş (v980): sayfa sekme çubukları kaydırınca görünür kalır (yapışkan; dolu arka plan, altında ince çizgi) ═══
+   --yap-ust = üst çubuğun (telefonda + sabit departman şeridinin) alt kenarı. Ortak departman çubuğunun kuralı yeni kabuk bloğunda. */
+:root{--yap-ust:var(--nav-h)}
+@media(max-width:980px){:root{--yap-ust:calc(var(--nav-h) + 54px)} html.pwa{--yap-ust:calc(var(--nav-h) + 54px + max(env(safe-area-inset-top),24px))}}
+.bgn-tabs{position:sticky;top:var(--yap-ust);z-index:40;background:var(--light)}
+.card.ynp-bas{position:sticky;top:var(--yap-ust);z-index:40}
+.td-tabs{position:sticky;top:var(--yap-ust);z-index:30;background:var(--light);border-bottom:1px solid var(--border)}
+.rzmet .l .rzmet-ip{font-weight:500;color:var(--muted);white-space:nowrap}
+.bg-kart .bg-nsk{font-size:12px;color:var(--muted);padding:10px 0 0}
+.bg-kart .bg-nsk a{color:var(--muted);text-decoration:none;cursor:pointer}
+.bg-kart .bg-nsk a:hover{text-decoration:underline}
+.bg-det.bg-ns{padding:4px 10px;max-height:none}
+
+/* ═══ G-115: bulutta olmayan kayıtlar — rozet, pencere, kilitli ürün şeridi ═══ */
+.esk-rozet{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#f3f4f6;border:1px solid #d1d5db;color:#6b7280;font-size:11px;font-weight:700;white-space:nowrap;vertical-align:middle}
+.esk-kutu{max-width:860px;width:calc(100vw - 24px)}
+.esk-say{font-size:14px;margin:0 0 6px}
+.esk-acik{font-size:13px;color:var(--muted);margin:0 0 10px;line-height:1.45}
+.esk-acik.esk-hata{color:var(--danger);font-weight:700}
+.esk-b{font-size:13px;font-weight:800;margin:14px 0 6px}
+.esk-t{width:100%;font-size:13px}
+.esk-t td,.esk-t th{padding:6px 8px;text-align:left}
+.esk-dug{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.esk-serit{margin:0 0 10px;padding:9px 12px;border-radius:9px;background:#f3f4f6;border:1px solid #d1d5db;color:#374151;font-size:13px;font-weight:700}
+@media (max-width:980px){.esk-dug .btn{flex:1 1 100%;margin-left:0!important;min-height:44px}.esk-t{display:block;overflow-x:auto}}
 /* ═══ G-113: rezervasyon kartları sayfanın dışına taşınınca da salt-okunur kalır (.page.ro-lock'un kart üstündeki eşi) ═══ */
 .rz-kilit input,.rz-kilit select,.rz-kilit textarea{pointer-events:none!important;background:var(--light)!important;color:var(--muted)!important;cursor:default}
 .rz-kilit .btn-primary,.rz-kilit .btn-success,.rz-kilit .btn-danger,.rz-kilit .add-btn,.rz-kilit .res-addrow,.rz-kilit .rowdel,.rz-kilit .row-del,.rz-kilit label.btn,.rz-kilit .rz-yaz{display:none!important}
@@ -4023,6 +4048,13 @@ table.rzot .rzot-sil:hover{color:var(--danger,#b91c1c)}
 
 /* ═══ G-049: YENİ KABUK 1 — ince menü şeridi + üstte sekmeler. Hepsi html.kbk2 altında; sınıf >980 px'te herkese eklenir (G-051), ≤980 px'te hiç eklenmez ═══ */
 html.kbk2 body{padding-left:72px}
+/* Rötuş (v980): departman sekme çubuğu kaydırınca üst çubuğun altına YAPIŞIR. Başlık (h1 + alt satır) yukarı kayıp gizlenir: --kbk-bas = başlığın yüksekliği,
+   --kbk-yap = yapışan şeridin yüksekliği (ikisini _kbkGuncelle ölçer). Üst çubuğa göre yapışan öteki öğeler şeridin altına iner. */
+html.kbk2 #kbkSekme{position:sticky;top:calc(var(--nav-h) - var(--kbk-bas,0px));z-index:120;background:var(--light)}
+html.kbk2 .atabar{top:calc(var(--nav-h) + var(--kbk-yap,0px))}
+html.kbk2 .vc-sag{top:calc(var(--nav-h,60px) + var(--kbk-yap,0px) + 12px)}
+html.kbk2 .tdg .tdg-govde.pan>.yanpanel,html.kbk2 .trg .tdg-govde>.yanpanel{top:calc(var(--nav-h) + var(--kbk-yap,0px) + 8px)}
+html.kbk2 .td-tabs{top:calc(var(--nav-h) + var(--kbk-yap,0px))}
 html.kbk2 .sidebar,html.kbk2 #sbKenarBtn,html.kbk2 #sbToggleBtn{display:none !important}
 html.kbk2 .navbar .brand img{display:none}
 html.kbk2 #kbkRail{position:fixed;left:0;top:0;bottom:0;width:72px;background:var(--rail);z-index:100;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0;overflow-y:auto;scrollbar-width:none}
@@ -4131,7 +4163,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
   <!-- ══ SIDEBAR ══ -->
   <div class="sidebar">
     <nav class="side-nav">
-      <button class="nav-tab active" data-page="paketlerim" onclick="showPage('paketlerim',this)"><svg class="ic"><use href="#i-home"/></svg> Ana Sayfa <span id="panoBadge" style="display:none;margin-left:auto;background:var(--primary);color:#fff;border-radius:10px;font-size:.62rem;font-weight:800;padding:1px 7px"></span></button>
+      <button class="nav-tab active" data-page="paketlerim" onclick="showPage('paketlerim',this)"><svg class="ic"><use href="#i-home"/></svg> Bugün <span id="panoBadge" style="display:none;margin-left:auto;background:var(--primary);color:#fff;border-radius:10px;font-size:.62rem;font-weight:800;padding:1px 7px"></span></button>
       <div class="nav-group">Departmanlar</div>
       <button class="nav-tab" data-page="urun" onclick="showPage('urun',this)"><svg class="ic"><use href="#i-box"/></svg> Ürün</button>
       <button class="nav-tab" data-page="rezervasyon" onclick="showPage('rezervasyon',this)"><svg class="ic"><use href="#i-users"/></svg> Rezervasyon</button>
@@ -5484,7 +5516,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 <button id="sbKenarBtn" onclick="sbToggle()" title="Kenar menüyü aç/kapat"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="14 6 8 12 14 18"/></svg></button>
 
 <div id="mTabbar">
-  <button data-page="paketlerim" onclick="showPage('paketlerim')"><i>🏠</i><span>Ana Sayfa</span></button>
+  <button data-page="paketlerim" onclick="showPage('paketlerim')"><i>🏠</i><span>Bugün</span></button>
   <button data-page="operasyon" onclick="showPage('operasyon')"><i>📅</i><span>Operasyon</span></button>
   <button data-page="ucak" onclick="showPage('ucak')"><i>✈️</i><span>Uçak</span></button>
   <button data-page="magmuh" onclick="showPage('magmuh')"><i>🏬</i><span>Mağaza</span></button>
@@ -5497,7 +5529,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v979 · 16.12.2026';
+const APP_VER='v980 · 16.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -5611,7 +5643,7 @@ let _urunIzDizi=null, _urunIzAnlik=new Map(), _urunIzGecmis=new Map(), _urunIzKa
 const getPackages  = () => { if(_pkgCache!==_urunIzDizi&&typeof urunIzAnlikAl==='function'){ try{ urunIzAnlikAl(); }catch(e){} } return _pkgCache; };
 const setPackages = a => { _paxMemoSifirla(); try{ urunIzIsle(a); }catch(e){} _kirliIsaretle('packages',_pkgCache,a); _pkgCache = a; idbSet('packages', a).then(ok=>{ if(!ok) showToast('⚠️ Kayıt yapılamadı (depolama erişimi).','error',6000); }); _cloudQueue('packages'); return true; };
 const getOperators = () => _opCache;
-const setOperators = a  => { window._gkMemo=null; _kirliIsaretle('operators',_opCache,a); _opCache = a; idbSet('operators', a); _cloudQueue('operators'); return true; };
+const setOperators = a  => { window._gkMemo=null; try{ _kntKulSifirla(); }catch(e){} _kirliIsaretle('operators',_opCache,a); _opCache = a; idbSet('operators', a); _cloudQueue('operators'); return true; };
 // Rezervasyon / Uçak modülü
 let _resCache=[], _pnrCache=[], _resSaveT=null, _pnrSaveT=null;
 let _rezvCache=[], _rezvSaveT=null;
@@ -5634,7 +5666,7 @@ const setRezv         = a => {
 // Kontrat nesneleri uzaktan gelen değişiklikte YENİSİYLE değiştirilir → ekran kodu nesneyi elde tutmaz, her işlemde id ile yeniden bulur.
 let _kontratCache=[], _kontratSaveT=null;
 const getKontratlar = () => _kontratCache;
-const setKontratlar = a => { _kontratCache=Array.isArray(a)?a:[]; clearTimeout(_kontratSaveT); _kontratSaveT=setTimeout(()=>{ idbSet('kontratlar',_kontratCache); _kontratKirliGuncelle(); },250); _cloudQueue('kontratlar'); return true; };
+const setKontratlar = a => { try{ _kntKulSifirla(); }catch(e){} _kontratCache=Array.isArray(a)?a:[]; clearTimeout(_kontratSaveT); _kontratSaveT=setTimeout(()=>{ idbSet('kontratlar',_kontratCache); _kontratKirliGuncelle(); },250); _cloudQueue('kontratlar'); return true; };
 let _mmCache=null,_mmSaveT=null;
 let _ekipEkCache=null,_ekeSaveT=null,_ekipProf=null,_ekDuzEmail=null;
 const getEkipEk = () => (_ekipEkCache&&typeof _ekipEkCache==='object')?_ekipEkCache:{};
@@ -6302,7 +6334,7 @@ function navGeri(){
   _navGeriModu=false;
 }
 // v712: üst mobil çubuk = soldaki ana menünün tamamı (role göre görünenler)
-const _M_TAB_KISA={paketlerim:['home','Ana Sayfa'],urun:['box','Ürün'],rezervasyon:['bed','Rezervasyon'],ucak:['plane','Uçak'],operasyon:['calendar','Operasyon'],rapor:['chart','Rapor'],yonetim:['gear','Yön. Paneli'],magmuh:['building','Mağazalar'],ekip:['users','Ekip'],rehberim:['map','Rehber']};
+const _M_TAB_KISA={paketlerim:['home','Bugün'],urun:['box','Ürün'],rezervasyon:['bed','Rezervasyon'],ucak:['plane','Uçak'],operasyon:['calendar','Operasyon'],rapor:['chart','Rapor'],yonetim:['gear','Yön. Paneli'],magmuh:['building','Mağazalar'],ekip:['users','Ekip'],rehberim:['map','Rehber']};
 const _mSvg=n=>`<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 function _mTabbarKur(){
   try{
@@ -6341,7 +6373,7 @@ function showPage(id, tabEl) {
   if(isDirty&&!currentId&&_URUN_FORM_SAYFA.indexOf(id)<0){ const ak=document.querySelector('.page.active'); if(ak&&_URUN_FORM_SAYFA.indexOf(String(ak.id).replace('page-',''))>=0){ urunDegisiklikSor(()=>showPage(id,tabEl)); return; } }
   _navPush();
   try{ if(id!=='operasyon'){ const ab=document.querySelector('body>#trAtabar'); ab&&ab.remove(); } }catch(e){}
-  try{ if(id!=='rezervasyon'){ rzPanelKapat(); if(typeof rzDemoKartKapat==='function') rzDemoKartKapat(); } }catch(e){}
+  try{ if(id!=='rezervasyon'){ rzPanelKapat(); if(typeof rzDemoKartKapat==='function') rzDemoKartKapat(true); } }catch(e){} // G-115 rötuş (e): gizli monitör çizilmez
   try{ document.body.classList.remove('mnavAcik'); }catch(e){}
   window._sonSayfa=id;
   _mTabAktif(id);
@@ -6359,7 +6391,9 @@ function showPage(id, tabEl) {
   document.getElementById('page-'+id).classList.add('active');
   _curPage=id;
   document.querySelectorAll('.page.ro-lock').forEach(function(p){p.classList.remove('ro-lock');});
-  { const _avv=_acl(id), _pgel=document.getElementById('page-'+id); if(_pgel&&_avv==='v') _pgel.classList.add('ro-lock'); _roBanner(_avv==='v'); }
+  { const _avv=_acl(id), _pgel=document.getElementById('page-'+id); if(_pgel&&_avv==='v') _pgel.classList.add('ro-lock'); _roBanner(_avv==='v');
+    // G-115 dirilme kilidi: bulutta olmayan ürün açılır ama düzenlenemez
+    try{ const kl=!!currentId&&['paket','maliyet','harita'].includes(id)&&esikKilitliMi('packages',currentId); if(kl&&_pgel) _pgel.classList.add('ro-lock'); esikUrunSerit(kl?_pgel:null); }catch(e){} }
   // nav tab highlight: opdetay gösterilirken "Paketlerim" tabı aktif kalsın
   const tabId = ['opdetay','paket','maliyet','cikti','harita','sunum','urun'].includes(id) ? 'urun' : id;
   (tabEl||document.querySelector(`[data-page="${tabId}"]`))?.classList.add('active');
@@ -6445,6 +6479,7 @@ function _kbkUygula(){
   if(ac&&!_kbkAcik()){ document.documentElement.classList.add('kbk2'); _kbkKur(); }
   else if(!ac&&_kbkAcik()){ _kbkSok(); document.documentElement.classList.remove('kbk2'); }
   if(ac) _kbkGuncelle();
+  _kbkYapisOlc();
 }
 function _kbkTik(){ setTimeout(()=>{ try{ _kbkGuncelle(); }catch(e){} },0); } // sayfa içi düğmeler (ör. Deadline) sekme / rozet durumunu değiştirebilir
 function _kbkKur(){
@@ -6512,6 +6547,10 @@ function _kbkSekmeHTML(){
   // G-109: başlık altı satırı (tarih · sahada N grup, N yolcu, N rehber)
   return d?'<h1>'+c.baslik+'</h1>'+(alt?'<p class="kbk-alt" id="kbkAlt">'+esc(alt)+'</p>':'')+'<div class="kbk-tabs" role="tablist">'+d+'</div>':'';
 }
+// Rötuş (v980): yapışkan sekme çubuğu ölçüleri — başlığın (h1 + alt satır) yüksekliği kadar yukarı kayar, şerit üst çubuğun altında kalır
+function _kbkYapisOlc(){ try{ const s=document.getElementById('kbkSekme'), k=document.documentElement.style; const t=s&&s.style.display!=='none'?s.querySelector('.kbk-tabs'):null;
+  if(!t||!_kbkAcik()){ k.removeProperty('--kbk-bas'); k.removeProperty('--kbk-yap'); return; }
+  const bas=Math.max(0,Math.round(t.getBoundingClientRect().top-s.getBoundingClientRect().top)); k.setProperty('--kbk-bas',bas+'px'); k.setProperty('--kbk-yap',Math.round(t.offsetHeight||0)+'px'); }catch(e){} }
 function _kbkGuncelle(){
   if(!_kbkAcik()) return;
   _kbkAyakYer();
@@ -6519,7 +6558,8 @@ function _kbkGuncelle(){
   if(r){ const h=_kbkRailHTML(); if(r._kbkH!==h){ r._kbkH=h; r.innerHTML=h; } }
   const s=document.getElementById('kbkSekme');
   if(s){ const h=_kbkSekmeHTML(); if(s._kbkH!==h){ s._kbkH=h; s.innerHTML=h; s.style.display=h?'':'none';
-      const on=s.querySelector('.kbk-tabs .on'); if(on&&on.scrollIntoView){ try{ on.scrollIntoView({inline:'nearest',block:'nearest'}); }catch(e){} } } }
+      const on=s.querySelector('.kbk-tabs .on'); if(on&&on.scrollIntoView){ try{ on.scrollIntoView({inline:'nearest',block:'nearest'}); }catch(e){} } }
+    _kbkYapisOlc(); }
   // ürün › "Tümünü göster": sol bölüm menüsü yerine üstte "Bölüme git" listesi (sekmeli düzende menü zaten yok — v908)
   const sel=document.getElementById('kbkBolumSec'), sp=document.getElementById('sidebarPkg');
   if(sel){ const gor=_curPage==='paket'&&!!sp&&!sp.classList.contains('ub-menusuz'); const L=gor?_kbkBolumler():[];
@@ -7324,8 +7364,14 @@ function _bgnDuyuruHtml(){
 function bgnSekme(s){ _bgnSekme=['gunum','genel','gorev','duyuru'].includes(s)?s:'gunum'; bgnCiz(); }
 function bgnGorevAta(){ _panoForm=true; _bgnSekme='gorev'; bgnCiz(); try{ document.getElementById('pgBaslik').focus(); }catch(e){} }
 function bgnDuyuruYaz(){ if(sbRol!=='yonetici') return; _panoDuyForm=true; _bgnSekme='duyuru'; bgnCiz(); try{ document.getElementById('pdBaslik').focus(); }catch(e){} }
+// G-115 rötuş (e): Bugün sayfası GÖRÜNMÜYORKEN (başka sayfa açık) ve AÇILIŞ sürerken (perde kapalı; yerel veri + bulut verisi için 4-5 kez çiziliyordu) çizilmez;
+// "bayat" diye işaretlenir. Sayfa açılınca (showPage → renderDashboard) ve açılış bitince (bgnBayatCiz) bir kez çizilir.
+function bgnGorunur(){ const pg=document.getElementById('page-paketlerim'); return !!(pg&&pg.classList.contains('active')); }
+function bgnBayatCiz(){ if(window._bgnBayat&&!window._bootAni&&bgnGorunur()) bgnCiz(); }
 function bgnCiz(){
   const el=document.getElementById('bgnSayfa'); if(!el) return;
+  if(window._bootAni||!bgnGorunur()){ window._bgnBayat=true; return; }
+  window._bgnBayat=false;
   const ben=_benKim(); let S={benimAcik:[],okunmadi:0}; try{ S=panoSayim(); }catch(e){}
   const sek=[['gunum','Benim günüm',0],['genel','Genel bakış',0],['gorev','Görevler',S.benimAcik.length],['duyuru','Duyurular',S.okunmadi]];
   let govde=''; try{ govde=_bgnSekme==='genel'?_bgnGenelHtml():_bgnSekme==='gorev'?_bgnGorevHtml():_bgnSekme==='duyuru'?_bgnDuyuruHtml():_bgnGunumHtml(); }catch(e){ console.warn('bugun',e); govde='<div class="card"><p class="h">Bu bölüm çizilemedi.</p></div>'; }
@@ -7396,7 +7442,7 @@ function pkgAktifDegil(p){ if(!p) return false; const d=pkgDurum(p); return d!==
 function pkgGorunur(p){ return urunGorur(p,_urunRol()); }                          // bu oturumun rolü ürünü görür mü
 function pkgListede(p){ return !!p&&!pkgArsivli(p)&&pkgGorunur(p); }                // ürün listeleri / ürün seçici (bağlama DEĞİL): arşivsiz + rolün gördüğü
 function pkgYalnizKayit(p){ return pkgArsivli(p)||(!!p&&!pkgGorunur(p)); }          // yalnız KAYITLI kalkışları görünür (boş kalkıştan sefer üretilmez)
-function pkgSecilebilir(p){ return !!p&&pkgDurum(p)==='aktif'; } // yeni rezervasyon / sefer / bağlama: yalnız AKTİF ürün (G-023: arşivli · G-099: taslak, gönderildi, kontratlı da kapalı)
+function pkgSecilebilir(p){ return !!p&&pkgDurum(p)==='aktif'&&!urunBulutYok(p); } // yeni rezervasyon / sefer / bağlama: yalnız AKTİF ürün (G-023: arşivli · G-099: taslak, gönderildi, kontratlı da kapalı)
 function pkgKayitGoster(p){ return !!p; }                         // kayıt gösterimi / hesap: arşivli de olsa görünür
 function arsivRozet(p){ if(typeof p==='string') p=getPackages().find(x=>x.id===p); return (pkgArsivli(p)?'<span class="arsiv-rozet" title="Ürün arşivde: yeni rezervasyona kapalı; kayıtları görünmeye devam eder">arşiv</span>':'')+((p&&p.operatorId&&egitimKayit().pkg(p))?egitimRozet():''); } // G-047: eğitim operatörünün ürünü EĞİTİM rozeti de taşır
 // ═══ G-047 (v915) EĞİTİM / DENEME KAYDI OPERATÖRÜ ═══
@@ -7600,6 +7646,7 @@ function _setSaveUI(state){
   }
 }
 window.addEventListener('beforeunload',function(e){
+  if(window._yenidenYukleniyor) return; // G-115: "buluttan yeniden yükle" kendi onayını aldı
   const kuyruk=!!(window._cloudBekleyen&&window._cloudBekleyen.size);
   if(isDirty||window._pushBusy||kuyruk){ e.preventDefault(); e.returnValue=''; }
 });
@@ -8289,6 +8336,7 @@ const PKG_DURUMLAR={
 const pkgDurum=p=>(p&&p.durum)||'taslak';
 function setPkgDurum(id,durum){
   if(!PKG_DURUMLAR[durum]) return;
+  if(esikKilitliMi('packages',id)){ esikUyar(); if(currentId===id){ try{ _syncDurumUI(getPackages().find(x=>x.id===id)); }catch(e){} } return; } // G-115
   const pkgs=getPackages(); const p=pkgs.find(x=>x.id===id); if(!p) return;
   // G-099: aktife yalnız ürüncü ya da yönetici alır (otomatik aktife alma yok)
   if(durum==='aktif'&&pkgDurum(p)!=='aktif'&&!urunAktifeAlir(_urunRol())){ showToast(URUN_AKTIF_YETKI_METIN,'error',6000); if(currentId===id){ try{ _syncDurumUI(p); }catch(e){} } return; }
@@ -8324,6 +8372,7 @@ function onPkgDurumChange(v){
 }
 function onKontratTarihiChange(v){
   if(!currentId) return;
+  if(esikKilitliMi('packages',currentId)){ esikUyar(); return; } // G-115
   const pkgs=getPackages(); const p=pkgs.find(x=>x.id===currentId); if(!p) return;
   p.kontratTarihi=v; p.updatedAt=new Date().toISOString();
   setPackages(pkgs);
@@ -8385,6 +8434,7 @@ function _urunDurumSor(cb){
   document.body.appendChild(ov);
 }
 function saveCurrentPackage(auto,durumSecim){
+  if(currentId&&esikKilitliMi('packages',currentId)){ if(auto!==true) esikUyar(); return false; } // G-115 dirilme kilidi: bulutta olmayan ürün kaydedilmez
   const data = collectData();
   if(!_urunKimligiVar(data)){
     if(auto===true) return false; // otomatik kayıt sessizce atlanır; form bellekte "kaydedilmemiş" kalır
@@ -8469,10 +8519,11 @@ function doLoad(id){
   history.replaceState(null,'','#pkg='+id);
   _setSaveUI();
   updateCurrentLabel(pkg.paketAdi,pkg.destinasyon);
-  showPage('paket'); try{_secCollapseAll();}catch(e){} showToast('📂 Paket yüklendi','success');
+  showPage('paket'); try{_secCollapseAll();}catch(e){} if(esikKilitliMi('packages',id)) esikUyar(); else showToast('📂 Paket yüklendi','success');
 }
 
 function deletePackage(id){
+  if(esikKilitliMi('packages',id)){ esikUyar(); return; } // G-115: bulutta olmayan ürün banttan çözülür
   const pkg=getPackages().find(p=>p.id===id);
   showConfirm('🗑️','Paketi Sil',`"${pkg?.paketAdi||'Bu paket'}" silinecek. Bu işlem geri alınamaz.`,'Evet, Sil',()=>{
     setPackages(getPackages().filter(p=>p.id!==id));
@@ -8825,7 +8876,7 @@ function _urlMenuH(p){ const ac=_urlMenu===p.id;
 function _urlAcH(p,sinif){ return '<a class="rzl-btn '+sinif+'" href="#pkg='+p.id+'" onclick="event.preventDefault();event.stopPropagation();loadPackage(\''+p.id+'\')" onmousedown="if(event.button===1){event.preventDefault();window.open(location.pathname+\'#pkg='+p.id+'\',\'_blank\');}">Aç</a>'; }
 function _urlSatirH(p,h,bugun){ const kod=p.paketKodu?(gorunenKod(p)||p.paketKodu):''; const dk=urunDisKodlar(p); const hz=_urlHazRozet(h);
   return '<tr class="git'+(p.id===currentId?' sec':'')+'" data-urun="'+p.id+'" onclick="loadPackage(\''+p.id+'\')" title="Ürünü aç">'
-    +'<td class="kod" data-l="Kod">'+(kod?'<b>'+esc(kod)+'</b>':'<span class="url-sm">kodsuz</span>')+(egitimKayit().pkg(p)?egitimRozet():'')+(dk.length?'<span class="url-sm" title="Sejour / operatör kodu">'+esc(dk.join(' · '))+'</span>':'')+'</td>'
+    +'<td class="kod" data-l="Kod">'+(kod?'<b>'+esc(kod)+'</b>':'<span class="url-sm">kodsuz</span>')+(egitimKayit().pkg(p)?egitimRozet():'')+esikRozet('packages',p.id)+(dk.length?'<span class="url-sm" title="Sejour / operatör kodu">'+esc(dk.join(' · '))+'</span>':'')+'</td>'
     +'<td class="ad" data-l="Ürün">'+esc(p.paketAdi||'İsimsiz ürün')+(p.id===currentId?' <span class="url-cip">Düzenleniyor</span>':'')+(p.destinasyon?'<span class="url-sm">'+esc(p.destinasyon)+'</span>':'')+'</td>'
     +'<td data-l="Durum">'+_urlRoz(_urlDurumRozet(p))+'</td>'
     +'<td class="r" data-l="Gece">'+esc(String(p.gece||'—'))+'</td>'
@@ -12579,7 +12630,7 @@ function doPrint(contentId){
 
 // ═══════════════ MODAL / CONFIRM ═══════════════
 function closeModal(id){document.getElementById(id).classList.remove('open');}
-let _cb=null;
+let _cb=null, _cbIptal=null; // _cbIptal: pencere İptal / dışarı tıklama ile kapanınca (ek.iptalCb) — onayda çağrılmaz
 // G-056c: 6. parametre (isteğe bağlı) üçüncü düğme: {label, cb, iptal:'Vazgeç', okSinif:'btn-primary'} — verilmezse pencere eskisi gibi iki düğmelidir.
 function showConfirm(icon,title,msg,okLabel,cb,ek){
   const _cmap={'🗑️':'trash','⚠️':'alert','📄':'file','💾':'save','📂':'folder','🔄':'refresh'};
@@ -12591,11 +12642,11 @@ function showConfirm(icon,title,msg,okLabel,cb,ek){
   document.getElementById('confirmOkBtn').textContent=okLabel;
   { const ok=document.getElementById('confirmOkBtn'), eb=document.getElementById('confirmEkBtn'), ib=document.getElementById('confirmCancelBtn');
     ok.className='btn '+((ek&&ek.okSinif)||'btn-danger'); if(ib) ib.textContent=(ek&&ek.iptal)||'İptal';
-    if(eb){ if(ek&&ek.label){ eb.textContent=ek.label; eb.style.display=''; eb.onclick=()=>{ const f=ek.cb; _cb=null; closeConfirm(); if(f) f(); }; } else { eb.style.display='none'; eb.onclick=null; } } }
-  _cb=cb; document.getElementById('confirmOverlay').classList.add('open');
+    if(eb){ if(ek&&ek.label){ eb.textContent=ek.label; eb.style.display=''; eb.onclick=()=>{ const f=ek.cb; _cb=null; _cbIptal=null; closeConfirm(); if(f) f(); }; } else { eb.style.display='none'; eb.onclick=null; } } }
+  _cb=cb; _cbIptal=(ek&&typeof ek.iptalCb==='function')?ek.iptalCb:null; document.getElementById('confirmOverlay').classList.add('open');
 }
-function closeConfirm(){document.getElementById('confirmOverlay').classList.remove('open');}
-document.getElementById('confirmOkBtn').onclick=()=>{const cb=_cb; _cb=null; closeConfirm(); if(cb) cb();};
+function closeConfirm(){document.getElementById('confirmOverlay').classList.remove('open'); const f=_cbIptal; _cbIptal=null; if(f){ try{ f(); }catch(e){} } }
+document.getElementById('confirmOkBtn').onclick=()=>{const cb=_cb; _cb=null; _cbIptal=null; closeConfirm(); if(cb) cb();};
 
 // ═══════════════ OTOMATİK YEDEK ═══════════════
 // (G-007: _maybeBackup, renderBackupList, restoreBackup → veri/010-veri-depolama.js sonu; değişken burada kaldı)
@@ -16318,7 +16369,10 @@ function ynOtelAtamaAc(pkgId){ if(!getPackages().some(p=>p.id===pkgId)){ showToa
 function renderYnBakim(){ const el=document.getElementById('ynBakim'); if(!el) return; const S=rzBolumOnarSay();
   el.innerHTML='<div class="ynp-satir" id="ynBolumOnarSatir"><div class="ynp-m"><div class="ynp-ad">Grup bölümü alanlarını onar '+(S.alan?'<span class="vc-chip vc-c-sor">'+S.alan+' alan</span>':'<span class="vc-chip vc-c-ok">temiz</span>')+'</div><div class="ynp-acik">'
     +(S.alan?S.kayit+' rezervasyonda geçersiz ya da eksik yazılmış grup bölümü var (ör. "GM.G", "1"). Onarınca gruplar yeniden birleşir.':'Geçersiz grup bölümü yok.')+'</div></div>'
-    +(S.alan?'<button type="button" class="btn btn-outline btn-sm" id="ynBolumOnarBtn" onclick="rzBolumOnarSor()">Onar…</button>':'')+'</div>'; }
+    +(S.alan?'<button type="button" class="btn btn-outline btn-sm" id="ynBolumOnarBtn" onclick="rzBolumOnarSor()">Onar…</button>':'')+'</div>'
+    // G-115: bu cihazın yerel verisini buluttan yeniden yükle (oturum ve görünüm tercihleri kalır)
+    +'<div class="ynp-satir" id="ynYenidenYukleSatir"><div class="ynp-m"><div class="ynp-ad">Bu cihazı buluttan yeniden yükle</div><div class="ynp-acik">Bu cihazda kayıtlı veri silinir, buluttaki son hâl yeniden indirilir. Oturum açık kalır; buluttaki veriye dokunulmaz. Gönderilmemiş değişiklik varsa önce listelenir.</div></div>'
+    +'<button type="button" class="btn btn-outline btn-sm" id="ynYenidenYukleBtn" onclick="cihaziYenidenYukleSor()">Yeniden yükle…</button></div>'; }
 // ── Veri ve bakım › Kurulum araçları: Yerler sözlüğü kurulumu TAMAMSA (eksik yer 0, bağsız otel 0) tek satıra iner ──
 function _ynKurulumTamam(Du){ return !!(Du&&Du.kurulu&&!Du.tohumEksik&&!Du.bagsiz); }
 function _ynKurulumCiz(){ const oz=document.getElementById('ynKurulumOzet'), kap=document.getElementById('ynKurulumYerler'); if(!oz||!kap) return;
@@ -16809,7 +16863,7 @@ const _rzYas=(dogum,ref)=>{ if(!dogum) return ''; const d=new Date(dogum), q=new
 // G-038 (v906): yeni açılan kart KİMLİĞİ (voucher / ürün / adı yazılmış müşteri) girilene kadar yalnız bellekte durur (_rzTaslak);
 // listeye, cihaza ve buluta yazılmaz. Kimlik girildiği ilk kayıtta listeye eklenir. Var olan kayıtlar bu kuraldan etkilenmez.
 // Taslak iki yerden açılır: rezervasyon detayı (_rzCur) ve monitördeki kart (window._sjmKart).
-let _rzTaslak=null, _rzTaslakIlk='';
+let _rzTaslak=null, _rzTaslakIlk=''; const _rzTaslaktanYazilan=new Set(); // bu oturumda taslaktan kayda geçenler (voucher sorusunda Vazgeç → yeniden taslak)
 function _rzTaslakAc(r){ _rzTaslak=r; _rzTaslakIlk=JSON.stringify(r); return r; }
 function _rzTaslakAcik(){ return (_rzTaslak&&(_rzTaslak.id===_rzCur||_rzTaslak.id===window._sjmKart))?_rzTaslak:null; }
 // Kart kapanırken: yazılmamış taslak düşer; içine bir şey girilmişse kullanıcıya söylenir.
@@ -16827,7 +16881,7 @@ function rzKaydedilmediIsaret(){ try{ const var_=rzKaydedilmediMi();
       const acik=(kutu==='rzVDetay')?(_rzTaslak&&_rzTaslak.id===_rzCur):(_rzTaslak&&_rzTaslak.id===window._sjmKart); if(!acik){ if(e) e.remove(); return; }
       if(!e){ e=document.createElement('span'); e.className='rz-kaydedilmedi'; e.textContent='kaydedilmedi'; e.title='Henüz kaydedilmedi — voucher, ürün ya da yolcu gir'; const hedef=(bar&&document.getElementById(bar))||k; if(bar&&hedef.children.length>2) hedef.insertBefore(e,hedef.children[2]); else hedef.insertBefore(e,hedef.firstChild); } }); }catch(e){} }
 const rzSave=()=>{ if(!rezvYazmaIzni()) return rezvYetkiYok();
-  const t=_rzTaslakAcik(); if(t){ if(!_rzKimligiVar(t)){ if(JSON.stringify(t)!==_rzTaslakIlk){ if(Date.now()-_rzKaydedilmediT>4000){ _rzKaydedilmediT=Date.now(); showToast('Henüz kaydedilmedi — voucher, ürün ya da yolcu gir','warning',5000); } } rzKaydedilmediIsaret(); return false; } getRezv().push(t); _rzTaslak=null; rzKaydedilmediIsaret(); } return setRezv(getRezv()); };
+  const t=_rzTaslakAcik(); if(t){ if(!_rzKimligiVar(t)){ if(JSON.stringify(t)!==_rzTaslakIlk){ if(Date.now()-_rzKaydedilmediT>4000){ _rzKaydedilmediT=Date.now(); showToast('Henüz kaydedilmedi — voucher, ürün ya da yolcu gir','warning',5000); } } rzKaydedilmediIsaret(); return false; } getRezv().push(t); _rzTaslaktanYazilan.add(t.id); _rzTaslak=null; rzKaydedilmediIsaret(); } return setRezv(getRezv()); };
 const rzDurum=r=>r.tip!=='urun'?'—':((r.kartlar||[]).length?'acildi':'bekliyor');
 const _rzOpAdlar=()=>getOperators().map(o=>o.ad).filter(Boolean);
 const _rzOpAdlarSecici=()=>egOps().map(o=>o.ad).filter(Boolean); // G-047: seçici listeleri (doğrulama _rzOpAdlar ile, hepsiyle yapılır)
@@ -17037,7 +17091,11 @@ function rzDemoKartAc(id,ki){
   k.style.display=''; box.style.display=''; box.innerHTML=_sjkHtml(r); box.scrollTop=0; try{ rzKilitUygula(); rzKaydedilmediIsaret(); }catch(e){}
   if(ki!=null){ try{ const el=box.querySelectorAll('.sjk .oda')[ki]; if(el) el.scrollIntoView({block:'center'}); }catch(e){} }
 }
-function rzDemoKartKapat(){ _rzTaslakBirak(window._sjmKart); const b=document.getElementById('sjkPanel'); if(b) b.style.display='none'; const k=document.getElementById('sjkKarart'); if(k) k.style.display='none'; window._sjmKart=''; try{ renderRzDemo(); }catch(e){} }
+// G-115 rötuş (e): sessiz=true (başka sayfaya geçiş) → monitör ÇİZİLMEZ; açık kart yoksa da çizilmez (gizli sayfa her geçişte baştan çiziliyordu).
+function rzDemoKartKapat(sessiz){ const b=document.getElementById('sjkPanel'), k=document.getElementById('sjkKarart'); const acikti=!!window._sjmKart||!!(b&&b.style.display&&b.style.display!=='none')||!!(k&&k.style.display&&k.style.display!=='none');
+  _rzTaslakBirak(window._sjmKart); if(b) b.style.display='none'; if(k) k.style.display='none'; window._sjmKart='';
+  if(sessiz||!acikti||!rzMonitorGorunur()) return; try{ renderRzDemo(); }catch(e){} }
+function rzMonitorGorunur(){ const pg=document.getElementById('page-rezervasyon'), box=document.getElementById('rzVDemo'); return !!(pg&&pg.classList.contains('active')&&box&&box.style.display!=='none'); }
 function rzDemoKartGez(d){ const ids=window._sjmSon||[]; const i=ids.indexOf(window._sjmKart); const j=i+d; if(j>=0&&j<ids.length){ window._sjmF.sec=ids[j]; rzDemoKartAc(ids[j]); } }
 function _sjkR(){ if(_rzTaslak&&_rzTaslak.id===window._sjmKart) return _rzTaslak; return (getRezv()||[]).find(x=>x.id===window._sjmKart)||null; }
 function _sjkRefresh(liste){ const r=_sjkR(); const box=document.getElementById('sjkPanel'); if(r&&box&&box.style.display!=='none'){ const st=box.scrollTop; box.innerHTML=_sjkHtml(r); box.scrollTop=st; try{ rzKaydedilmediIsaret(); }catch(e){} } if(liste!==false){ try{ renderRzDemo(); }catch(e){} } }
@@ -17287,8 +17345,20 @@ function _rzKaynak(r){ if(!r||r.tip!=='otel') return ''; return r.kaynak||(r.per
 function _rzOpsBag(r){ if(!r||_rzKaynak(r)!=='operasyon'||!r.opsPkgId) return ''; const p=getPackages().find(x=>x.id===r.opsPkgId); return (p?(p.paketKodu||p.paketAdi||'?'):'?')+(r.opsKalkis?' · '+_rzTrT(r.opsKalkis):''); }
 
 // ── kaynak: rezervasyon/240-rezervasyon-deadline-rooming ──
+// G-115 rötuş (e): aynı çizim turunda aynı gün aralığı bir kez taranır (her çağıran kendi kopyasını alır).
 function _rzDeadlineler(gun){
-  gun=gun==null?7:gun; const bugun=_opsToday(); const son=_isoAdd(bugun,gun); const out=[];
+  gun=gun==null?7:gun;
+  let on=null; try{ on=_kntKulAl(); const v=on.dl[gun]; if(v) return v.map(x=>Object.assign({},x)); }catch(e){ on=null; }
+  const out=_rzDeadlinelerAsil(gun);
+  try{ if(on&&_kntKulOn===on) on.dl[gun]=out.map(x=>Object.assign({},x)); }catch(e){}
+  return out;
+}
+function _rzDeadlinelerAsil(gun){
+  const bugun=_opsToday(); const son=_isoAdd(bugun,gun); const out=[];
+  // G-115 rötuş (e): kontrattan gelen opsiyon tarihi = giriş − release günü. Bütün kontratlardaki en büyük / en küçük release günü bilinince
+  // opsiyonu pencereye (bugün−3 … son) DÜŞEMEYECEK kartta alış hesabı hiç yapılmaz (sonuç aynı; yalnız gereksiz hesap atlanır).
+  let gMax=0, gMin=0; try{ (getKontratlar()||[]).forEach(K=>((K&&K.release)||[]).forEach(x=>{ const g=x?parseInt(x.gun):NaN; if(!isNaN(g)){ if(g>gMax) gMax=g; if(g<gMin) gMin=g; } })); }catch(e){ gMax=100000; gMin=-100000; }
+  const opsAlt=_isoAdd(bugun,-3), opsOlabilir=k=>!!k.opsiyon||(_isoAdd(k.baslangic,-gMin)>=opsAlt&&_isoAdd(k.baslangic,-gMax)<=son);
   (getRezv()||[]).forEach(r=>{
     if(!r||r.durum==='iptal'||r.tip==='transfer') return;
     const kisi=(r.musteriler||[])[0]; const kim=(r.voucher?String(r.voucher):(kisi?((kisi.soyad||'')+' '+(kisi.ad||'')).trim():''))||'—';
@@ -17298,7 +17368,7 @@ function _rzDeadlineler(gun){
       const base={rid:r.id,ki:ki,kim:kim,ek:ek,otel:k.otel||'—',giris:k.baslangic,tipR:r.tip};
       const konf=k.konfirme==='Evet';
       if(!konf&&k.baslangic>=_isoAdd(bugun,-1)&&k.baslangic<=son) out.push(Object.assign({},base,{tip:'konf',tarih:k.baslangic,onem:0,ne:'Otel konfirmesi yok',gonderildi:k.konfirme==='Gönderildi'}));
-      if(!konf){ const ops=_rzKartOpsiyon(k); if(ops&&ops>=_isoAdd(bugun,-3)&&ops<=son) out.push(Object.assign({},base,{tip:'opsiyon',tarih:ops,onem:1,ne:'Opsiyon bitiyor'})); }
+      if(!konf&&opsOlabilir(k)){ const ops=_rzKartOpsiyon(k); if(ops&&ops>=_isoAdd(bugun,-3)&&ops<=son) out.push(Object.assign({},base,{tip:'opsiyon',tarih:ops,onem:1,ne:'Opsiyon bitiyor'})); }
       if(k.maxIptal&&k.maxIptal>=_isoAdd(bugun,-3)&&k.maxIptal<=son) out.push(Object.assign({},base,{tip:'maxIptal',tarih:k.maxIptal,onem:1,ne:'Max iptal tarihi'}));
       if(k.odeme&&!k.odendi&&k.odeme>=_isoAdd(bugun,-30)&&k.odeme<=son) out.push(Object.assign({},base,{tip:'odeme',tarih:k.odeme,onem:2,ne:'Otel ödemesi'}));
     });
@@ -17318,7 +17388,18 @@ function _rzKartOtel(k){ const n=t=>String(t||'').toLocaleLowerCase('tr'); retur
 // Oda kodu (G-017): kartınki otelde tanımlı değilse ve Sejour eşlemesindeki karşılığı (TWI→DBL …) otelde tanımlıysa o kodun fiyatı (+ uyarı); karşılığı da yoksa eksik.
 // Sonuç geriye uyumlu (durum, toplam, para, satir, eksik, opsGun, otel, otip) + kontratId, kontratAd, brut, indirim[], ekstra[], uyari[].
 // r verilmezse kartın rezervasyonu aranır; bugun yalnız "release içinde" uyarısı içindir (varsayılan: bugün).
+// G-115 rötuş (e): AYNI çizim turunda (tek tık) bir kart için hesap bir kez yapılır — sonuç değişmez, yalnız kaç kez hesaplandığı değişir.
+// Önbellek kontrat kullanım önbelleğiyle (_kntKulAl) aynı ömürde: tur bitince ya da rezervasyon listesi / kontrat / tanım değişince boşalır.
+// Anahtar kartın ve rezervasyonun İÇERİĞİDİR (tur içinde kart yerinde değiştirilirse eski sonuç dönmez).
 function _rzKartAlisHesap(k,r,bugun){
+  let on=null, a=''; try{ if(k&&typeof k==='object'){ on=_kntKulAl(); const rr=r===undefined?_kntKartRez(k):r;
+      a=JSON.stringify(k)+'\u0001'+(rr?[rr.id,rr.operator,rr.satisTarihi,rr.durum].join('\u0002'):(rr===null?'-':''))+'\u0001'+(bugun||''); { const oid=_kntOpIdAd(rr&&rr.operator); a+='\u0001'+oid+'\u0002'+_kntOpUlke(oid); } // operatörün kimliği + ülkesi (kontrat seçimi buna bakar)
+      const v=on.h.get(a); if(v) return v; } }catch(e){ on=null; }
+  const res=_rzKartAlisHesapAsil(k,r,bugun);
+  try{ if(on&&_kntKulOn===on) on.h.set(a,res); }catch(e){}
+  return res;
+}
+function _rzKartAlisHesapAsil(k,r,bugun){
   const res={durum:'yok',toplam:0,para:'EUR',satir:[],eksik:[],opsGun:null,otel:null,otip:'',kontratId:'',kontratAd:'',brut:0,indirim:[],ekstra:[],uyari:[]};
   const o=_rzKartOtel(k); if(!o||!k.baslangic||!/^\d{4}-\d{2}-\d{2}$/.test(k.baslangic)) return res;
   res.otel=o;
@@ -17817,7 +17898,7 @@ let _kntKulOn=null;
 function _kntKulSifirla(){ _kntKulOn=null; }
 function _kntKulAl(){
   if(_kntKulOn&&_kntKulOn.rz!==getRezv()) _kntKulOn=null;
-  if(!_kntKulOn){ _kntKulOn={rz:getRezv(),m:{},kr:null}; setTimeout(_kntKulSifirla,0); }
+  if(!_kntKulOn){ _kntKulOn={rz:getRezv(),m:{},kr:null,h:new Map(),dl:{}}; setTimeout(_kntKulSifirla,0); } // h: kart → alış hesabı · dl: gün → deadline listesi (G-115 rötuş e)
   return _kntKulOn;
 }
 function _kntKullanim(k){
@@ -21757,7 +21838,7 @@ function renderRezvListe(opt){
   document.getElementById('rzMets').innerHTML=
     egitimSuzgec('renderRezvListe()')+
     `<div class="rzmet"><div class="n">${rez.length}</div><div class="l">rezervasyon</div></div>`+
-    `<div class="rzmet"><div class="n">${rez.filter(r=>!r.personel).reduce((t,r)=>t+rezvPax(r).aktif,0)}</div><div class="l">yolcu</div></div>`+
+    `<div class="rzmet"><div class="n">${rez.filter(r=>!r.personel).reduce((t,r)=>t+rezvPax(r).aktif,0)}</div><div class="l" title="İptal işaretli yolcular sayılmaz">yolcu <span class="rzmet-ip">(iptaller hariç)</span></div></div>`+
     `<div class="rzmet t" onclick="rzGorSec('konf')" title="Konfirme bekleyenleri göster"><div class="n${GS.konf?' k':''}">${GS.konf}</div><div class="l">konfirme bekliyor</div></div>`+
     `<div class="rzmet t" onclick="window._rzDlAcik=true;renderRezvListe()" title="Deadline panelini aç · ${dlK} konfirmesiz giriş, ${DL.length-dlK} tarih"><div class="n${DL.length?' k':''}">${DL.length}</div><div class="l">deadline 7 gün içinde</div></div>`+
     `<div class="rzmet"><div class="n">${acilim}</div><div class="l">açılım bekleyen</div></div>`+
@@ -22996,8 +23077,8 @@ function rzVch(v){ const r=rzR(); if(!r) return; v=(v||'').trim();
 function rezvVoucherBekletUyar(r){ if(!rezvVoucherBekliyorMu(r)) return false; const v=_vcDuz(r.voucher); if(!(getRezv()||[]).some(x=>x&&x.id!==r.id&&_vcDuz(x.voucher)===v)) return false;
   showToast('Bu voucher numarası kayıtlarda var — operatör girilince aynı voucher mı diye yeniden bakılacak',null,5000); return true; }
 const _rezvVoucherOnayli=new Set(); // bu oturumda "aç ve kart ekle" denmiş: kayıt id | anahtar
-function rezvVoucherVarSor(operator,voucher,L,evet){ const ipt=L.filter(x=>x.durum==='iptal').length;
-  showConfirm('⚠️','Bu voucher zaten var',String(operator||'')+' / '+String(voucher||'').trim()+' kayıtlarda var ('+L.length+' kart'+(ipt?', '+ipt+' tanesi iptal':'')+'). İkinci bir voucher açılmaz — "Aç ve kart ekle" dersen bu kart o voucher\'ın altına eklenir.','Aç ve kart ekle',evet); }
+function rezvVoucherVarSor(operator,voucher,L,evet,vazgec){ const ipt=L.filter(x=>x.durum==='iptal').length;
+  showConfirm('⚠️','Bu voucher zaten var',String(operator||'')+' / '+String(voucher||'').trim()+' kayıtlarda var ('+L.length+' kart'+(ipt?', '+ipt+' tanesi iptal':'')+'). İkinci bir voucher açılmaz — "Aç ve kart ekle" dersen bu kart o voucher\'ın altına eklenir.','Aç ve kart ekle',evet,{iptal:'Vazgeç',iptalCb:vazgec}); }
 // alan: 'voucher' | 'operator' · yeni: yazılmak istenen değer. true dönerse çağıran YAZMAZ (soru açıldı); onayda "tekrar" çağrılır, vazgeçmede alan eski değerinde kalır ("geri").
 function rezvVoucherDenetle(r,alan,yeni,tekrar,geri){
   const eskiA=rezvVoucherAnahtar(r.operator,r.voucher); const yeniA=alan==='voucher'?rezvVoucherAnahtar(r.operator,yeni):rezvVoucherAnahtar(yeni,r.voucher);
@@ -23008,7 +23089,16 @@ function rezvVoucherDenetle(r,alan,yeni,tekrar,geri){
     const av=L.map(x=>String(x.asilVoucher||'').trim()).find(Boolean); if(av&&!r.asilVoucher) r.asilVoucher=av;
     if(!(r.musteriler||[]).length){ const kay=L.find(x=>(x.musteriler||[]).length); if(kay){ r.musteriler=JSON.parse(JSON.stringify(kay.musteriler)); (r.kartlar||[]).forEach(k=>{ if(!(k.uyeler||[]).length) k.uyeler=r.musteriler.filter(m=>!m.iptal).map(m=>m.id); }); } }
     try{ tekrar&&tekrar(); }catch(e){}
-    showToast('Kart, var olan voucher\'ın altına eklendi ('+(L.length+1)+'. kart)','success',4500); });
+    showToast('Kart, var olan voucher\'ın altına eklendi ('+(L.length+1)+'. kart)','success',4500); },
+  ()=>{ // Vazgeç (rötuş, mimar 19:55): soru OPERATÖR dolarken çıktıysa voucher zaten yazılıydı → sahipsiz, aynı numaralı kayıt kalmasın: voucher boşalır.
+    if(alan!=='operator'||String(r.operator||'').trim()||!String(r.voucher||'').trim()) return;
+    r.voucher='';
+    if(_rzBosKayitMi(r)&&_rzTaslaktanYazilan.has(r.id)){ // bu oturumda taslaktan yazılmış ve başka bilgisi yok → yeniden taslak (yazılı kalmaz)
+      _rzTaslaktanYazilan.delete(r.id); setRezv(getRezv().filter(x=>x.id!==r.id)); _rzTaslakAc(r); _rzTaslakIlk=''; }
+    else rzSave();
+    try{ if(typeof rzVoucher!=='undefined'&&rzVoucher&&rzR()===r) rzVoucher.value=''; }catch(e){}
+    try{ geri&&geri(); }catch(e){} try{ rzKaydedilmediIsaret(); }catch(e){}
+    showToast('Vazgeçildi — voucher kutusu boşaltıldı (aynı numara bu operatörde zaten var)',null,5000); });
   return true; }
 const RZ_ODA_TIPLERI=['DBL','SGL','TRP','QUAD','DBL+EXB','FAM'];
 const RZ_ODA_KAP={DBL:2,SGL:1,TRP:3,QUAD:4,'DBL+EXB':3,FAM:4};
@@ -24440,7 +24530,7 @@ function vcVazgec(){ if(!_vcKirliMi()){ _vcT=null; vcCiz(); return; }
 // çıkarken uyarı: kaydedilmemiş değişiklik varsa fn çalışmadan önce sorulur
 function _vcCikisSor(fn){ if(!_vcKirliMi()){ _vcT=null; fn(); return; }
   showConfirm('⚠️','Kaydedilmemiş değişiklik var','Kaydetmeden çıkarsanız bu ekranda yaptığınız değişiklikler silinir.','Kaydetmeden çık',()=>{ _vcT=null; fn(); }); }
-try{ window.addEventListener('beforeunload',e=>{ if(_vcKirliMi()&&_vcAcikId()){ e.preventDefault(); e.returnValue=''; } }); }catch(e){}
+try{ window.addEventListener('beforeunload',e=>{ if(window._yenidenYukleniyor) return; if(_vcKirliMi()&&_vcAcikId()){ e.preventDefault(); e.returnValue=''; } }); }catch(e){}
 function vcEskiAc(rid){ _vcCikisSor(()=>{ _vcCur=null; rzAc(rid); }); }
 function vcOtelTanimAc(ad){ const n=t=>String(t||'').toLocaleLowerCase('tr'); const i=_rzOteller().findIndex(o=>n(o.ad)===n(ad)); if(i<0){ showToast('"'+ad+'" otel tanımlarında yok',null,3500); return; }
   _vcCikisSor(()=>{ _vcCur=null; try{ rzOtelGoster(); rzOtelDetay(i); }catch(e){} }); }
@@ -25014,6 +25104,7 @@ async function _cloudPullFull(){
     });
     _sigPkg.clear(); pkB.forEach(r=>_sigPkg.set(r.id,JSON.stringify(r.data))); // G-010: imza = buluttaki hal (yalnız yerelde kalanlar imzasız → gönderilir)
     _sigOp.clear(); opB.forEach(r=>_sigOp.set(r.id,JSON.stringify(r.data)));
+    try{ esikTamCekim('packages',pkB.length); esikTamCekim('operators',opB.length); }catch(e){} // G-115: tam çekimde korunan (bulutta olmayan) yerel kayıtlar eşiği aşıyorsa gönderilmez, sorulur
     _rezvDedupe();
     _docSigSave(); _docBaseBaslat(); // v800
     renderOpList(); renderOperatorSelect(); renderDashboard();
@@ -25257,21 +25348,27 @@ function _kirliYerelEk(kind,yerel,bulutRows){
 // Güvenlik eşiği: tek geçişte 10'dan fazla ya da (3'ten fazla VE toplamın %20'sinden fazla) kayıt kaldırılacaksa HİÇBİRİ kaldırılmaz (boş/eksik bulut yanıtı koruması).
 function _kimlikMutabakat(kind,uzakIdler){
   const uzak=new Set(uzakIdler||[]), cache=_syncCache(kind), ad=_SYNC_AD[kind];
-  const yok=cache.filter(x=>x&&x.id&&!uzak.has(x.id)); if(!yok.length) return 0;
+  const yok=cache.filter(x=>x&&x.id&&!uzak.has(x.id)); if(!yok.length){ try{ esikTemizle(kind); }catch(e){} return 0; }
   const kodlar=L=>L.slice(0,20).map(x=>_syncKod(kind,x)).join(', ')+(L.length>20?' …':'');
   const bekleyen=yok.filter(x=>_kayitBekliyor(kind,x.id)), kaldir=yok.filter(x=>!_kayitBekliyor(kind,x.id));
-  if(bekleyen.length){ try{ _hataKaydet('BULUT/mutabakat',bekleyen.length+' '+ad+' bulutta yok ama bu cihazda gönderilmemiş değişiklik var — silinmedi, gönderilecek: '+kodlar(bekleyen)); }catch(e){} }
-  if(!kaldir.length) return 0;
-  if(kaldir.length>10||(kaldir.length>3&&kaldir.length>cache.length*0.2)){ // G-010b: küçük listelerde (≤3 kayıt) eşik yok
+  if(bekleyen.length&&!esikEsigiAsar(bekleyen.length,cache.length)&&!bekleyen.every(x=>esikKilitliMi(kind,x.id))){ try{ _hataKaydet('BULUT/mutabakat',bekleyen.length+' '+ad+' bulutta yok ama bu cihazda gönderilmemiş değişiklik var — silinmedi, gönderilecek: '+kodlar(bekleyen)); }catch(e){} }
+  // G-115: eşik çözülürken kilitlenmiş "bu cihazda değiştirilmiş, bulutta yok" kayıtlar karar verilene kadar kilitli kalır (gönderilmez)
+  // Bulutta olmayan "bekleyen" kayıt sayısı da eşiği aşıyorsa (kirli işaretiyle açılışta hangi kaydın gerçekten değiştiği bilinemez → eskiden HEPSİ yeniden gönderilir,
+  // başka cihazda silinenler dirilirdi) hiçbiri kendiliğinden gönderilmez: pencerede kayıt başına sorulur. Eşiğin altında eski davranış (gönderilir).
+  let kilitliBek=bekleyen.filter(x=>{ try{ return esikKilitliMi(kind,x.id); }catch(e){ return false; } }).map(x=>x.id);
+  try{ if(esikEsigiAsar(bekleyen.length,cache.length)){ if(kilitliBek.length!==bekleyen.length){ const mb=ad+': '+bekleyen.length+'/'+cache.length+' kayıt bulutta yok ve bu cihazda gönderilmemiş görünüyor — eşik aşıldı, kendiliğinden GÖNDERİLMEDİ ('+kodlar(bekleyen)+')'; _hataKaydet('BULUT/güvenlik eşiği',mb); console.error('MUTABAKAT-EŞİK',mb); } kilitliBek=bekleyen.map(x=>x.id); } }catch(e){}
+  if(!kaldir.length){ try{ esikYaz(kind,[],kilitliBek,uzak.size,cache.length); }catch(e){} return 0; }
+  if(kaldir.length>10||(kaldir.length>3&&kaldir.length>cache.length*0.2)){ // G-010b: küçük listelerde (≤3 kayıt) eşik yok — G-115: eşik kuralı DEĞİŞMEDİ
     const m=ad+': '+kaldir.length+'/'+cache.length+' kayıt bulutta görünmüyor — güvenlik eşiği aşıldı, yerelden SİLİNMEDİ ('+kodlar(kaldir)+')';
-    try{ _hataKaydet('BULUT/güvenlik eşiği',m); }catch(e){}
-    console.error('MUTABAKAT-EŞİK',m);
-    try{ showToast('⚠️ Bulut güvenlik eşiği: '+kaldir.length+' '+ad+' bulutta görünmüyor, yerelden silinmedi — hata günlüğüne bakın','error',10000); }catch(e){}
+    // G-115: her açılışta bildirim yok — kalıcı bant (veri/252). Günlüğe yalnız durum DEĞİŞİNCE yazılır. Bulutta olmayan kayıtlar kilitlenir (seçilmez, düzenlenmez, gönderilmez).
+    let yeni=true; try{ yeni=esikYaz(kind,kaldir.map(x=>x.id),kilitliBek.length===bekleyen.length?kilitliBek:bekleyen.map(x=>x.id),uzak.size,cache.length); }catch(e){}
+    if(yeni){ try{ _hataKaydet('BULUT/güvenlik eşiği',m); }catch(e){} console.error('MUTABAKAT-EŞİK',m); }
     return -1;
   }
   const sil=new Set(kaldir.map(x=>x.id)), sig=_syncSig(kind);
   if(kind==='packages') _pkgCache=_pkgCache.filter(x=>!(x&&sil.has(x.id))); else _opCache=_opCache.filter(x=>!(x&&sil.has(x.id)));
   sil.forEach(id=>sig.delete(id));
+  try{ esikYaz(kind,[],kilitliBek,uzak.size,cache.length-kaldir.length); }catch(e){}
   try{ _hataKaydet('BULUT/mutabakat',kaldir.length+' '+ad+' başka cihazda silinmiş, yerelden kaldırıldı: '+kodlar(kaldir)); }catch(e){}
   return kaldir.length;
 }
@@ -25292,8 +25389,9 @@ function _uzakSilindi(kind,id){
 // (C/D/E) gönderim: yalnız değişen kayıtlar + silinecekler. Başarılıysa kirli işareti kalkar (gönderim sırasında yeni değişiklik olmadıysa).
 async function _urunOpGonder(kind){
   const P=kind==='packages', sig=_syncSig(kind), K=_syncKirli[kind], nesil=_syncNesil[kind]||0;
-  const ups=[]; const cur=new Set();
+  const ups=[]; const cur=new Set(); let kilitliBek=false;
   _syncCache(kind).forEach(x=>{ if(!x||!x.id) return; cur.add(x.id); const s=JSON.stringify(x);
+    if(esikKilitliMi(kind,x.id)){ if(sig.get(x.id)!==s) kilitliBek=true; return; } // G-115 dirilme kilidi: bulutta olmayan kayıt, karar verilene kadar buluta GÖNDERİLMEZ
     if(sig.get(x.id)!==s){ ups.push(P?_pkgRow(x):{id:x.id,data:x,updated_at:new Date().toISOString(),updated_by:sbUser?sbUser.id:null}); sig.set(x.id,s); } });
   if(K.silinecek.some(id=>cur.has(id))){ K.silinecek=K.silinecek.filter(id=>!cur.has(id)); _syncKirliKaydet(); }
   const del=[...new Set([...[...sig.keys()].filter(id=>!cur.has(id)),...K.silinecek])];
@@ -25331,7 +25429,7 @@ async function _urunOpGonder(kind){
     if(r.error) throw new Error('Silme gönderilemedi ('+_SYNC_AD[kind]+', '+p.length+' kayıt) — '+((r.error&&r.error.message)||r.error));
     const ps=new Set(p); p.forEach(id=>{ sig.delete(id); S.onayli.delete(id); if(K.kod) delete K.kod[id]; }); K.silinecek=K.silinecek.filter(id=>!ps.has(id)); // bulutta zaten olmayan id hata değildir
   }
-  if((_syncNesil[kind]||0)===nesil){ K.kirli=false; K.silinecek=[]; K.kod={}; }
+  if((_syncNesil[kind]||0)===nesil){ K.kirli=kilitliBek; K.silinecek=[]; K.kod={}; } // G-115: kilitli kayıtta bekleyen değişiklik varsa işaret kalır
   _syncKirliKaydet();
 }
 // ═══ G-010b: toplu silme onayı ═══
@@ -25823,6 +25921,7 @@ async function _cloudStart(session){
     try{
       const _ap=document.querySelector('.page.active');
       if(sbRol==='rehber'){ showPage('rehberim'); _bootSplashKapat(); /* G-020: rehber açılış perdesini beklemez — iskelet + ilerleme görünür */ }
+      else if(_ap&&window._bootAni){ /* G-115 rötuş (e): açılış sürüyor (perde kapalı) — sayfayı açılışın son adımı (_bootRender › restoreLastState) BİR KEZ açar; burada açılırsa aynı sayfa iki kez çiziliyordu */ }
       else if(_ap){ const _as=acilisSayfaSec(_ap.id.replace('page-','')); showPage(_as.sayfa); if(_as.rzBugun){ try{ rzTab('bugun'); }catch(e){} } } // G-108: rol belli olunca açılış sayfası role göre
       // açılışta henüz sayfa yok — dmc_lastPage'i EZME, restoreLastState halleder
     }catch(e){}
@@ -25950,7 +26049,7 @@ async function _boot(){
 //  • sekme uzun süredir buluttan çekemediyse "veri eski olabilir" bandını gösterir.
 // Yetkiyi DEĞİŞTİRMEZ; bulutta yeni tablo / alan yok (audit_log'a dokunulmaz).
 const ESIT_IZ_SINIR=200, ESIT_BAYAT_DK=15;
-const _ESIT_TUR_AD={birlestirme:'Birleşti',cakisma:'Aynı alan iki yerde değişti (bu sekmedeki kaldı)',bulutKazandi:'Buluttaki sürüm alındı',yazilamadi:'Buluta yazılamadı'};
+const _ESIT_TUR_AD={birlestirme:'Birleşti',cakisma:'Aynı alan iki yerde değişti (bu sekmedeki kaldı)',bulutKazandi:'Buluttaki sürüm alındı',yazilamadi:'Buluta yazılamadı',esik:'Bulutta olmayan kayıt çözüldü'};
 const _ESIT_COL_AD={res:'Uçak listesi',rezv:'Rezervasyon',ops:'Operasyon kaydı',transfer:'Transfer',opsgrup:'Tur dosyası',pnr:'PNR',kontrat:'Otel kontratı',packages:'Ürün',operators:'Operatör',kv:'Tanım defteri'};
 
 // ── sekme kimliği / çalışan ──
@@ -25998,6 +26097,7 @@ function _esitIzKaydet(){ clearTimeout(window._esitIzT); window._esitIzT=setTime
 // tur: birlestirme | cakisma | bulutKazandi | yazilamadi · ek: {satir:n, cakisma:[{satir,alanlar}], not, bildir}
 function _esitIz(tur,col,id,alanlar,ek){ ek=ek||{};
   const x={t:new Date().toISOString(),tur,col,id:String(id||''),alanlar:(alanlar||[]).slice(0,12),kim:_izKim(),sekme:_sekmeKimlik()};
+  if(ek.kodlar&&ek.kodlar.length) x.kodlar=ek.kodlar.slice(0,500).map(String); // G-115: kaldırılan / yeniden yazılan kayıtların kodları (tam liste)
   if(ek.satir) x.satir=ek.satir; if(ek.cakisma&&ek.cakisma.length) x.cakisma=ek.cakisma.slice(0,10); if(ek.not) x.not=String(ek.not).slice(0,160);
   const L=_esitIzL(); L.unshift(x); if(L.length>ESIT_IZ_SINIR) L.length=ESIT_IZ_SINIR; _esitIzKaydet();
   if(ek.bildir) _esitBildir(x);
@@ -26011,7 +26111,7 @@ function _esitBelgeAd(x){ let ad=x.id; try{ if(x.col==='res'||x.col==='ops'){ co
     else if(x.col==='rezv'){ const r=(getRezv()||[]).find(q=>q&&q.id===x.id); if(r) ad='voucher '+(r.voucher||'—'); } }catch(e){} return (_ESIT_COL_AD[x.col]||x.col)+' — '+ad; }
 function esitIzMetin(x){ const d=new Date(x.t); const p=n=>String(n).padStart(2,'0'); const z=isNaN(d)?'':p(d.getDate())+'.'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes());
   let a=''; if(x.tur==='birlestirme'||x.tur==='cakisma'){ a=x.satir?x.satir+' satır başka bir kayıtla birleşti':'başka yerde yapılan değişiklikle birleşti'; if(x.cakisma&&x.cakisma.length) a+=' · aynı alan: '+x.cakisma.map(c=>(c.satir?c.satir+' → ':'')+c.alanlar.join(', ')).join('; '); }
-  else if(x.tur==='bulutKazandi') a='bu sekmedeki eski sürüm buluta yazılmadı, buluttaki alındı'; else if(x.tur==='yazilamadi') a='değişiklik buluta yazılamadı'+(x.not?': '+x.not:'');
+  else if(x.tur==='bulutKazandi') a='bu sekmedeki eski sürüm buluta yazılmadı, buluttaki alındı'; else if(x.tur==='yazilamadi') a='değişiklik buluta yazılamadı'+(x.not?': '+x.not:''); else if(x.tur==='esik') a=x.not||'';
   return z+' · '+_esitBelgeAd(x)+' · '+a+' · '+x.kim+' · sekme '+x.sekme; }
 
 // ── kalıcı bant (ana içeriğin üstünde; kullanıcı kapatana kadar durur) ──
@@ -26032,7 +26132,7 @@ function _esitBildir(x){ const B=window._esitBildirim||(window._esitBildirim=[])
 function esitIzAc(){ const L=_esitIzL().slice(0,30); showConfirm('','Eşitleme izi (son '+L.length+')',L.length?L.map(esitIzMetin).join('\n\n'):'Kayıt yok.','Kapat',()=>{}); }
 // Yönetim › Veri ve bakım: son 200 olay
 function esitIzKartCiz(){ let el=null; try{ el=document.getElementById('esitIzKart'); }catch(e){} if(!el) return; const L=_esitIzL();
-  el.innerHTML=L.length?'<table class="opt"><tr><th>Zaman</th><th>Kayıt</th><th>Ne oldu</th><th>Alanlar</th><th>Kim · sekme</th></tr>'+L.map(x=>{ const m=esitIzMetin(x).split(' · '); return '<tr><td class="nw">'+esc(m[0])+'</td><td>'+esc(_esitBelgeAd(x))+'</td><td>'+esc(_ESIT_TUR_AD[x.tur]||x.tur)+(x.satir?' · '+x.satir+' satır':'')+(x.cakisma&&x.cakisma.length?'<span class="s">'+esc(x.cakisma.map(c=>(c.satir?c.satir+' → ':'')+c.alanlar.join(', ')).join('; '))+'</span>':'')+(x.not?'<span class="s">'+esc(x.not)+'</span>':'')+'</td><td>'+esc((x.alanlar||[]).join(', '))+'</td><td class="nw">'+esc(x.kim)+' · '+esc(x.sekme)+'</td></tr>'; }).join('')+'</table>'
+  el.innerHTML=L.length?'<table class="opt"><tr><th>Zaman</th><th>Kayıt</th><th>Ne oldu</th><th>Alanlar</th><th>Kim · sekme</th></tr>'+L.map(x=>{ const m=esitIzMetin(x).split(' · '); return '<tr><td class="nw">'+esc(m[0])+'</td><td>'+esc(_esitBelgeAd(x))+'</td><td>'+esc(_ESIT_TUR_AD[x.tur]||x.tur)+(x.satir?' · '+x.satir+' satır':'')+(x.cakisma&&x.cakisma.length?'<span class="s">'+esc(x.cakisma.map(c=>(c.satir?c.satir+' → ':'')+c.alanlar.join(', ')).join('; '))+'</span>':'')+(x.not?'<span class="s">'+esc(x.not)+'</span>':'')+'</td><td>'+esc((x.kodlar||x.alanlar||[]).join(', '))+'</td><td class="nw">'+esc(x.kim)+' · '+esc(x.sekme)+'</td></tr>'; }).join('')+'</table>'
     :'<div class="ynp-acik">Kayıt yok. İki sekme aynı kaydı değiştirdiğinde ya da bir değişiklik buluta yazılamadığında burada görünür.</div>'; }
 
 // ── eski sekme uyarısı ──
@@ -26041,6 +26141,176 @@ function _bayatKontrol(){ try{ if(!_cloudOn||!window._cloudEsitlendi) return; co
     else _bantKapat('bayatBant'); }catch(e){} }
 async function bayatYenile(){ try{ window._rtSonTazele=0; await _cloudTazele('elle'); }catch(e){} _bayatKontrol(); }
 function _bayatBaslat(){ if(window._bayatT) return; window._bayatT=setInterval(_bayatKontrol,60*1000); }
+// ═══ G-115 (v980): "BULUT GÜVENLİK EŞİĞİ" — ÇIKIŞ YOLU ═══
+// Eşik kuralının KENDİSİ değişmedi (veri/250 _kimlikMutabakat: tek geçişte >10 ya da >3 ve >%20 kayıt bulutta yoksa hiçbiri kendiliğinden kaldırılmaz).
+// Bu dosya, eşiğe takılan cihaza çıkış yolu verir:
+//   1) kalıcı bant ("Bu cihazda bulutta olmayan N ürün var … Göster") — her açılışta bildirim YOK
+//   2) "Göster" penceresi: liste + "Buluta uy" (bulut kimlik listesi YENİDEN, TAM ve DENETİMLİ çekilir) + "Şimdilik bırak"
+//   3) dirilme kilidi: bulutta olmayan kayıt seçilemez, düzenlenemez, buluta GÖNDERİLMEZ (silinmiş ürün dirilmesin)
+//   4) "Bu cihazı buluttan yeniden yükle": eşitlenen türlerin yerel önbelleği + "son eşitlenen hâl" imzaları temizlenir, oturum ve görünüm tercihleri kalır
+// Durum: tür → {yok:[kilitli, bekleyen değişikliği olmayan], bekleyen:[bulutta yok ama bu cihazda değiştirilmiş], bulut:M, yerel:K, t}. Kalıcı (localStorage 'dmc_esik'):
+// sayfa yenilense de kilit, yeni çekim sonuçlanana kadar durur.
+const ESIK_TURLER=['packages','operators'];
+const _esik={packages:null,operators:null};
+const _esikSet={packages:new Set(),operators:new Set()};
+function _esikSetKur(kind){ const E=_esik[kind]; _esikSet[kind]=new Set(E?[...(E.yok||[]),...(E.bekleyen||[])]:[]); }
+function _esikYukle(){ try{ const v=JSON.parse(localStorage.getItem('dmc_esik')||'null'); ESIK_TURLER.forEach(k=>{ const e=v&&v[k]; _esik[k]=(e&&Array.isArray(e.yok)&&Array.isArray(e.bekleyen)&&(e.yok.length||e.bekleyen.length))?{yok:e.yok.map(String),bekleyen:e.bekleyen.map(String),bulut:+e.bulut||0,yerel:+e.yerel||0,t:String(e.t||'')}:null; _esikSetKur(k); }); }catch(e){} }
+function _esikKaydet(){ try{ if(ESIK_TURLER.some(k=>_esik[k])) localStorage.setItem('dmc_esik',JSON.stringify(_esik)); else localStorage.removeItem('dmc_esik'); }catch(e){} }
+// Eşik aşıldı (250 çağırır). true → durum DEĞİŞTİ (günlüğe yalnız o zaman yazılır; her açılışta yinelenmez).
+function esikYaz(kind,yokIdler,bekleyenIdler,bulutSay,yerelSay){
+  const y=[...new Set((yokIdler||[]).map(String))].sort(), b=[...new Set((bekleyenIdler||[]).map(String))].sort(), E=_esik[kind];
+  const ayni=!!E&&E.yok.join('|')===y.join('|')&&E.bekleyen.join('|')===b.join('|');
+  _esik[kind]=(y.length||b.length)?{yok:y,bekleyen:b,bulut:+bulutSay||0,yerel:+yerelSay||0,t:(ayni&&E.t)||new Date().toISOString()}:null;
+  _esikSetKur(kind); _esikKaydet(); try{ esikBantCiz(); }catch(e){}
+  return !ayni; }
+function esikTemizle(kind){ if(!_esik[kind]) return false; _esik[kind]=null; _esikSetKur(kind); _esikKaydet(); try{ esikBantCiz(); }catch(e){} return true; }
+// SAF sorular
+function esikDurum(kind){ const E=_esik[kind]; if(!E) return null; const var_=new Set(_syncCache(kind).filter(x=>x&&x.id).map(x=>String(x.id)));
+  return {yok:E.yok.filter(id=>var_.has(id)),bekleyen:E.bekleyen.filter(id=>var_.has(id)),bulut:E.bulut,yerel:var_.size,t:E.t}; }
+function esikKilitliMi(kind,id){ return id!=null&&_esikSet[kind]?_esikSet[kind].has(String(id)):false; }
+function urunBulutYok(p){ return !!(p&&p.id)&&esikKilitliMi('packages',p.id); }
+function esikRozet(kind,id){ return esikKilitliMi(kind,id)?' <span class="esk-rozet" title="Bu kayıt bulutta yok (başka cihazda silinmiş olabilir) — üstteki banttan çöz">bulutta yok</span>':''; }
+// kilitli ürün açıkken sayfanın üstünde duran şerit (kilit kalkınca / başka sayfada kalkar)
+function esikUrunSerit(pg){ let b=document.getElementById('esikUrunSerit'); if(!pg){ if(b) b.remove(); return; }
+  if(!b){ b=document.createElement('div'); b.id='esikUrunSerit'; b.className='esk-serit'; b.setAttribute('role','status'); b.textContent='Bu ürün bulutta yok — önce üstteki banttan çöz. Açık ama düzenlenemez.'; }
+  pg.insertBefore(b,pg.firstChild); }
+function esikUyar(){ try{ showToast('Bu ürün bulutta yok — önce üstteki banttan çöz','error',6000); }catch(e){} return false; }
+function _esikAd(kind,n){ return kind==='packages'?'ürün':'operatör'; }
+function _esikYazabilir(kind){ try{ return typeof _acl!=='function'||_acl('urun')==='e'; }catch(e){ return false; } } // "buluta yeniden yaz": yalnız o kaydı normalde yazabilen rol
+function _esikPencereYetki(){ try{ if(typeof sbRol==='undefined'||!sbRol) return true; const m=_ACL[sbRol]; return !!m&&Object.keys(m).some(g=>g!=='home'&&g!=='rehberim'&&m[g]==='e'); }catch(e){ return false; } } // bir bölümde yazma yetkisi olan her rol (yerel önbelleği düzeltmek buluta yazmaz)
+
+// ── 1) kalıcı bant ──
+function esikBantCiz(){ ESIK_TURLER.forEach(kind=>{ const id='esikBant_'+kind, D=esikDurum(kind), n=D?(D.yok.length+D.bekleyen.length):0;
+  if(!n){ try{ _bantKapat(id); }catch(e){} return; }
+  const dug=_esikPencereYetki()?[{ad:'Göster',fn:()=>esikPencereAc(kind)}]:[];
+  try{ _bantGoster(id,'Bu cihazda bulutta olmayan '+n+' '+_esikAd(kind)+' var (başka cihazda silinmiş olabilir).',dug,'uyari'); }catch(e){} }); }
+
+// ── 2) "Göster" penceresi ──
+function _esikTarih(x){ const t=String((x&&(x.updatedAt||x.createdAt))||''); return /^\d{4}-\d{2}-\d{2}/.test(t)?(t.slice(8,10)+'.'+t.slice(5,7)+'.'+t.slice(0,4)+(t.length>=16?' '+t.slice(11,16):'')):'—'; }
+function _esikSatirVeri(kind,x){ if(kind==='packages'){ let op=''; try{ const o=getOperators().find(q=>q&&q.id===x.operatorId); op=o?(o.ad||''):''; }catch(e){}
+    let kd=''; try{ kd=gorunenKod(x)||''; }catch(e){}
+    return {kod:String(kd||x.paketKodu||'—'),ad:String(x.paketAdi||'İsimsiz ürün'),op,tarih:_esikTarih(x)}; }
+  return {kod:String(x.kod||'—'),ad:String(x.ad||'—'),op:'',tarih:_esikTarih(x)}; }
+function esikPencereAc(kind){ if(!_esikPencereYetki()){ showToast('Bu pencereyi açma yetkin yok','error'); return; }
+  let m=document.getElementById('modalEsik'); if(!m){ m=document.createElement('div'); m.id='modalEsik'; m.className='modal-overlay'; document.body.appendChild(m); }
+  m.setAttribute('data-kind',kind); esikPencereCiz(); m.classList.add('open'); }
+function esikPencereKapat(){ const m=document.getElementById('modalEsik'); if(m) m.classList.remove('open'); }
+function esikPencereCiz(){ const m=document.getElementById('modalEsik'); if(!m) return; const kind=m.getAttribute('data-kind')||'packages', D=esikDurum(kind), ad=_esikAd(kind);
+  const C=new Map(_syncCache(kind).filter(x=>x&&x.id).map(x=>[String(x.id),x]));
+  const tablo=(idler,ek)=>'<table class="opt esk-t"><tr><th>Kod</th><th>Ad</th>'+(kind==='packages'?'<th>Operatör</th>':'')+'<th>Bu cihazda son değişiklik</th>'+(ek?'<th></th>':'')+'</tr>'
+    +idler.map(id=>{ const x=C.get(id); if(!x) return ''; const v=_esikSatirVeri(kind,x); return '<tr data-esk="'+esc(id)+'"><td class="nw"><b>'+esc(v.kod)+'</b></td><td>'+esc(v.ad)+'</td>'+(kind==='packages'?'<td>'+esc(v.op||'—')+'</td>':'')+'<td class="nw">'+esc(v.tarih)+'</td>'+(ek?'<td class="nw">'+ek(id)+'</td>':'')+'</tr>'; }).join('')+'</table>';
+  let h='<div class="modal-box esk-kutu"><div class="modal-header"><h2>Bulutta olmayan '+ad+'ler</h2><button class="modal-close" onclick="esikPencereKapat()">✕ Kapat</button></div><div class="modal-body" style="max-height:72vh;overflow:auto">';
+  if(!D||!(D.yok.length+D.bekleyen.length)) h+='<p class="esk-acik" id="eskTemiz">Bu cihazda bulutta olmayan '+ad+' kalmadı.</p>';
+  else {
+    h+='<p class="esk-say" id="eskSay">Bulutta <b>'+D.bulut+'</b> kayıt var, bu cihazda <b>'+D.yerel+'</b>.</p>'
+      +'<p class="esk-acik">Aşağıdaki kayıtlar bulutta yok — büyük olasılıkla başka bir cihazda silindi. Çok sayıda olduğu için kendiliğinden kaldırılmadı. Çözülene kadar bu kayıtlar seçilemez, düzenlenemez ve buluta gönderilmez.</p>';
+    if(D.yok.length) h+='<h3 class="esk-b">Bulutta yok — '+D.yok.length+' kayıt</h3><div id="eskYok">'+tablo(D.yok)+'</div>';
+    if(D.bekleyen.length){ const yaz=_esikYazabilir(kind);
+      h+='<h3 class="esk-b">Bu cihazda değiştirilmiş, bulutta yok — '+D.bekleyen.length+' kayıt</h3><p class="esk-acik">Bunlar kendiliğinden kaldırılmaz ve gönderilmez. Her biri için karar ver.'+(D.bekleyen.length>3?' Hepsinden vazgeçmek için alttaki “Bu cihazı buluttan yeniden yükle”yi kullan.':'')+'</p><div id="eskBekleyen">'
+        +tablo(D.bekleyen,id=>(yaz?'<button type="button" class="btn btn-outline btn-sm" data-esk-gonder="'+esc(id)+'" onclick="esikGonderSor(\''+kind+'\',this.getAttribute(\'data-esk-gonder\'))">Gönder (buluta yeniden yaz)</button> ':'')
+          +'<button type="button" class="btn btn-outline btn-sm" data-esk-kaldir="'+esc(id)+'" onclick="esikVazgecSor(\''+kind+'\',this.getAttribute(\'data-esk-kaldir\'))">Vazgeç, kaldır</button>')+'</div>'; }
+    h+='<p class="esk-acik" id="eskSonuc" role="status"></p>';
+  }
+  h+='<div class="esk-dug">'+(D&&D.yok.length?'<button type="button" class="btn btn-primary" id="eskUyBtn" onclick="esikBulutaUySor(\''+kind+'\')">Buluta uy — bu '+D.yok.length+' kaydı bu cihazdan kaldır</button>':'')
+    +'<button type="button" class="btn btn-outline" id="eskBirakBtn" onclick="esikPencereKapat()">'+(D&&(D.yok.length+D.bekleyen.length)?'Şimdilik bırak':'Kapat')+'</button>'
+    +'<button type="button" class="btn btn-outline" id="eskYukleBtn" onclick="cihaziYenidenYukleSor()" style="margin-left:auto">Bu cihazı buluttan yeniden yükle…</button></div></div></div>';
+  m.innerHTML=h; }
+function _esikSonuc(metin,hata){ const el=document.getElementById('eskSonuc'); if(el){ el.textContent=metin; el.className='esk-acik'+(hata?' esk-hata':''); } }
+
+// Bulut kimlik listesi: YENİDEN ve TAM (sayfalı) iki çekim + sayım sorgusu. Dört denetim tutmazsa {ok:false, neden}.
+async function esikBulutDenetle(kind){
+  const cek=()=>_sbAll((a,b)=>sb.from(kind).select('id').order('id').range(a,b));
+  let r1,r2,c;
+  try{ r1=await cek(); c=await sb.from(kind).select('id',{count:'exact',head:true}); r2=await cek(); }catch(e){ return {ok:false,neden:'bulut isteği hata verdi ('+((e&&e.message)||e)+')'}; }
+  const h=[r1,c,r2].find(r=>!r||r.error); if(h||!Array.isArray(r1.data)||!Array.isArray(r2.data)) return {ok:false,neden:'bulut isteği hata verdi'+(h&&h.error&&h.error.message?' ('+h.error.message+')':'')};
+  const A=new Set(r1.data.map(r=>String(r.id))), B=new Set(r2.data.map(r=>String(r.id)));
+  if(!A.size) return {ok:false,neden:'bulut listesi boş döndü'};
+  if(typeof c.count!=='number'||c.count!==A.size) return {ok:false,neden:'bulut sayımı tutmadı (liste '+A.size+', sayım '+(c.count==null?'yok':c.count)+')'};
+  if(A.size!==B.size||[...A].some(id=>!B.has(id))) return {ok:false,neden:'iki çekim aynı listeyi vermedi (liste değişiyor ya da yarım geldi)'};
+  return {ok:true,idler:A}; }
+function _esikBekliyor(kind,id){ const E=_esik[kind]; if(E&&E.bekleyen.includes(String(id))) return true; try{ return _kayitBekliyor(kind,id); }catch(e){ return true; } }
+// yerelden kaldır: setPackages / setOperators ÇAĞRILMAZ (onlar "silinecek" işaretler ve buluta silme gönderir) — yalnız bu cihazın önbelleği düzelir
+function _esikYerelKaldir(kind,idSet){ const sig=_syncSig(kind);
+  if(kind==='packages') _pkgCache=_pkgCache.filter(x=>!(x&&idSet.has(String(x.id)))); else _opCache=_opCache.filter(x=>!(x&&idSet.has(String(x.id))));
+  idSet.forEach(id=>sig.delete(id));
+  try{ idbSet(kind,_syncCache(kind)); if(kind==='packages') _paxMemoSifirla(); else window._gkMemo=null; }catch(e){} }
+function _esikIz(kind,is,L,not){ const kodlar=L.slice(0,20).map(x=>_syncKod(kind,x)).join(', ')+(L.length>20?' …':'');
+  try{ _esitIz('esik',kind,is,[],{not:(L.length+' '+_esikAd(kind)+': '+kodlar+(not?' · '+not:'')).slice(0,160),kodlar:L.map(x=>_syncKod(kind,x))}); }catch(e){}
+  try{ _hataKaydet('BULUT/eşik çözüldü',is+' — '+L.length+' '+_esikAd(kind)+' ('+_izKim()+'): '+kodlar); }catch(e){} }
+function _esikYenidenCiz(){ try{ esikBantCiz(); }catch(e){} try{ esikPencereCiz(); }catch(e){} try{ if(typeof _rerenderAktif==='function') _rerenderAktif(); }catch(e){} }
+function esikBulutaUySor(kind){ const D=esikDurum(kind); if(!D||!D.yok.length) return;
+  showConfirm('⚠️','Buluta uy','Bulut listesi yeniden ve tam çekilecek; doğrulanırsa '+D.yok.length+' '+_esikAd(kind)+' YALNIZ bu cihazdan kaldırılacak (buluta hiçbir şey yazılmaz).'+(D.bekleyen.length?' Bu cihazda değiştirilmiş '+D.bekleyen.length+' kayda dokunulmaz.':''),'Buluta uy',()=>{ esikBulutaUy(kind); },{okSinif:'btn-primary',iptal:'Vazgeç'}); }
+// Dönen: {ok, kaldirilan, bekleyen, neden}
+async function esikBulutaUy(kind){
+  if(!_esikPencereYetki()) return {ok:false,neden:'yetki yok'};
+  if(typeof _cloudOn==='undefined'||!_cloudOn||typeof sb==='undefined'||!sb){ _esikSonuc('Bulut bağlantısı yok — hiçbir şey kaldırılmadı.',true); return {ok:false,neden:'bulut bağlantısı yok'}; }
+  const btn=document.getElementById('eskUyBtn'); if(btn) btn.disabled=true; _esikSonuc('Bulut listesi yeniden çekiliyor…');
+  const R=await esikBulutDenetle(kind);
+  if(!R.ok){ const m='Hiçbir şey kaldırılmadı: '+R.neden+'.'; try{ _hataKaydet('BULUT/eşik','Buluta uy uygulanmadı ('+_esikAd(kind)+'): '+R.neden); }catch(e){}
+    if(btn) btn.disabled=false; _esikSonuc(m,true); try{ showToast(m,'error',8000); }catch(e){} return {ok:false,neden:R.neden}; }
+  const yok=_syncCache(kind).filter(x=>x&&x.id&&!R.idler.has(String(x.id)));
+  const bek=yok.filter(x=>_esikBekliyor(kind,x.id)), kal=yok.filter(x=>!_esikBekliyor(kind,x.id));
+  if(kal.length){ _esikYerelKaldir(kind,new Set(kal.map(x=>String(x.id)))); _esikIz(kind,'Buluta uyuldu: bu cihazdan kaldırıldı',kal); }
+  const kalan=_syncCache(kind).filter(x=>x&&x.id).length;
+  if(bek.length) esikYaz(kind,[],bek.map(x=>x.id),R.idler.size,kalan); else esikTemizle(kind);
+  _esikYenidenCiz();
+  try{ showToast(kal.length+' '+_esikAd(kind)+' bu cihazdan kaldırıldı — yerel liste bulutla aynı'+(bek.length?' ('+bek.length+' değiştirilmiş kayıt karar bekliyor)':''),'success',7000); }catch(e){}
+  return {ok:true,kaldirilan:kal.length,bekleyen:bek.length}; }
+// bekleyen değişikliği olan kayıt: kayıt başına iki onaylı seçenek
+function esikGonderSor(kind,id){ if(!_esikYazabilir(kind)){ showToast('Buluta yazma yetkin yok','error'); return; } const x=_syncCache(kind).find(o=>o&&String(o.id)===String(id)); if(!x) return;
+  showConfirm('⚠️','Buluta yeniden yaz','"'+_syncKod(kind,x)+'" bulutta yok. Gönderirsen bütün cihazlarda YENİDEN görünür (başka cihazda bilerek silindiyse geri gelir).','Gönder',()=>esikGonder(kind,id),{okSinif:'btn-primary',iptal:'Vazgeç'}); }
+function esikGonder(kind,id){ if(!_esikYazabilir(kind)) return false; const E=_esik[kind]; id=String(id); const x=_syncCache(kind).find(o=>o&&String(o.id)===id); if(!E||!x) return false;
+  esikYaz(kind,E.yok,E.bekleyen.filter(q=>q!==id),E.bulut,E.yerel);
+  try{ _syncSig(kind).delete(id); const K=_syncKirli[kind]; if(K){ K.kirli=true; _syncNesil[kind]=(_syncNesil[kind]||0)+1; _syncKirliKaydet(); } }catch(e){}
+  _esikIz(kind,'Buluta yeniden yazıldı',[x]); try{ _cloudQueue(kind); }catch(e){} _esikYenidenCiz(); return true; }
+function esikVazgecSor(kind,id){ const x=_syncCache(kind).find(o=>o&&String(o.id)===String(id)); if(!x) return;
+  showConfirm('🗑️','Vazgeç, kaldır','"'+_syncKod(kind,x)+'" ve bu cihazdaki gönderilmemiş değişikliği YALNIZ bu cihazdan kaldırılacak. Geri alınamaz.','Kaldır',()=>esikVazgecKaldir(kind,id)); }
+function esikVazgecKaldir(kind,id){ const E=_esik[kind]; id=String(id); const x=_syncCache(kind).find(o=>o&&String(o.id)===id); if(!E||!x||!_esikPencereYetki()) return false;
+  _esikYerelKaldir(kind,new Set([id])); _esikIz(kind,'Değişiklikten vazgeçildi: bu cihazdan kaldırıldı',[x]);
+  esikYaz(kind,E.yok,E.bekleyen.filter(q=>q!==id),E.bulut,_syncCache(kind).length); _esikYenidenCiz(); return true; }
+
+// ── 4) "Bu cihazı buluttan yeniden yükle" ──
+// Temizlenenler: eşitlenen türlerin yerel önbelleği + "son eşitlenen hâl" imzaları + kirli işaretleri + son eşitleme zamanı. Oturum (sb-…), sekme kimliği,
+// görünüm tercihleri ve süzgeçler (dmc_… öteki anahtarlar) KALIR.
+const YENIDEN_IDB=['packages','operators','reservations','pnrLedger','operasyon','transfer','opsgrup','rezervasyonlar','kontratlar','tanimlar','magmuh','ekip','ekipek','gorevler','duyurular','rehbildirim','docSig','sync_kirli'];
+const YENIDEN_LS=['dmcSyncTs','dmc_esik'];
+// gönderilmemiş değişiklikler (okunur liste)
+function yenidenBekleyenler(){ const L=[]; const ad=k=>{ try{ return _bulutEtiket(k); }catch(e){ return k; } };
+  try{ ESIK_TURLER.forEach(k=>{ const K=_syncKirli[k]; if(K&&K.kirli){ const n=_syncCache(k).filter(x=>x&&x.id&&_kayitBekliyor(k,x.id)).length+((K.silinecek||[]).length); if(n) L.push(ad(k)+': '+n+' değişiklik'); } }); }catch(e){}
+  try{ Object.keys((_syncKirli&&_syncKirli.kv)||{}).forEach(k=>{ if(_syncKirli.kv[k]) L.push(ad(k)); }); }catch(e){}
+  try{ const K=_syncKirli.kontrat; if(K&&((K.ids||[]).length||(K.sil||[]).length)) L.push(ad('kontratlar')+': '+((K.ids||[]).length+(K.sil||[]).length)+' değişiklik'); }catch(e){}
+  try{ (window._cloudBekleyen?[...window._cloudBekleyen]:[]).forEach(k=>{ const a=ad(k); if(!L.some(x=>x===a||x.indexOf(a+':')===0)) L.push(a); }); }catch(e){}
+  return L; }
+function cihaziYenidenYukleSor(){
+  if(typeof _cloudOn==='undefined'||!_cloudOn){ showToast('Bulut bağlantısı yok — yeniden yükleme yapılamaz','error',6000); return; }
+  if(typeof sbRol!=='undefined'&&sbRol==='rehber'){ showToast('Rehber cihazında bu işlem yok','error'); return; }
+  const B=yenidenBekleyenler();
+  const son=()=>showConfirm('🔄','Bu cihazı buluttan yeniden yükle','Bu cihazdaki kayıtlı veri silinip buluttaki son hâl yeniden indirilecek. Oturumun açık kalır; görünüm tercihlerin ve süzgeçlerin korunur. Buluttaki veriye dokunulmaz.','Yeniden yükle',()=>{ cihaziYenidenYukle(); },{okSinif:'btn-primary',iptal:'Vazgeç'});
+  if(B.length) showConfirm('⚠️','Gönderilmemiş değişiklik var',B.length+' değişiklik gönderilmedi; yeniden yüklersen KAYBOLUR:\n\n• '+B.join('\n• '),'Yine de devam et',()=>setTimeout(son,50),{iptal:'Vazgeç'});
+  else son(); }
+// yerel önbelleği temizler (sayfayı yenilemez) → temizlenen anahtarlar
+async function cihazYerelTemizle(){ const T=[];
+  try{ Object.keys(_cloudT||{}).forEach(k=>clearTimeout(_cloudT[k])); }catch(e){}
+  window._yenidenYukleniyor=true; // onay alındı: sayfadan ayrılma uyarıları (beforeunload) yeniden sormasın
+  for(const k of YENIDEN_IDB){ try{ await _idbSil(k); T.push(k); }catch(e){} }
+  YENIDEN_LS.forEach(k=>{ try{ localStorage.removeItem(k); T.push('ls:'+k); }catch(e){} });
+  return T; }
+function _idbSil(key){ return _idbOpen().then(db=>new Promise((res,rej)=>{ const tx=db.transaction(IDB_STORE,'readwrite'); tx.objectStore(IDB_STORE).delete(key); tx.oncomplete=()=>res(true); tx.onerror=()=>rej(tx.error); })); }
+async function cihaziYenidenYukle(){
+  try{ showToast('Bu cihaz buluttan yeniden yükleniyor…',null,4000); }catch(e){}
+  try{ _hataKaydet('BULUT/yeniden yükle','bu cihazın yerel verisi temizlendi, buluttan yeniden yüklenecek ('+_izKim()+')'); }catch(e){}
+  await cihazYerelTemizle();
+  try{ location.reload(); }catch(e){} }
+try{ _esikYukle(); }catch(e){}
+// Eşik ölçüsü (veri/250 _kimlikMutabakat'taki kaldırma eşiğiyle AYNI sayılar; o kural yerinde durur, burası yalnız "gönderme" tarafında kullanılır)
+function esikEsigiAsar(n,toplam){ return n>10||(n>3&&n>toplam*0.2); }
+// Tam çekim sonrası: bulutta olmayıp yerelde KORUNAN kayıtlar (tür kirliyse _kirliYerelEk hepsini korur). Eşiği aşıyorsa hiçbiri kendiliğinden gönderilmez;
+// altında yalnız önceden kilitli olanlar kilitli kalır (gerisi eskisi gibi gönderilir).
+function esikTamCekim(kind,bulutSay){ const C=_syncCache(kind).filter(x=>x&&x.id), sig=_syncSig(kind);
+  const ek=C.filter(x=>!sig.has(x.id)).map(x=>String(x.id));
+  if(esikEsigiAsar(ek.length,C.length)){ if(esikYaz(kind,[],ek,bulutSay,C.length)){ try{ _hataKaydet('BULUT/güvenlik eşiği',_esikAd(kind)+': '+ek.length+'/'+C.length+' kayıt bulutta yok ve bu cihazda gönderilmemiş görünüyor — kendiliğinden GÖNDERİLMEDİ'); }catch(e){} } }
+  else esikYaz(kind,[],ek.filter(id=>_esikSet[kind].has(id)),bulutSay,C.length); }
+try{ document.addEventListener('DOMContentLoaded',()=>{ try{ esikBantCiz(); }catch(e){} }); }catch(e){}
 // ═══ G-020: AÇILIŞ ÖLÇÜMÜ — window._acilisOlcum (adım adı + ms + bayt) · dioOps.acilis() salt okunur ═══
 // Hafif: açılış sırasında yalnız zaman damgası ve satır sayısı yazılır. Bayt (sıkıştırmasız JSON uzunluğu) açılış bittikten
 // SONRA, boşta ve parça parça hesaplanır; ekrana çizimi geciktirmez. İçerik (isim, voucher, fiyat) kaydedilmez — yalnız ad, süre, sayı.
@@ -26851,8 +27121,9 @@ function _nsRezvRozetIc(r){
 function _nsRezvRozet(r){ return `<span class="ns-rzrozet" data-rid="${esc((r&&r.id)||'')}">${_nsRezvRozetIc(r)}</span>`; }
 // üst bant / kutu: ekran = 'ops' | 'rezv' | 'mon' | 'ucak' | 'ucakD' (uçak detayı: yalnız açık listedeki voucher'lar)
 function _nsBantHTML(ekran){ let ic=''; try{ ic=_nsBantIc(ekran); }catch(e){} return `<div class="ns-bant" data-ns="${ekran}">${ic}</div>`; }
-function _nsBantIc(ekran){
-  if(!_nsGorebilir()) return '';
+function _nsBantIc(ekran,mod){ // mod 'veri': Operasyon › Bugün "Benim günüm" için sayılar + satırların HTML'i (kutu çizilmez)
+  if(!_nsGorebilir()) return mod==='veri'?null:'';
+  if(ekran==='ops'&&mod!=='veri') return ''; // rötuş (21:20): Operasyon › Bugün'de ayrı kutu yok — açık bildirimler "Benim günüm"de iş satırı
   let L=_nsListe();
   if(ekran==='ucakD'){
     const g=(getReservations()||[]).find(x=>x.pkgId===_resPkgId&&x.kalkis===_resKalkis); const V=new Set(((g&&g.rows)||[]).map(r=>String(r.resno||'').trim()).filter(Boolean));
@@ -26861,7 +27132,7 @@ function _nsBantIc(ekran){
   const esik=new Date(Date.now()-7*86400000).toISOString();
   const acik=L.filter(_nsAcik).sort((a,b)=>String(b.zaman||'').localeCompare(String(a.zaman||'')));
   const kapali=L.filter(k=>!_nsAcik(k)&&String((k.islem&&k.islem.zaman)||(k.geri&&k.geri.zaman)||k.zaman||'')>=esik).sort((a,b)=>String(b.zaman||'').localeCompare(String(a.zaman||'')));
-  if(!acik.length&&!kapali.length) return '';
+  if(!acik.length&&!kapali.length) return mod==='veri'?null:'';
   const rol=_nsRol(); const yeni=acik.filter(k=>!_nsRolGordu(k,rol)).length;
   const kGoster=!!window._nsKapaliGoster;
   const rolAd={yonetici:'yönetici',operasyon:'operasyon',rezervasyon:'rezervasyon',ucak:'uçak',urun:'ürün'};
@@ -26887,6 +27158,7 @@ function _nsBantIc(ekran){
         <div class="ns-gorenler">${durumCh}${gor}</div></span>
       <span style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto">${ak}</span></div>`;
   };
+  if(mod==='veri') return {acik:acik.length,yeni,kapali:kapali.length,acikHtml:acik.map(satir).join(''),kapaliHtml:kapali.map(satir).join('')};
   return `<div class="ns-kart${acik.length?'':' sakin'}">
     <div class="ns-baslik">🚫 No-show bildirimleri${acik.length?` (${yeni} yeni${acik.length!==yeni?' · '+acik.length+' açık':''})`:' — açık bildirim yok'}
       <span style="font-weight:500;font-size:.7rem;color:var(--muted)">rehber "gelmedi" dedi · sayılar / rezervasyon kendiliğinden değişmez</span>
@@ -26907,6 +27179,7 @@ function _nsYenile(hafif){ // hafif: yalnız rozet + bantlar (çekim ortasında 
   try{ window._nsHrt=null; }catch(e){}
   try{ _nsMenuRozet(); }catch(e){}
   try{ document.querySelectorAll('.ns-bant').forEach(el=>{ el.innerHTML=_nsBantIc(el.getAttribute('data-ns')); }); }catch(e){}
+  try{ const bg=document.getElementById('benimGunum'), ae0=document.activeElement; if(bg&&typeof benimGunumHtml==='function'&&!(ae0&&bg.contains(ae0)&&/INPUT|SELECT|TEXTAREA/.test(ae0.tagName))){ const t=document.createElement('div'); t.innerHTML=benimGunumHtml(); bg.replaceWith(t.firstElementChild); } }catch(e){}
   try{ document.querySelectorAll('.ns-rzrozet').forEach(el=>{ const r=(getRezv()||[]).find(x=>x.id===el.getAttribute('data-rid')); el.innerHTML=r?_nsRezvRozetIc(r):''; }); }catch(e){}
   try{ const gor=_nsGorebilir(); document.querySelectorAll('.ns-satir').forEach(el=>{ const k=gor?_nsYolcuKayit(el.getAttribute('data-v'),el.getAttribute('data-s'),el.getAttribute('data-a'),el.getAttribute('data-k')):null; el.innerHTML=k?_nsRozet(k,true)+' ':''; }); }catch(e){}
   try{
@@ -27140,7 +27413,7 @@ function urunBolumAc(bolum){ let kart=_URUN_BOLUM_KART[String(bolum||'').toLower
   try{ urunSekmeAc(_ubKartSekme(kart)); }catch(e){}
   setTimeout(()=>{ try{ _scrollToCard(kart); }catch(e){} },120); return kart; }
 // G-111: açılıştaki adres (#page=…) — showPage adresi sildiği ve rol sonradan belli olduğu için açılışta bir kez saklanır; rol belli olunca (veri/250) o sayfa açılır.
-let _acilisHash=(function(){ try{ return String(location.hash||''); }catch(e){ return ''; } })(), _acilisHashBitti=false;
+let _acilisHash=(function(){ try{ return String(location.hash||''); }catch(e){ return ''; } })(), _acilisHashBitti=false, _acilisHashGeri=false;
 function acilisHashSayfa(){ if(_acilisHashBitti) return ''; const p=_hashAyir(_acilisHash).page||''; return (/^[a-z0-9]+$/i.test(p)&&document.getElementById('page-'+p)&&['paket','maliyet','harita','cikti','sunum','opdetay'].indexOf(p)<0)?p:''; }
 // Rol belli olunca (giriş tamamlanınca) açılacak sayfa. aktif = o an açık sayfa. Öncelik: adresteki sayfa (bilinen + rolün görebildiği) > role göre açılış (G-108 / G-110) > açık olan.
 // Dönen: {sayfa, rzBugun} — rzBugun: Rezervasyon › Bugün sekmesi açılsın. Adres bir kez kullanılır.
@@ -27151,7 +27424,12 @@ function acilisSayfaSec(aktif){ let pg=aktif, rb=false, hs=''; try{ hs=acilisHas
 function restoreLastState(){
   // Yalnızca bu sayfalar açık bir paket gerektirir
   const pkgPages = ['paket','maliyet','harita','cikti','sunum'];
-  const hashParams = _hashAyir(location.hash);
+  let hashParams = _hashAyir(location.hash);
+  // G-115 rötuş: giriş tamamlanırken (veri/250 _cloudStart) adresteki sayfa açılıp adres silinmiş olabilir; açılışın bu son adımı o zaman
+  // "son açık sayfa"yı açıp adresi eziyordu (#page=operasyon → Mağaza). Açılıştaki adres bir kez daha esas alınır (bilinen + rolün görebildiği sayfa).
+  if(!hashParams.page&&!_acilisHashGeri){ const ah=_hashAyir(_acilisHash), ap=ah.page||''; let gorur=true; try{ gorur=_acl(ap)!=='-'; }catch(e){}
+    if(ap&&/^[a-z0-9]+$/i.test(ap)&&document.getElementById('page-'+ap)&&gorur) hashParams=ah; }
+  _acilisHashGeri=true;
   const lastPage = localStorage.getItem('dmc_lastPage');
 
   // Hangi sayfadaydık? hash.page > dmc_lastPage > dashboard
@@ -27240,6 +27518,7 @@ function _bootRender(){
   if(sbRol==='rehber'){ try{ showPage('rehberim'); }catch(e){} }
   else restoreLastState();
   window._bootAni=false;
+  try{ bgnBayatCiz(); }catch(e){} // G-115 rötuş (e): açılış boyunca ertelenen Bugün çizimi — bir kez
   try{ _initSecCollapse(); }catch(e){}
 }
 // ═══════════════ LOGO ZEMİN DÜZELTME (bir defalık) ═══════════════
@@ -27836,12 +28115,18 @@ function bgDetay(x){ let L=[]; try{ if(x.anahtar==='rehber'||x.anahtar==='transf
 function bgDetayTog(k){ const A=window._bgAcik=window._bgAcik||{}; A[k]=!A[k]; const el=document.getElementById('benimGunum'); if(el){ const t=document.createElement('div'); t.innerHTML=benimGunumHtml(); el.replaceWith(t.firstElementChild); } }
 function benimGunumHtml(){
   const L=benimGunum(); const A=window._bgAcik||{};
-  return '<div class="card bg-kart" id="benimGunum"><div class="bg-bas"><h3>Benim günüm'+(L.length?' · '+L.length:'')+'</h3><span>Operasyonun zamanı gelen işleri.</span></div>'
+  // Rötuş (21:20): no-show bildirimleri ayrı kutu değil — açık bildirim varsa İŞ SATIRI (ayrıntıda bugünkü düğmeler aynen); kapananlar kartın altında küçük gri satır
+  let NS=null; try{ NS=_nsBantIc('ops','veri'); }catch(e){} const nsAcik=!!(NS&&NS.acik), nsDet=nsAcik&&A.noshow!==false;
+  const nsSatir=nsAcik?'<div class="tk" data-bg="noshow"><div class="n l">'+NS.acik+'</div><div><b>No-show bildirimi</b><span>Rehber "gelmedi" dedi'+(NS.yeni?' · '+NS.yeni+' yeni':'')+' · sayılar ve rezervasyon kendiliğinden değişmez <a class="bg-ayr" role="button" tabindex="0" aria-expanded="'+(nsDet?'true':'false')+'" onclick="bgNsTog()">'+(nsDet?'Ayrıntıyı gizle':'Ayrıntı')+'</a></span></div>'
+    +'<button type="button" class="btn btn-outline btn-sm" onclick="bgNsTog()">'+(nsDet?'Kapat':'Aç')+'</button></div>'+(nsDet?'<div class="bg-det bg-ns" data-bg-det="noshow">'+NS.acikHtml+'</div>':''):'';
+  const nsKapali=(NS&&NS.kapali)?'<div class="bg-nsk"><a role="button" tabindex="0" onclick="window._nsKapaliGoster=!window._nsKapaliGoster;_nsYenile()">'+(window._nsKapaliGoster?'Kapanan no-show bildirimlerini gizle':'Son 7 günde kapanan no-show: '+NS.kapali)+'</a></div>'+(window._nsKapaliGoster?'<div class="bg-det bg-ns" data-bg-det="noshowKapali">'+NS.kapaliHtml+'</div>':''):'';
+  return '<div class="card bg-kart" id="benimGunum"><div class="bg-bas"><h3>Benim günüm'+((L.length+(nsAcik?1:0))?' · '+(L.length+(nsAcik?1:0)):'')+'</h3><span>Operasyonun zamanı gelen işleri.</span></div>'
     +(L.length?L.map(x=>{ const ayr=x.anahtar==='rehber'||x.anahtar==='transfer'||!!(x.detay&&x.detay.length); const acik=ayr&&!!A[x.anahtar];
       return '<div class="tk" data-bg="'+x.anahtar+'"><div class="n'+(x.gecikmis?' l':'')+'">'+x.sayi+'</div><div><b>'+esc(x.baslik)+'</b><span>'+esc(x.alt)+(ayr?' <a class="bg-ayr" role="button" tabindex="0" aria-expanded="'+(acik?'true':'false')+'" onclick="bgDetayTog(\''+x.anahtar+'\')">'+(acik?'Ayrıntıyı gizle':'Ayrıntı')+'</a>':'')+'</span></div>'
       +'<button type="button" class="btn btn-outline btn-sm" onclick="'+x.dugme.git+'">'+esc(x.dugme.ad)+'</button></div>'
-      +(acik?'<div class="bg-det" data-bg-det="'+x.anahtar+'">'+(bgDetay(x).map(_bgUyariSatir).join('')||'<p>Satır yok.</p>')+'</div>':''); }).join(''):'<div class="bg-bos" id="benimGunumBos">Zamanı gelmiş iş yok.</div>')
-    +_bgMagazaHtml()+'</div>'; }
+      +(acik?'<div class="bg-det" data-bg-det="'+x.anahtar+'">'+(bgDetay(x).map(_bgUyariSatir).join('')||'<p>Satır yok.</p>')+'</div>':''); }).join(''):(nsAcik?'':'<div class="bg-bos" id="benimGunumBos">Zamanı gelmiş iş yok.</div>'))
+    +nsSatir+_bgMagazaHtml()+nsKapali+'</div>'; }
+function bgNsTog(){ const A=window._bgAcik=window._bgAcik||{}; A.noshow=(A.noshow===false); const el=document.getElementById('benimGunum'); if(el){ const t=document.createElement('div'); t.innerHTML=benimGunumHtml(); el.replaceWith(t.firstElementChild); } }
 // Mağaza'yı gören rolde "Mağaza bildirimi bekleniyor" işi kartın altında ayrı başlıkla görünür — sayısı Mağaza departmanının sayısıdır (bugunDepIsler('magmuh')), Operasyon sayısına katılmaz.
 function _bgMagazaHtml(){ let L=[]; try{ L=(bugunDepIsler('magmuh')||[]).filter(x=>x.anahtar==='magbek'); }catch(e){} if(!L.length) return '';
   return '<div class="bg-alt" data-bg-alt="magmuh">Mağaza</div>'+L.map(x=>'<div class="tk" data-bg="'+x.anahtar+'"><div class="n">'+x.sayi+'</div><div><b>'+esc(x.baslik)+'</b><span>'+esc(x.alt)+'</span></div><button type="button" class="btn btn-outline btn-sm" onclick="'+x.dugme.git+'">'+esc(x.dugme.ad)+'</button></div>').join(''); }
@@ -27929,7 +28214,7 @@ function opsBaslikAlt(taze){ const b=_opsToday(); const M=window._opsAltMemo; if
   window._opsAltMemo={b,t:Date.now(),m}; return m; }
 // ═══ OPERASYON MOTORU (DOM'suz operasyon / transfer / tur dosyası alan mantığı) — G-009: ev modül taşımasıyla oluşturuldu ═══
 // ── kaynak: veri/010-veri-depolama ──
-function _paxMemoSifirla(){ _paxMemo.m={}; window._mmBolMemo=null; window._kytMemo=null; window._ogBakimTs=0; window._trRowsMemo=null; window._ogResolveMemo=null; window._gkMemo=null; }
+function _paxMemoSifirla(){ try{ _kntKulSifirla(); }catch(e){} _paxMemo.m={}; window._mmBolMemo=null; window._kytMemo=null; window._ogBakimTs=0; window._trRowsMemo=null; window._ogResolveMemo=null; window._gkMemo=null; }
 
 // ── kaynak: operasyon/290-operasyon-ana ──
 function _opsGet(pkgId,kalkis){ return getOperasyon().find(x=>x.pkgId===pkgId&&x.kalkis===kalkis)||{}; }
