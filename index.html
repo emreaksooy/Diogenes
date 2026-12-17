@@ -5686,7 +5686,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v986 · 17.12.2026';
+const APP_VER='v987 · 18.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -28957,7 +28957,9 @@ function _tdSatL(g){ const H=(g&&!g.hesapKapali)?_tdTanimHarita(g):null;
     const K=tdKomGecerli(x,a); return Object.assign({},x,{satis:tdSatisGecerli(x,a),komTip:K.tip,komDeg:K.deg,odeme:(x&&x.odemeTur==='kisi')?String(tdOdemeGecerli(x)):(x?x.odeme:''),ham:x,tanim:a,satisElle:tdSatisElle(x,a),komDegElle:K.elle}); }); }
 // Tur dosyasının kişi sayısı yazısı (rötuş h): E.pax yalnız UÇAK LİSTESİNDE adı olan, bileti iptal olmamış rezervasyon yolcularını sayar;
 // uçak listesi yok / isimler gelmemişse 0 çıkar → "0 kişi" yerine isim sayısı, o da yoksa "yolcu listesi yok".
-function _tdKisiYazi(E,kisiler){ let n=+(E&&E.pax)||0; if(!n){ try{ n=(kisiler||_tdKisiler(E)||[]).length; }catch(e){ n=0; } } return n?(n+' kişi'):'yolcu listesi yok'; }
+// G-122 rötuş (r): dosya bir BÖLÜMLE açıksa kişi sayısı o bölümünküdür (başlık, ekstre, belgeler); değilse grubun pax'ı (eskisi gibi)
+function _tdBolumPax(E){ try{ if(window._tdBolumF&&_tdBolumSayisi(E)>1) return _tdKisiler(E).length; }catch(e){} return +(E&&E.pax)||0; }
+function _tdKisiYazi(E,kisiler){ let n=_tdBolumPax(E); if(!n){ try{ n=(kisiler||_tdKisiler(E)||[]).length; }catch(e){ n=0; } } return n?(n+' kişi'):'yolcu listesi yok'; }
 function _tdTopla(g){ let ciro=0,ode=0,kom=0; _tdSatL(g).forEach(x=>{ ciro+=_tdN(x.satis)*(+x.pax||0); ode+=_tdN(x.odeme); kom+=_tdKom(x); }); return {ciro,ode,teslim:ciro-ode,kom}; }
 
 // ── kaynak: operasyon/380-operasyon-transfer-monitoru ──
@@ -33885,7 +33887,7 @@ function renderTurDosyasi(box){
   box.innerHTML=h;
 }
 // ── yazdırma belgeleri ──
-function _tdDocBas(baslik,E){ const g=_tdG()||{}; return `<div style="font-family:Arial,sans-serif;padding:3mm 3mm 2mm"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 2mm;border-bottom:1px solid #ccc;padding-bottom:1mm"><h1 style="font-size:14pt;margin:0;white-space:nowrap">${baslik}</h1><div style="font-size:9pt;color:#555;margin-left:auto;white-space:nowrap">${g.no?('<b>'+esc(g.no)+'</b> · '):''}${esc(E.urunler.join(', '))} · ${_fmtDateTR(E.tarih)} · ${esc(E.ad)} · ${E.pax} pax · Diogenes Travel</div></div>`; }
+function _tdDocBas(baslik,E){ const g=_tdG()||{}; return `<div style="font-family:Arial,sans-serif;padding:3mm 3mm 2mm"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 2mm;border-bottom:1px solid #ccc;padding-bottom:1mm"><h1 style="font-size:14pt;margin:0;white-space:nowrap">${baslik}</h1><div style="font-size:9pt;color:#555;margin-left:auto;white-space:nowrap">${g.no?('<b>'+esc(g.no)+'</b> · '):''}${esc(E.urunler.join(', '))} · ${_fmtDateTR(E.tarih)} · ${esc(E.ad)} · ${_tdBolumPax(E)} pax · Diogenes Travel</div></div>`; }
 const _tdTh='border:1px solid #999;padding:3px 7px;text-align:left;font-size:9.5pt';
 const _tdTd='border:1px solid #999;padding:3px 7px;font-size:9.5pt';
 function _tdDocIsim(g,E){ const K=_tdKisiler(E); const gcIdx=_urunGecisIdx(); const notH=k=>[_tdTrfNot(k),_tdGecisMetin(E,k,gcIdx)].filter(Boolean).join(' · '); // G-044: ürün geçişi notu "Not" sütununda
@@ -34214,7 +34216,7 @@ function _tdDocMasraf(g,E){ // v775: Emre'nin Masraf_Formu.pdf düzeni — üstt
       ${L('Tarih',_fmtDateTR(E.tarih)+(bit&&bit!==E.tarih?' – '+_fmtDateTR(bit):'')+(gun?' ('+gun+' gün)':''))}
       ${L('Operatör',op)}
       ${L('Grup',(E.ad||''))}
-      ${L('Pax',String(E.pax||''))}
+      ${L('Pax',String(_tdBolumPax(E)||''))}
     </div>
     <table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:18%"><col><col style="width:12%"><col style="width:12%"><col style="width:12%"></colgroup>
       <tr><th style="${TH}">Tarih</th><th style="${TH}">Açıklama</th><th style="${TH}">$</th><th style="${TH}">€</th><th style="${TH}">₺</th></tr>
@@ -34261,7 +34263,7 @@ function _tdDocSozlesme(g,E){
     ${L('Banka Hesap No/IBAN',reh.iban)}
     <div style="${S10};font-weight:700;margin-top:2mm">2- Rehberlik Hizmeti Verilecek Tur&nbsp;&nbsp;${esc(E.urunler.join(', '))}</div>
     ${L('Turun Başlangıç ve Bitiş Tarihi',_fmtDateTR(E.tarih)+(bit?('-'+_fmtDateTR(bit)):''))}
-    ${L('Kişi Sayısı',String(E.pax||''))}
+    ${L('Kişi Sayısı',String(_tdBolumPax(E)||''))}
     ${L('Müşteri Milliyeti ve Talep Edilen Dil/Diller',[milliyetler,diller].filter(Boolean).join(' / '))}
     ${L('Tur Programı*',program)}
     <div style="font-size:8pt;color:#333;margin:1mm 0">* Taraflarca imzalanıp kaşelenmesi koşuluyla tur programı sözleşmeye eklenebilir.</div>
@@ -34360,7 +34362,20 @@ function _tdDocHesap(g,E){
   </tr></table></div>`;
 }
 function _tdDocMap(){ return {program:_tdDocProgram,isim:_tdDocIsim,otel:_tdDocOtel,ucus:_tdDocUcus,cizelge:_tdDocCizelge,satmx:_tdDocSatisMx,masraf:_tdDocMasraf,sozlesme:_tdDocSozlesme,acente:_tdDocAcente,hesap:_tdDocHesap}; }
+// G-122 rötuş (s): hesap formu bölüm bölüm basılır — ayrılmış grup "Tüm grup" açıkken form basılmaz, önce bölüm sorulur; seçilince dosya o bölüme geçer ve iş sürer
+function _tdHesapBolumSor(devam){ const E=_tdE(), g=_tdG(); if(!E||!g) return;
+  const eski=document.getElementById('tdHesapBolumModal'); if(eski) eski.remove(); const BL=_tdBolumListe(g,E); window._tdHesapBolumDevam=devam;
+  const ov=document.createElement('div'); ov.id='tdHesapBolumModal'; ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:6000;display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.addEventListener('click',e=>{ if(e.target===ov) ov.remove(); });
+  ov.innerHTML=`<div style="width:min(390px,100%);background:var(--card,#fff);border-radius:16px;padding:18px 20px" onclick="event.stopPropagation()">
+    <b style="font-size:.92rem">Hangi bölümün hesap formu?</b><div style="font-size:.76rem;color:var(--muted);margin-top:4px">Bu grup bölünmüş; hesaplaşma bölüm bölüm yapılır.</div>
+    <div style="display:flex;flex-direction:column;gap:7px;margin-top:12px">${tdHesapBolumlerE(E).map(b=>{ const bl=BL&&BL.bolumler.find(z=>z.b===b); return `<button type="button" class="btn btn-outline" data-b="${esc(b)}" style="justify-content:flex-start;gap:8px" onclick="_tdHesapBolumSecDevam('${esc(b)}')"><b>G${esc(b)}</b> <span style="color:var(--muted);font-size:.76rem">${bl?bl.n+' kişi · '+esc(bl.reh||'rehber yok'):''}</span></button>`; }).join('')}
+      <button type="button" class="btn btn-outline" onclick="document.getElementById('tdHesapBolumModal').remove()">Vazgeç</button></div></div>`;
+  document.body.appendChild(ov); }
+function _tdHesapBolumSecDevam(b){ const m=document.getElementById('tdHesapBolumModal'); if(m) m.remove(); const f=window._tdHesapBolumDevam; window._tdHesapBolumDevam=null; tdBolumSec(b); try{ turSifirla(); const g=_tdG(), E=_tdE(); if(g&&E) _tdInit(g,E); }catch(e){} if(typeof f==='function') f(); }
+function _tdHesapBelgeBolumIster(tip,devam){ if(tip!=='hesap') return false; if(sbRol==='rehber'||!tdHesapBolumSecilmedi(_tdE())) return false; _tdHesapBolumSor(devam); return true; }
 function tdYazdir(tip){
+  if(_tdHesapBelgeBolumIster(tip,()=>tdYazdir(tip))) return;
   const g=_tdG(), E=_tdE(); if(!g||!E) return;
   const map=_tdDocMap();
   if(!map[tip]) return;
@@ -34368,6 +34383,7 @@ function tdYazdir(tip){
   doPrint('rzPrintBox');
 }
 function tdOnizle(tip){
+  if(_tdHesapBelgeBolumIster(tip,()=>tdOnizle(tip))) return;
   const g=_tdG(), E=_tdE(); if(!g||!E) return;
   const map=_tdDocMap(); if(!map[tip]) return;
   let html='';
@@ -34435,6 +34451,7 @@ function _tdDosyaKok(E){
   return (gg?gg+'_':'')+kod;
 }
 function tdPdf(tip){
+  if(_tdHesapBelgeBolumIster(tip,()=>tdPdf(tip))) return;
   const g=_tdG(), E=_tdE(); if(!g||!E) return;
   const map=_tdDocMap();
   if(!map[tip]) return;
@@ -35076,7 +35093,7 @@ function _tdsSatisHtml(g,E,T,kisiler){
   const perf=g.satislar.filter(x=>+x.pax>0);
   let h=`<div class="tds tsh" data-tds-satis="ozet"><div class="tsh-iki"><div class="tsh-sol">${bas}<div class="tds-arac"><button type="button" class="btn btn-outline btn-sm" data-tds-gor="yolcu" onclick="tdSatisGor('yolcu')">Yolcu yolcu satış</button><button type="button" class="btn btn-outline btn-sm" onclick="tdSatisPaketleriGetir()"${kilit}>Paketleri getir</button>${reh?'':`<button type="button" class="btn btn-outline btn-sm" onclick="tdSatisAdd(true)"${kilit} title="Yalnız bu gruba özel paket — yönetici açar">+ Özel paket</button><button type="button" class="btn btn-primary btn-sm" onclick="tdSatisAdd(false)"${kilit}>+ Paket</button>`}</div></div>
       ${_tdsPaketTabloHtml(g,kilit,E,T,kisiler).replace('<datalist id="tdAktL"></datalist>',`<datalist id="tdAktL">${aktL.map(a=>`<option value="${esc(a.ad)}">${a.fiyat?('€'+a.fiyat):''}${a.dahil?' · dahil':''}</option>`).join('')}</datalist>`)}
-      <p class="tds-alt" style="margin:8px 0 0">Soluk yazan fiyat ve komisyon tanımdan gelir; kutuya yazarsan o geçerli olur, silersen tanıma döner.${E.pax?` · <b>Performans:</b> ${E.pax} yolcuda kişi başı satış ${_tdEur(T.ciro/E.pax)}${perf.length?' · '+perf.map(x=>esc(x.ad||'?')+' %'+Math.round(((+x.pax||0)/E.pax)*100)).join(' · '):''}`:''}</p>
+      <p class="tds-alt" style="margin:8px 0 0">Soluk yazan fiyat ve komisyon tanımdan gelir; kutuya yazarsan o geçerli olur, silersen tanıma döner.${(PX=>PX?` · <b>Performans:</b> ${PX} yolcuda kişi başı satış ${_tdEur(T.ciro/PX)}${perf.length?' · '+perf.map(x=>esc(x.ad||'?')+' %'+Math.round(((+x.pax||0)/PX)*100)).join(' · '):''}`:'')(_tdBolumPax(E))}</p>
       ${_tdsMasrafHtml(g,kilit)}
     </div><aside class="tsh-ek" id="tdsEkstre" data-tds-merdiven aria-label="Hesap ekstresi">${_tdsEkstreIc(g,E,T)}</aside></div>`;
   try{ const ok=_tdOpsKonakHtml(E); if(ok) h+=`<div class="tds-altk">${ok}</div>`; }catch(e){}
