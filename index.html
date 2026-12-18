@@ -4186,6 +4186,14 @@ button.vc-ocip.secili{background:#fff7f2;font-weight:600}
 .ak-pen .ak-eski{color:#b45309;font-weight:600;font-size:.74rem} .ak-pen .ak-bos{font-size:.84rem;color:#475569;margin:6px 4px 4px;line-height:1.45}
 .ak-pen .ak-alt{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px} .ak-pen .ak-alt a.btn{text-decoration:none}
 @media(max-width:980px){ .thg .otg-sag:has(.ak-toplu){flex-shrink:1;justify-content:flex-start} .head:has(.ak-toplu){flex-wrap:wrap} .ak-btn,.ak-cip{min-height:32px;padding:4px 11px;font-size:13px} .ak-pen .ak-alt .btn{min-height:40px;flex:1} }
+/* ═══ G-133 (v998): taşımacı listesi — "Elle gönderildi" işareti (atama barı · yan panel · gönderim penceresi) ═══ */
+.tge{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.76rem;margin:4px 0}
+.tge .tge-b{display:inline-flex;gap:6px;flex-wrap:wrap}
+.tge .tge-ok{color:#166534;font-weight:700}
+.tge .tge-yok{color:var(--muted)}
+.tge.tge-pen{display:block;margin-top:12px;padding-top:10px;border-top:1px dashed var(--border)}
+.tge.tge-pen .tge-not{color:var(--muted);margin:4px 0 8px}
+
 /* ═══ G-126 (v997): "Yeni rezervasyon" penceresi (ui-18 A), salt-okunur şerit, telefon sekmeleri (ui-06 kalıbı). Yeni renk yok ═══ */
 .rzbox.ry{max-width:860px;max-height:calc(100vh - 40px);overflow:auto;font-size:13px}
 .ry-bas{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -5824,7 +5832,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v997 · 18.12.2026';
+const APP_VER='v998 · 18.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -8767,6 +8775,8 @@ function _urunDurumSor(cb){
 }
 function saveCurrentPackage(auto,durumSecim){
   if(currentId&&esikKilitliMi('packages',currentId)){ if(auto!==true) esikUyar(); return false; } // G-115 dirilme kilidi: bulutta olmayan ürün kaydedilmez
+  // G-133: ekrandaki = kaydedilen — olayı gelmemiş kutuların işleyicisi kaydetmeden hemen önce bir kez daha çalışır
+  let _esit={yazilan:0,kalan:[]}; try{ _esit=urunAlanEsitle(); }catch(e){}
   const data = collectData();
   if(!_urunKimligiVar(data)){
     if(auto===true) return false; // otomatik kayıt sessizce atlanır; form bellekte "kaydedilmemiş" kalır
@@ -8824,7 +8834,8 @@ function saveCurrentPackage(auto,durumSecim){
     try{ if(auto!==true||document.querySelector('#urunKontrolKutu .ukk')) urunKontrolCiz(_kontrol,[]); }catch(e){} // G-056b: sarı uyarı listesi (elle kayıtta; açıksa otomatik kayıtta tazelenir)
     if(auto!==true){
       const cak=_urunKodCakisan(data,currentId);
-      if(cak) showToast('Kaydedildi. Bu kod bu operatörde bu yıl için zaten var: '+(cak.paketAdi||cak.paketKodu||''),'error',7000);
+      if(_esit.kalan.length){ showToast('Şu alan kaydedilemedi: '+_esit.kalan.join(' · ')+' — alanı yeniden yazıp Kaydet\'e basın (diğer alanlar kaydedildi)','error',9000); markDirty(); }
+      else if(cak) showToast('Kaydedildi. Bu kod bu operatörde bu yıl için zaten var: '+(cak.paketAdi||cak.paketKodu||''),'error',7000);
       else if(_opKorundu) showToast('Kaydedildi. Operatör bağı korundu — ürün operatörsüz bırakılamaz (başka operatör seçilebilir)','success',6000);
       else if(_eskiKod) showToast('Kaydedildi. Eski kod '+_eskiKod+', Sejour / operatör kodu olarak saklandı — Sejour ve uçak listesi aktarımları ürünü bu kodla bulmaya devam eder','success',8000);
       else showToast('Paket kaydedildi','success');
@@ -9001,6 +9012,7 @@ function clearForm(){
   ['varisHavalimani','donusHavalimani'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
   ['para','paxBirim'].forEach(id=>{ const el=document.getElementById(id); if(!el||!el.options) return; const i=[...el.options].findIndex(o=>o.defaultSelected); el.selectedIndex=i>=0?i:0; });
   renderAll(); updateCalc(); try{ updateIptalHint(); updateOdemeHint(); }catch(e){} try{_secCollapseAll();}catch(e){}
+  try{ urunAlanTaban(); }catch(e){} // G-133
 }
 
 function updateCurrentLabel(name,dest){
@@ -11789,6 +11801,7 @@ function fillForm(d){
   const cbx=document.getElementById('cocukFiyatiCheckbox'); if(cbx) cbx.checked=cocukFiyatiAktif;
   currentOpId = d.operatorId||null;
   renderAll(); updateCalc(); renderOpList(); renderOperatorSelect();
+  try{ urunAlanTaban(); }catch(e){} // G-133: formdaki değerler "işleyicinin gördüğü" sayılır
 }
 // ═══ G-063 (v930) ÜRÜN EKRANI — "KALKIŞ VE FİYAT" TABLOSU ═══
 // Bugünkü "Kalkış Takvimi (Canlı Özet)" biçimi, ama GİRİŞ yeri: sütun = sezon, satır = kalkış havalimanı, hücre = o sezondaki tarihler; altta fiyat satırları.
@@ -12486,6 +12499,43 @@ function urunBelgePdf(){ if(!urunBelgeYetki()){ showToast('Bu belge fiyat içeri
   showToast('Yazdırma penceresi açıldı — "PDF olarak kaydet" seçin (dosya adı: '+R.belge.dosyaAd+')','success',6000); return R.belge.dosyaAd; }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&_blgAcik&&!document.querySelector('.modal-overlay.open')) urunBelgeKapat(); });
 document.addEventListener('input',e=>{ if(_blgAcik&&e.target&&e.target.closest&&e.target.closest('#page-paket')) urunBelgeTazele(); });
+// ═══ G-133 (v998): ürün ekranında "ekrandaki = kaydedilen" ═══
+// Sorun: ürün ekranındaki kutuların çoğu değeri yalnız oninput (ya da yalnız onchange) ile belleğe yazar. O olay gelmeden
+// kutuya değer girerse (değeri doğrudan atayan araç / uzantı, yalnız "change" üreten doldurma, kutudan çıkmadan Ctrl+S)
+// Kaydet o değeri YAZMAZ ama "Paket kaydedildi" der. Tek kural, tek yardımcı:
+//   · _uaeGorulen: işleyicinin en son GÖRDÜĞÜ değer (olay anında yazılır; yoksa kutunun çizildiği andaki değer).
+//   · urunAlanEsitle(): kaydetmeden hemen önce, değeri görülenden farklı olan her kutunun işleyicisi bir kez daha çalışır.
+//   · "change" geldi ama "input" gelmediyse oninput işleyicisi HEMEN çalışır (özet, "kaydedilmedi" işareti de doğru olur).
+// Yalnız yazı / sayı / tarih kutuları ve textarea; onay kutusu ve seçim listesi kapsam dışı (onlar her yolda "change" üretir).
+const _uaeGorulen=new WeakMap();
+const _UAE_ATLA=new Set(['kontratTarihi']); // işleyicisi Kaydet'i beklemeden kaydı KENDİSİ yazan kutular — yeniden çalıştırılmaz (engellenen kayıtta veri değişmemeli)
+function _uaeMetinMi(el){ if(!el||!el.tagName) return false; if(el.tagName==='TEXTAREA') return true; if(el.tagName!=='INPUT') return false; return !/^(checkbox|radio|file|button|submit|reset|hidden|range|color|image)$/.test(el.type||'text'); }
+function _uaeBizim(el){ return _uaeMetinMi(el)&&!_UAE_ATLA.has(el.id)&&(el.hasAttribute('oninput')||el.hasAttribute('onchange'))&&!el.disabled&&!el.readOnly&&!!(el.closest&&el.closest('#page-paket')); }
+function _uaeAlanlar(){ const k=document.getElementById('page-paket'); return k?[...k.querySelectorAll('input,textarea')].filter(_uaeBizim):[]; }
+// Kutunun değeri, işleyicinin son gördüğünden farklı mı? (tarih / sayı kutusunda tarayıcının attığı geçersiz ilk değer "değişiklik" sayılmaz)
+function _uaeBayat(el){ if(_uaeGorulen.has(el)) return _uaeGorulen.get(el)!==el.value;
+  if(el.value===el.defaultValue) return false; if(el.value===''&&el.tagName==='INPUT'&&/^(number|date|time|month|week|datetime-local)$/.test(el.type)) return false; return true; }
+function _uaeAnahtar(el){ return el.tagName+'|'+(el.type||'')+'|'+(el.id||'')+'|'+(el.getAttribute('oninput')||'')+'|'+(el.getAttribute('onchange')||''); }
+function _uaeAd(el){ let t=''; try{ const l=el.closest('label')||(el.closest('.field')&&el.closest('.field').querySelector('label')); if(l) t=(l.textContent||'').replace(/\s+/g,' ').trim(); }catch(e){}
+  t=t||el.getAttribute('aria-label')||el.title||el.placeholder||el.id||'adsız alan'; return t.length>60?t.slice(0,58)+'…':t; }
+function _uaeCalistir(el){ const E=(typeof Event==='function')?Event:window.Event;
+  if(typeof el.oninput==='function') el.oninput(new E('input')); if(typeof el.onchange==='function'&&document.contains(el)) el.onchange(new E('change')); }
+// Form dolduruldu / temizlendi: o andaki değerler "görülen"dir (kabuktaki durağan kutulara değer programla yazılır)
+function urunAlanTaban(){ _uaeAlanlar().forEach(el=>_uaeGorulen.set(el,el.value)); }
+// Kaydetmeden hemen önce. Döner: {yazilan: işleyicisi yeniden çalışan kutu sayısı, kalan: [yazılamayan alan adları]}
+function urunAlanEsitle(){ const T=_uaeAlanlar(), kalan=[]; let n=0;
+  const L=T.filter(_uaeBayat).map(el=>{ const k=_uaeAnahtar(el); return {el:el,v:el.value,k:k,sira:T.filter(e=>_uaeAnahtar(e)===k).indexOf(el),ad:_uaeAd(el)}; });
+  L.forEach(x=>{ let el=x.el;
+    if(!document.contains(el)){ // önceki işleyici bölümü yeniden çizdi → aynı kutunun yenisi bulunur, yazılan değer ona taşınır
+      el=_uaeAlanlar().filter(e=>_uaeAnahtar(e)===x.k)[x.sira]; if(!el){ kalan.push(x.ad); return; }
+      if(el.value!==x.v){ el.value=x.v; if(el.value!==x.v&&x.v!==''){ kalan.push(x.ad); return; } } }
+    try{ _uaeCalistir(el); n++; }catch(e){ kalan.push(x.ad); return; }
+    if(document.contains(el)) _uaeGorulen.set(el,el.value); });
+  return {yazilan:n,kalan:kalan}; }
+document.addEventListener('input',function(e){ const el=e.target; if(_uaeBizim(el)) _uaeGorulen.set(el,el.value); });
+document.addEventListener('change',function(e){ const el=e.target; if(!_uaeBizim(el)) return;
+  if(el.hasAttribute('oninput')&&!el.hasAttribute('onchange')&&_uaeBayat(el)){ try{ if(typeof el.oninput==='function') el.oninput(e); }catch(_){ } }
+  if(document.contains(el)) _uaeGorulen.set(el,el.value); });
 // (G-009: "HESAPLAMA" bölümünün fonksiyonları → urun/090-urun-form-satirlar.js)
 
 
@@ -25844,8 +25894,7 @@ let _ryP=null; // pencere durumu (yalnız bellekte): {mod, op, v, metin, dosya, 
 function _ryEl(){ let el=document.getElementById('rzYeniPencere');
   if(!el){ el=document.createElement('div'); el.id='rzYeniPencere'; el.className='rzmodal'; el.addEventListener('click',e=>{ if(e.target===el) ryKapat(); }); document.body.appendChild(el); }
   return el; }
-function rzYeni(voucher,mod){ _ryP={mod:['elle','mail','sejour'].includes(mod)?mod:'elle',op:'',v:typeof voucher==='string'?voucher:'',metin:'',dosya:'',plan:null,hata:''};
-  try{ const r0=_vcAcikId()&&_vcKayit(_vcCur); if(r0&&_vcGruplanir(r0)) _ryP.op=r0.operator||''; }catch(e){} // ekrandaki voucher'ın operatörü hazır gelir
+function rzYeni(voucher,mod){ _ryP={mod:['elle','mail','sejour'].includes(mod)?mod:'elle',op:'',v:typeof voucher==='string'?voucher:'',metin:'',dosya:'',plan:null,hata:''}; // G-133 rötuş: form tamamen BOŞ açılır (operatör de); yalnız aramadan gelen voucher dolu gelir
   _ryCiz(); const el=_ryEl(); el.classList.add('open');
   try{ const o=document.getElementById(_ryP.op?'ryV':'ryOp'); if(o) o.focus(); }catch(e){} }
 function ryKapat(){ _ryP=null; const el=document.getElementById('rzYeniPencere'); if(el){ el.classList.remove('open'); el.innerHTML=''; } } // hiçbir şey yazılmadan kapanır
@@ -32126,7 +32175,10 @@ function renderTrYeni(){
   const yeniH=r=>(_gonSet&&r.grup&&(_trGrupOf(r).firma||'')===_gonSet.f&&!_gonSet.ids.has(r.id))?'<span class="tag" style="background:#fee2e2;color:#b91c1c" title="Bu firmaya son gönderimden sonra eklendi">YENİ</span>':'';
   const genis=_trGenis(); // G-073: >980 px yeni üst düzen; ≤980 px onaylı mobil kalıp AYNEN (aşağıdaki eski şablon)
   // G-073: "Gönderildi" — kart, atandığı firmaya yapılan SON gönderimin içindeyse (gönderim kaydının kendi kimlik listesi; yeni hesap yok). Yalnız geniş ekranda.
-  const _gonF={}; const gonH=r=>{ if(!genis||!r.grup) return ''; const fm=_trGrupOf(r).firma||''; if(!fm) return ''; if(!(fm in _gonF)){ let sn=null; try{ sn=_trSonGonderim(fm); }catch(e){} _gonF[fm]=sn?new Set(sn.ids||[]):null; } return (_gonF[fm]&&_gonF[fm].has(r.id))?'<span class="tag tdg-gon" title="Bu firmaya son gönderimde vardı">Gönderildi</span>':''; };
+  // G-133: firmaya son gönderimden / elle işaretten sonra değişen iş → uyarı ("kullanmıyor" notunun kendi uyarısı varsa ikinci kez yazılmaz)
+  let _izH=null; const degMi=r=>{ if(!genis||!r.grup) return false; /* ≤980 px onaylı mobil kalıp AYNEN */ const fm=_trGrupOf(r).firma||''; if(!fm) return false; _izH=_izH||_trGonIzHepsi(); return trGonDegisti(r.id,fm,_izH); };
+  const degH=r=>(degMi(r)&&!_trKulYokSonra(r))?trGonDegistiTag():'';
+  const _gonF={}; const gonH=r=>{ if(!genis||!r.grup||degMi(r)) return ''; const fm=_trGrupOf(r).firma||''; if(!fm) return ''; if(!(fm in _gonF)){ let sn=null; try{ sn=_trSonGonderim(fm); }catch(e){} _gonF[fm]=sn?new Set(sn.ids||[]):null; } return (_gonF[fm]&&_gonF[fm].has(r.id))?'<span class="tag tdg-gon" title="Bu firmaya son gönderimde vardı">Gönderildi</span>':''; };
   const dots=fn=>`<button class="dots" title="İşlemler" aria-label="İşlemler" onclick="event.stopPropagation();${fn}">⋯</button>`;
   try{ _trSatMigrate(); }catch(e){} try{ _trGrupCakismaOnar(); }catch(e){}
   const ham=aralik?_trListRows():_trDayRows();           // tip filtresi + gün, üst filtre yok
@@ -32159,7 +32211,7 @@ function renderTrYeni(){
     const hat=_trHatTipi(r.rota||'');
     const pt=txt=>{ const p=String(txt||'—').split(' · '); return `<span class="pt" title="${esc(txt||'')}">${esc(p[0])}${p[1]?` <small>· ${esc(p.slice(1).join(' · '))}</small>`:''}</span>`; };
     let durum;
-    if(r.grup){ durum=`<div class="okl"><span class="kod" title="${r.onay?'onaylı':'atandı'}">${esc(_trKodOf(r.grup))}</span>${gr.firma?`<span class="f">${esc(gr.firma)}</span>`:''}${gr.arac||gr.arac2?`<span>${esc([gr.arac,gr.arac2].filter(Boolean).join(' + '))}</span>`:''}${gr.plaka?`<span class="plk">${esc(gr.plaka)}</span>${akH(gr.plaka)}`:''}${yeniH(r)}${gonH(r)}</div><div class="oks">${[gr.soforAd||gr.sofor?'Şoför '+(gr.soforAd||gr.sofor):'',gr.soforTel||gr.stel||'',dep.saat?'depar '+dep.saat:'',!gr.plaka?'plaka girilmedi':''].filter(Boolean).map(esc).join(' · ')}</div>${_trOnayKart(r.onay,`_trOnayGrup('${esc(r.grup)}')`,_trOnayTtl(r))}`; }
+    if(r.grup){ durum=`<div class="okl"><span class="kod" title="${r.onay?'onaylı':'atandı'}">${esc(_trKodOf(r.grup))}</span>${gr.firma?`<span class="f">${esc(gr.firma)}</span>`:''}${gr.arac||gr.arac2?`<span>${esc([gr.arac,gr.arac2].filter(Boolean).join(' + '))}</span>`:''}${gr.plaka?`<span class="plk">${esc(gr.plaka)}</span>${akH(gr.plaka)}`:''}${yeniH(r)}${gonH(r)}${degH(r)}</div><div class="oks">${[gr.soforAd||gr.sofor?'Şoför '+(gr.soforAd||gr.sofor):'',gr.soforTel||gr.stel||'',dep.saat?'depar '+dep.saat:'',!gr.plaka?'plaka girilmedi':''].filter(Boolean).map(esc).join(' · ')}</div>${_trOnayKart(r.onay,`_trOnayGrup('${esc(r.grup)}')`,_trOnayTtl(r))}`; }
     else if(r.tahsis){ durum=`<div class="ths"><span class="kod">TAHSİS</span>${esc([r.tahsis.firma,r.tahsis.arac].filter(Boolean).join(' · ')||'tur aracı')}</div><div class="oks">${r.tahsis.plaka?esc(r.tahsis.plaka)+akH(r.tahsis.plaka):'plaka girilmedi — Tahsisler\'den ekle'}</div>`; }
     else { durum=`<button class="ata" onclick="event.stopPropagation();_trYeniAta('${esc(r.id)}')">🚌 Taşımacı ata ${!dep.saat?'<span>depar saati yok</span>':''}</button>`; }
     return `<div class="row ${esc(r.tip)} ${sel?'sel':''} ${x.gece?'gece':''} ${r.onay?'onay':''}">
@@ -32187,7 +32239,7 @@ function renderTrYeni(){
       <div class="route" onclick="_trDetayCoklu('${enc}')" title="Detay: tüm uçuşlar ve yolcular"><div class="l">${nereden.length===1?pt(nereden[0]):`<span class="pt">${esc(nereden.map(n=>n.split(' · ')[0]).join(' / '))}</span>`}<button class="pin${U.some(x=>x.r.ovrNereden)?' man':''}" title="Alınış yerini düzelt — bu karttaki tüm transferler" onclick="event.stopPropagation();_trYerAc('${enc}','nereden',true)">📍</button><span class="arr">→</span>${nereye.length===1?pt(nereye[0]):`<span class="pt">${esc(nereye.map(n=>n.split(' · ')[0]).join(' / '))}</span>`}<button class="pin${U.some(x=>x.r.ovrNereye)?' man':''}" title="Bırakış yerini düzelt — bu karttaki tüm transferler" onclick="event.stopPropagation();_trYerAc('${enc}','nereye',true)">📍</button></div><div class="ucl">${ucl}</div></div>
       <div class="who"><span class="op">${u1(r=>r.op).map(esc).join(' + ')||'—'} · ${u1(r=>trGorunenKod(r)).map(u=>`<span class="tag urun">${esc(u)}</span>`).join(' ')}</span><span class="reh"${_trBolumDagilimTx(U.map(x=>x.r))?` title="${esc(rehler.join(' + '))}"`:''}>${rehler.length?'Rehber: '+rehler.map(esc).join(' + '):'<em>Rehber yok</em>'}</span>${(function(){ const z=_trBolRozetH(U.map(x=>x.r)); return z?'<span>'+z+'</span>':''; })()}</div>
       <div class="pax"><span class="n">${paxT}</span><span class="l">pax</span>${dots(`_trKartMenuCoklu('${enc}','${esc(dh0.saat||'')}','${esc(r0.grup)}')`)}</div>
-      <div class="state"><div class="okl"><span class="kod">${esc(_trKodOf(r0.grup))}</span>${gr.firma?`<span class="f">${esc(gr.firma)}</span>`:''}${gr.arac||gr.arac2?`<span>${esc([gr.arac,gr.arac2].filter(Boolean).join(' + '))}</span>`:''}${gr.plaka?`<span class="plk">${esc(gr.plaka)}</span>${akH(gr.plaka)}`:''}${U.some(x=>yeniH(x.r))?yeniH(U.find(x=>yeniH(x.r)).r):''}${U.every(x=>gonH(x.r))?gonH(r0):''}</div><div class="oks">${[gr.soforAd||gr.sofor?'Şoför '+(gr.soforAd||gr.sofor):'',gr.soforTel||gr.stel||'',U.length+' uçuş tek araç',!gr.plaka?'plaka girilmedi':''].filter(Boolean).map(esc).join(' · ')}</div>${_trOnayKart(r0.onay,`_trOnayGrup('${esc(r0.grup)}')`,_trOnayTtl(r0))}</div>
+      <div class="state"><div class="okl"><span class="kod">${esc(_trKodOf(r0.grup))}</span>${gr.firma?`<span class="f">${esc(gr.firma)}</span>`:''}${gr.arac||gr.arac2?`<span>${esc([gr.arac,gr.arac2].filter(Boolean).join(' + '))}</span>`:''}${gr.plaka?`<span class="plk">${esc(gr.plaka)}</span>${akH(gr.plaka)}`:''}${U.some(x=>yeniH(x.r))?yeniH(U.find(x=>yeniH(x.r)).r):''}${U.every(x=>gonH(x.r))?gonH(r0):''}${U.some(x=>degH(x.r))?degH(U.find(x=>degH(x.r)).r):''}</div><div class="oks">${[gr.soforAd||gr.sofor?'Şoför '+(gr.soforAd||gr.sofor):'',gr.soforTel||gr.stel||'',U.length+' uçuş tek araç',!gr.plaka?'plaka girilmedi':''].filter(Boolean).map(esc).join(' · ')}</div>${_trOnayKart(r0.onay,`_trOnayGrup('${esc(r0.grup)}')`,_trOnayTtl(r0))}</div>
     </div>`; };
   const cizim=[]; const gIdx={};
   const araTx=_trLow(String(window._trAra||'').trim());
@@ -32244,7 +32296,7 @@ function renderTrYeni(){
       const paxT=rows.reduce((t,z)=>t+(+z.pax||0),0);
       let as;
       if(r.grup){ const arac=[gr.arac,gr.arac2].filter(Boolean).join(' + '); const yeni=U.some(y=>yeniH(y.r)), gon=U.every(y=>gonH(y.r)); const sofor=gr.soforAd||gr.sofor||'';
-        as=`<b>${esc([gr.firma,arac].filter(Boolean).join(' · ')||'firma seçilmedi')}</b><span><span class="kod">${esc(_trKodOf(r.grup))}</span> · ${gr.plaka?esc(gr.plaka)+akH(gr.plaka):'plaka girilmedi'}${sofor?' · '+esc(sofor):''}${gon?' · <span class="tdg-gon" title="Bu firmaya son gönderimde vardı">gönderildi</span>':''}${yeni?' · <span class="trc-yeni" title="Bu firmaya son gönderimden sonra eklendi">yeni</span>':''}</span>${r.onay?`<span class="trc-bd g" title="${esc(_trOnayTtl(r))}">Onaylı</span>`:'<span class="trc-bd o" title="Araç atandı — onay bekliyor (onay sağ panelden)">Atandı</span>'}`; if(sofor||gr.soforTel||gr.stel) as=`<span class="trc-ip" title="${esc(['Şoför '+(sofor||'—'),gr.soforTel||gr.stel||''].filter(Boolean).join(' · '))}">${as}</span>`; }
+        as=`<b>${esc([gr.firma,arac].filter(Boolean).join(' · ')||'firma seçilmedi')}</b><span><span class="kod">${esc(_trKodOf(r.grup))}</span> · ${gr.plaka?esc(gr.plaka)+akH(gr.plaka):'plaka girilmedi'}${sofor?' · '+esc(sofor):''}${gon?' · <span class="tdg-gon" title="Bu firmaya son gönderimde vardı">gönderildi</span>':''}${yeni?' · <span class="trc-yeni" title="Bu firmaya son gönderimden sonra eklendi">yeni</span>':''}${U.some(y=>degH(y.r))?' · '+trGonDegistiTag():''}</span>${r.onay?`<span class="trc-bd g" title="${esc(_trOnayTtl(r))}">Onaylı</span>`:'<span class="trc-bd o" title="Araç atandı — onay bekliyor (onay sağ panelden)">Atandı</span>'}`; if(sofor||gr.soforTel||gr.stel) as=`<span class="trc-ip" title="${esc(['Şoför '+(sofor||'—'),gr.soforTel||gr.stel||''].filter(Boolean).join(' · '))}">${as}</span>`; }
       else if(r.tahsis){ as=`<b>${esc([r.tahsis.firma,r.tahsis.arac].filter(Boolean).join(' · ')||'tur aracı')}</b><span>${r.tahsis.plaka?esc(r.tahsis.plaka)+akH(r.tahsis.plaka):'plaka girilmedi — Tahsisler\'den ekle'}</span><span class="trc-bd n">Tahsis</span>`; }
       else as=`${!(x.dh&&x.dh.saat)?'<span>depar saati yok</span>':''}<span class="trc-bd r">Atanmadı</span>`;
       return `<div class="trc ${esc(r.tip)}${sel?' sel':''}${x.gece?' gece':''}${r.onay?' onay':''}" data-ids="${enc}" onclick="_trSatirTik(event,this)">
@@ -32430,7 +32482,7 @@ function _trTasimaciExcel(secIds){
   XLSX.utils.book_append_sheet(wb,ws,'Transfer Listesi');
   const adx=_opsTrDate+(_opsTrDate2?'_'+_opsTrDate2:'')+'_'+(secIds?'transfer_secili':'tasimaci_'+String(V.firma).replace(/\s+/g,''))+'.xlsx';
   XLSX.writeFile(wb,adx);
-  showToast('Taşımacı listesi indirildi: '+adx,'success',6000);
+  showToast('Taşımacı listesi indirildi: '+adx+(window._trTahDahil?'':' — gönderdiysen “Elle gönderildi” olarak işaretle'),'success',window._trTahDahil?6000:8000); // G-133: indirmek göndermek değildir
 }
 function _trWhatsapp(){
   const V=_trTasimaciBloklar(); if(!V) return;
@@ -38419,7 +38471,7 @@ function _thsBolumHarita(bugun){
 function thsBolumSet(gid,aid,b){ const S=getOpsGrup(); const g=(S.gruplar||{})[gid]; if(!g) return; const a=(g.araclar||[]).find(x=>x.id===aid); if(!a) return; a.bolum=String(b||''); setOpsGrup(S); renderOpsTahsis(); showToast(b?('Tahsis G'+b+' bölümüne bağlandı'):'Bölüm kaldırıldı','success'); }
 function _thsListe(bugun,hepsi){ // G-129: hepsi=true → süzgeç dışında kalan araç atılmaz, dis ('bitti' | 'ileride' | 'suzgec') ile işaretlenir
   // Kayıtlı TÜM gruplardan (tur dosyasından ya da bu ekrandan atanmış fark etmez)
-  const L=[]; const T=getTanimlar(); const pkgs=getPackages();
+  const L=[]; const T=getTanimlar(); const pkgs=getPackages(); let _thsIzH=null; // G-133: gönderim izi (gerekince bir kez)
   const BH=_thsBolumHarita(bugun);
   try{
     const exp=getOpsGrup().gruplar||{};
@@ -38447,6 +38499,7 @@ function _thsListe(bugun,hepsi){ // G-129: hepsi=true → süzgeç dışında ka
         let gon='';
         if((a.firma||'').trim()){ const son=_trSonGonderim(String(a.firma).trim());
           gon=(son&&(son.ids||[]).includes('TAH|'+g2.id+'|'+ab))?'✓':'YENI'; }
+        let gonDeg=false, gonElle=false; if(gon==='✓'){ try{ _thsIzH=_thsIzH||_trGonIzHepsi(); gonDeg=trGonDegisti('TAH|'+g2.id+'|'+ab,a.firma,_thsIzH); gonElle=trElleSonMu(a.firma,'TAH|'+g2.id+'|'+ab); }catch(e){} } // G-133
         // BÖLÜM: tahsis bir bölüme bağlıysa pax/rehber o bölümden; sefer bölünmüş ama tahsis bölümsüzse işaretle
         let paxB=pax, rehB=rehAd, bolumler=[], bolumUyar=false; const bl=String(a.bolum||'');
         try{ const sefler=(g2.uyeler||[]).length?[...new Set(g2.uyeler.map(u=>u.pkgId+'|'+u.kalkis))]:(g2.sefer?[g2.sefer.pkgId+'|'+g2.sefer.kalkis]:[]);
@@ -38457,6 +38510,7 @@ function _thsListe(bugun,hepsi){ // G-129: hepsi=true → süzgeç dışında ka
         const kayit={gid:g2.id,aid:a.id,bas:ab,bit:abit,tur:urun+(bl?' G'+bl:''),gorev:a.gorev||'',pax:paxB,bolum:bl,bolumler,bolumUyar,
           firma:a.firma||'',arac:[a.ad,a.arTip].filter(Boolean).join(' · ')||'—',plaka:a.plaka||'',sofor:a.sofor||'',stel:a.stel||'',
           reh:rehB,gon,prog:a.program||'',not:a.not||'',fiyat:a.fiyat||'',basYer:a.basYer||_thsBasOtel(g2.uyeler||[],ab),basYerOto:!a.basYer,basSaat:a.basSaat||''};
+        if(gonDeg) kayit.gonDeg=true; if(gonElle) kayit.gonElle=true; // G-133: yalnız doluyken — eski çıktı biçimi aynen
         if(dis) kayit.dis=dis; // yalnız hepsi=true çağrısında dolu olur — eski çıktı biçimi aynen
         L.push(kayit);
       });
@@ -38831,13 +38885,13 @@ function _thsTekTablo(C){
   const artan=window._thsYalniz?[]:V.artan;
   const gun=L.reduce((a,t)=>a+((t.bas&&t.bit)?(_isoDiff(t.bas,t.bit)+1):0),0);
   const D=window._thsDetay||(window._thsDetay=new Set()); const anh=x=>x.gid+'|'+x.aid; const acikMi=x=>D.has(anh(x))||window._thsEdit===anh(x);
-  const durum=x=>x.gon==='YENI'?'<span class="trc-bd o" title="Firmaya henüz gönderilmedi">Gönderilmedi</span>':x.gon==='✓'?'<span class="trc-bd g">Gönderildi</span>':'<span class="sm">—</span>';
+  const durum=x=>x.gonDeg?'<span class="trc-bd r" data-gon-degisti="1" title="Araç firmaya gönderildikten / elle işaretlendikten sonra değişti — yeniden gönder, sonra yeniden işaretle">Gönderildikten sonra değişti</span>':x.gon==='YENI'?'<span class="trc-bd o" title="Firmaya henüz gönderilmedi">Gönderilmedi</span>':x.gon==='✓'?'<span class="trc-bd g">Gönderildi</span>':'<span class="sm">—</span>';
   const DIS={bitti:['bitti','Süzgecin tarih aralığından önce bitti'],ileride:['ileride','Süzgecin tarih aralığından sonra başlıyor'],suzgec:['süzgeç dışında','Firma süzgecine uymuyor']};
   const satir=x=>{ const bg=!!(x.bas&&x.bit&&x.bas<=bugun&&bugun<=x.bit);
     return `<button type="button" class="ths-ar${bg?' bugun':''}${x.dis?' dis':''}" aria-expanded="${acikMi(x)?'true':'false'}" onclick="_thsDetayTog('${anh(x)}')" title="Ayrıntı ve işlemler"><span class="ths-ok" aria-hidden="true"></span><span class="ths-am">${_fmtDateTR(x.bas).slice(0,5)} → ${_fmtDateTR(x.bit).slice(0,5)}${(x.bas&&x.bit)?' · '+(_isoDiff(x.bas,x.bit)+1)+' gün':''} · ${esc(x.arac)} · ${x.plaka?esc(x.plaka):'<span class="ths-uy">plaka bekliyor</span>'}${x.sofor?' · '+esc(x.sofor):''}${x.firma?'':' · <span class="ths-uy">firma yok</span>'}</span></button>${akH(x.plaka)}${x.dis?` <span class="cp" data-dis="${x.dis}" title="${DIS[x.dis][1]}">${DIS[x.dis][0]}</span>`:''}`; };
   const kv=(ad,v)=>v?`<span class="ths-kv"><i>${ad}</i>${v}</span>`:'';
   const bolumUyar=x=>x.bolumUyar?`<div style="font-size:.64rem;color:#b91c1c;font-weight:700" title="Sefer bölünmüş ama bu tahsis bir bölüme bağlı değil — pax ve rehber tüm seferden görünüyor">Bölüm seçilmedi <select onchange="thsBolumSet('${x.gid}','${x.aid}',this.value)" style="font-size:.66rem;padding:2px 4px;border:1.5px solid #fca5a5;border-radius:6px;font-family:inherit"><option value="">bölüm seç…</option>${x.bolumler.map(b=>`<option value="${b}">G${b}</option>`).join('')}</select></div>`:'';
-  const islem=x=>`<button class="opt-is${window._thsEdit===anh(x)?' on':''}" ${yaz?'':'disabled'} onclick="thsEditAc('${x.gid}','${x.aid}')" title="Araç bilgilerini düzelt — rehberin ekranına düşer">Düzelt</button> <button class="opt-is" onclick="thsPrint('${x.gid}','${x.aid}')" title="Görev emri: isim listesi + yapılacak iş (yazdır / PDF)">Görev emri</button> <button class="opt-is" onclick="thsTekExcel('${x.gid}','${x.aid}')" title="Görev emri Excel">Excel</button> <button class="opt-is" onclick="trTahsisDosya('${x.gid}')" title="Tur dosyasının Araçlar sekmesi">Dosya</button>${yaz?` <button class="opt-is sil" onclick="thsSil('${x.gid}','${x.aid}')">Sil</button>`:''}`;
+  const islem=x=>`<button class="opt-is${window._thsEdit===anh(x)?' on':''}" ${yaz?'':'disabled'} onclick="thsEditAc('${x.gid}','${x.aid}')" title="Araç bilgilerini düzelt — rehberin ekranına düşer">Düzelt</button> <button class="opt-is" onclick="thsPrint('${x.gid}','${x.aid}')" title="Görev emri: isim listesi + yapılacak iş (yazdır / PDF)">Görev emri</button> <button class="opt-is" onclick="thsTekExcel('${x.gid}','${x.aid}')" title="Görev emri Excel">Excel</button>${x.firma?` <button class="opt-is" data-ths-elle ${yaz?'':'disabled'} onclick="thsElleGonderildi('${x.gid}','${x.aid}')" title="Görev emrini sistem dışından (WhatsApp, telefon) gönderdiysen işaretle — tarih-saat ve kim yazılır; araç sonradan değişirse uyarı çıkar">${x.gon==='✓'&&!x.gonDeg?'Yeniden işaretle':'Elle gönderildi'}</button>${x.gonElle?` <button class="opt-is" data-ths-elle-geri ${yaz?'':'disabled'} onclick="thsElleGeriAl('${x.gid}','${x.aid}')" title="Son elle işareti kaldırır">İşareti geri al</button>`:''}`:''} <button class="opt-is" onclick="trTahsisDosya('${x.gid}')" title="Tur dosyasının Araçlar sekmesi">Dosya</button>${yaz?` <button class="opt-is sil" onclick="thsSil('${x.gid}','${x.aid}')">Sil</button>`:''}`;
   const detay=x=>`<div class="ths-dty">${kv('Firma',esc(x.firma)||'<span class="ths-uy">firma yok</span>')}${kv('Şoför telefonu',esc(x.stel))}${kv('Başlar',esc([x.basYer,x.basSaat].filter(Boolean).join(' · ')))}${kv('Görev',esc(x.gorev))}${kv('Güzergâh',esc(x.prog))}${kv('İç not',esc(x.not))}</div><div class="ths-dis">${islem(x)}</div>`;
   const oz=x=>x.dis?'data-ths-dis':'data-ths'; // süzgeç dışı araç sayaçlara girmez → ayrı öz nitelik
   const ozel=!!(F.bas||F.bit), son30=F.bas===_isoAdd(bugun,-30)&&F.bit===bugun; const suzN=(ozel&&!son30?1:0)+(_thsFirmaF?1:0)+(F.reh?1:0);
@@ -39060,7 +39114,11 @@ function trGonderimDoldur(){
       <button class="btn btn-primary" style="flex:1" onclick="trGonderimYap('wa')">📲 WhatsApp + Excel</button>
       <button class="btn btn-outline" onclick="trGonderimYap('excel')">📥 Excel</button>
       <button class="btn btn-outline" onclick="trGonderimYap('pdf')">🖨 PDF</button>
-    </div>`:`<p class="section-tip">${_trUst.firma?'Bu aralıkta firmaya atanmış iş yok.':'Firma seç — aralıktaki transfer ve tahsisler paket halinde hazırlanır.'}</p>`}
+    </div>
+    ${(function(){ const dg=son?trGonDegisenler(V.firma):[]; const elle=!!(son&&son.yol==='elle'); // G-133
+      return `<div class="tge tge-pen" id="trGonElle">${dg.length?`<div>${trGonDegistiTag()} <span class="tge-yok">(${dg.length} iş)</span></div>`:''}
+        <div class="tge-not">Listeyi indirip kendin (WhatsApp, telefon) gönderdiysen işaretle — indirmek göndermek değildir.${elle?` Son işaret: <b>elle</b> · ${esc(_trElleZaman(son))}${_trElleKimAd(son)?' · '+esc(_trElleKimAd(son)):''}.`:''}</div>
+        <span class="tge-b"><button type="button" class="btn btn-outline btn-sm" id="trGonElleBtn" ${_trYazar()?'':'disabled'} onclick="trElleIsaretle()" title="Dosya inmez, mesaj açılmaz; yalnız tarih-saat ve kim yazılır">Elle gönderildi olarak işaretle</button>${elle?`<button type="button" class="btn btn-outline btn-sm" id="trGonElleGeri" ${_trYazar()?'':'disabled'} onclick="trElleGeriAl(_trUst.firma)">İşareti geri al</button>`:''}</span></div>`; })()}`:`<p class="section-tip">${_trUst.firma?'Bu aralıkta firmaya atanmış iş yok.':'Firma seç — aralıktaki transfer ve tahsisler paket halinde hazırlanır.'}</p>`}
   </div>`;
 }
 function trGonderimYap(kanal){
@@ -39071,10 +39129,7 @@ function trGonderimYap(kanal){
     else if(kanal==='pdf') _trTasimaciPdf();
     else _trWhatsapp();
   }finally{ window._trTahDahil=false; }
-  const T=getTransfer(); T.gonderimler=T.gonderimler||[];
-  T.gonderimler.push({id:genId(),firma:V.firma,bas:_opsTrDate,bit:_opsTrDate2||_opsTrDate,ts:Date.now(),ids:V.isIds,kanal});
-  if(T.gonderimler.length>200) T.gonderimler=T.gonderimler.slice(-200);
-  setTransfer(T);
+  trGonderimKaydet(V.firma,V.isIds,kanal); // G-133: tek yazıcı (içerik iziyle) — elle işaret de aynı kaydı yazar
   const b=document.getElementById('trGonderim'); if(b) b.remove();
   renderOpsTransfer();
   showToast('Gönderim kaydedildi — bundan sonra eklenen işler YENİ rozetiyle görünür','success',6000);
@@ -39318,6 +39373,7 @@ function _trRenderPanel(bar,rows,pax,T){
     ${F('Güzergâh notu',`<input id="trGuzergah" placeholder="…">`,'yp-tam')}
     <div class="yp-not" id="trPanGuzBilgi">Yalnız “Günün görev listeleri (PDF)” başlığına çıkar; araç atanırken kaydedilir. Taşımacıya ve rehbere giden diğer belgelerde yoktur.</div>
     <div class="yp-ana">${ana}${yazar?dugme('Sadece notu kaydet','_trNotToplu()','Araç atamadan yalnız not yazar','','trPanNot'):''}</div>
+    ${(function(){ const e=trElleBarH(rows); return e?'<div class="yp-bol">Taşımacıya gönderim</div>'+e:''; })()}
     <div class="yp-bol">Belgeler</div>
     <div class="yp-sira yp-alt">${dugme('Info PDF',"_trInfoDilSor('')",'Seçili uçuş transferleri için Abreise / Anreise Information PDF — dil seçilir')}${dugme('Seçili Excel','_trExcelSecili()','Yalnız seçili transferleri Excel indir')}${dugme('Tur dosyasını aç','_trPanTurDosyasi()','İlk seçili transferin tur dosyası','','trPanDosya')}${dugme('Yolcular ve uçuşlar',rows.length>1?`_trDetayCoklu('${enc}')`:`_trDetayAc('${esc(rows[0]?rows[0].id:'')}')`,'Seçili transferlerin yolcu ve uçuş dökümü','','trPanDetay')}${tekGorev?dugme('Görev listesi (PDF)',`_trPrintGrup('${esc(grp[0])}')`,'Bu görevin yazdırılabilir listesi','','trPanGorevPdf')+dugme('Rehbere WhatsApp',`trRehberWa('${esc(grp[0])}')`,'Görevi rehbere WhatsApp ile gönder','','trPanRehWa'):''}${yazar&&tekR&&tekR.tip==='TUR'?dugme(tekR.trf?'Tur yürüyüşüne dön':'Transfer olarak işle',`_trTipTog('${esc(tekR.id)}')`,'Tur yürüyüşü satırını transfer gibi (ya da tersine) işle','','trPanTip'):''}</div>
   </div>`;
@@ -39961,6 +40017,64 @@ function akAc(plaka){
   if(kalan>0){ clearTimeout(D.zam); D.zam=setTimeout(()=>{ const y=document.getElementById('akYenile'); if(y&&!_akDurum().mesgul){ y.disabled=false; y.title='Konumu yeniden sor'; } },kalan+200); }
 }
 function akKapat(){ _akDurum().acik=''; mSheetKapat(); }
+// ═══ G-133 (v998): taşımacı listesinde "Elle gönderildi" işareti + "liste gönderildikten sonra değişti" ═══
+// Listeler çoğunlukla WhatsApp'tan elle gidiyor → sistemde gönderim kaydı olmuyor, sonradan değişen liste uyarı vermiyordu.
+// TEK kayıt, TEK işlev: getTransfer().gonderimler (sistemin kendi gönderim kaydı). Elle işaret aynı kaydı yazar; farkı yalnız yol:'elle' + kim.
+// Kayda içerik izi eklenir (iz: {iş kimliği → o andaki içerik}); sistem gönderimi de aynı izi yazar. İz olmayan eski kayıtlar eskisi gibi çalışır.
+// İz: tarih · tip · kişi · uçuş saati · uçuş · depar · alış · bırakış · firma · araç · "kullanmıyor" sayısı. Plaka / şoför ize GİRMEZ (onları taşımacı gönderimden SONRA bildirir).
+function _trGonIzHepsi(){ const H={};
+  try{ _trGenRows().forEach(r=>{ if(!r||!r.id) return; let dh={}; try{ dh=_trDeparHesap(r)||{}; }catch(e){} const g=r.grup?(_trGrupOf(r)||{}):{};
+    H[r.id]=[r.tarih||'',r.tip||'',+r.pax||0,r.saat||'',r.ucus||'',dh.saat||'',r.nereden||'',r.nereye||'',g.firma||'',g.arac||'',g.arac2||'',(r.kulYok||[]).length].join('|'); }); }catch(e){}
+  try{ _ogResolve().forEach(E2=>{ const g2=(getOpsGrup().gruplar||{})[E2.id]; if(!g2) return;
+    (g2.araclar||[]).filter(a=>a.tip==='tahsis').forEach(a=>{ const ab=_pdate(a.bas)||'', abit=_pdate(a.bit)||ab; if(!ab) return; let B=null; try{ B=_thsBolumVeri(g2,a,E2.uyeler||[],null,''); }catch(e){}
+      H['TAH|'+E2.id+'|'+ab]=[ab,'TAH',+(B?B.pax:E2.pax)||0,abit,String(a.firma||'').trim(),[a.ad,a.arTip].filter(Boolean).join(' · '),a.gorev||'',a.basYer||'',a.basSaat||'',a.program||'',a.bolum||''].join('|'); }); }); }catch(e){}
+  return H; }
+// Tek yazıcı: sistem gönderimi ve elle işaret buradan geçer. ek: {yol, kim, iz (hazır iz — birleşik işarette)}
+function trGonderimKaydet(firma,ids,kanal,ek){ const T=getTransfer(); T.gonderimler=T.gonderimler||[]; ids=[...new Set(ids||[])];
+  let iz=ek&&ek.iz; if(!iz){ const H=_trGonIzHepsi(); iz={}; ids.forEach(id=>{ if(H[id]!=null) iz[id]=H[id]; }); }
+  const k=Object.assign({id:genId(),firma:firma,bas:_opsTrDate,bit:_opsTrDate2||_opsTrDate,ts:Date.now(),ids:ids,kanal:kanal},ek||{},{iz:iz});
+  T.gonderimler.push(k); if(T.gonderimler.length>200) T.gonderimler=T.gonderimler.slice(-200); setTransfer(T); return k; }
+// Bu iş, firmaya SON gönderimden / işaretten sonra değişti mi? (izi olmayan eski kayıtta: bilinemez → false; geçmiş tarihli iş sayılmaz)
+function trGonDegisti(id,firma,H){ const son=_trSonGonderim(String(firma||'').trim()); if(!son||!son.iz||!(id in son.iz)) return false;
+  if(String(son.iz[id]).split('|')[0]<_opsToday()) return false; H=H||_trGonIzHepsi(); return H[id]!==son.iz[id]; }
+function trGonDegisenler(firma,H){ const son=_trSonGonderim(String(firma||'').trim()); if(!son||!son.iz) return []; H=H||_trGonIzHepsi(); return Object.keys(son.iz).filter(id=>trGonDegisti(id,firma,H)); }
+const _TR_GON_DEG_AD='liste gönderildikten sonra değişti – yeniden gönder';
+function trGonDegistiTag(){ return `<span class="ayk-uy" data-gon-degisti="1" title="Bu iş firmaya son gönderimden / “Elle gönderildi” işaretinden sonra değişti (kişi sayısı, saat, otel, araç ya da iptal). Listeyi yeniden gönderin; sonra yeniden işaretleyince uyarı kalkar. Atama ve onay yerinde.">${_TR_GON_DEG_AD}</span>`; }
+// Elle işaret: verilen işler "şimdi gönderildi" sayılır. Firmanın önceki gönderimindeki diğer işler ve onların izi AYNEN taşınır (yoksa hepsi "yeni" görünürdü).
+function trElleGonderildi(firma,ids){ firma=String(firma||'').trim(); ids=[...new Set(ids||[])]; if(!firma||!ids.length) return null; if(!_trYazar()){ showToast('Bu bölümde yalnızca görüntüleme yetkiniz var','error'); return null; }
+  const son=_trSonGonderim(firma), H=_trGonIzHepsi(), iz={}, yeni=new Set(ids);
+  if(son){ (son.ids||[]).forEach(id=>{ if(!yeni.has(id)&&son.iz&&id in son.iz) iz[id]=son.iz[id]; }); }
+  ids.forEach(id=>{ if(H[id]!=null) iz[id]=H[id]; });
+  return trGonderimKaydet(firma,[...(son?(son.ids||[]):[]).filter(id=>!yeni.has(id)),...ids],'elle',{yol:'elle',kim:_rzTasiKim(),elleIds:ids,iz:iz}); }
+// Geri al: yalnız firmanın SON kaydı elle işaretse; kayıt kalkar, bir önceki gönderim yeniden "son" olur.
+function trElleGeriAl(firma){ firma=String(firma||'').trim(); if(!_trYazar()) return false; const T=getTransfer(); const G=T.gonderimler||[]; let i=-1; G.forEach((g,k)=>{ if(g.firma===firma) i=k; });
+  if(i<0||G[i].yol!=='elle'){ showToast('Geri alınacak elle işaret yok','error'); return false; } G.splice(i,1); setTransfer(T);
+  try{ _trElleTazele(); }catch(e){} showToast('“Elle gönderildi” işareti geri alındı','success'); return true; }
+function _trElleTazele(){ try{ if(document.getElementById('trGonderim')) trGonderimDoldur(); }catch(e){} try{ renderOpsTransfer(); }catch(e){} }
+function _trElleZaman(g){ try{ return new Date(g.ts).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
+function _trElleKimAd(g){ return g&&g.kim?String(g.kim).split('@')[0]:''; }
+// Seçili (atanmış) transferler → firmalarına göre işaretlenir
+function trElleSecili(){ const rows=_trPanSecili().filter(r=>r&&r.grup&&String((_trGrupOf(r)||{}).firma||'').trim()); if(!rows.length){ showToast('Seçili transferlerde atanmış firma yok — önce araç atayın','error',5000); return; }
+  const F={}; rows.forEach(r=>{ const f=String(_trGrupOf(r).firma).trim(); (F[f]=F[f]||[]).push(r.id); }); let n=0; Object.keys(F).forEach(f=>{ if(trElleGonderildi(f,F[f])) n+=F[f].length; });
+  if(n){ showToast(n+' transfer “elle gönderildi” olarak işaretlendi — sonradan değişirse uyarı çıkar','success',6000); _trElleTazele(); } }
+// Gönderim penceresi: süzülen firma + görünen aralıktaki bütün işler (transfer + tahsis) — dosya inmez, mesaj açılmaz
+function trElleIsaretle(){ const V=_trTasimaciBloklar(true); if(!V){ showToast('İşaretlenecek iş yok','error'); return; } if(!trElleGonderildi(V.firma,V.isIds)) return;
+  showToast(V.firma+': '+(V.isIds||[]).length+' iş “elle gönderildi” olarak işaretlendi','success',6000); _trElleTazele(); }
+// Tahsisler › araç satırı
+function thsElleGonderildi(gid,aid){ const g2=(getOpsGrup().gruplar||{})[gid]; const a=g2&&(g2.araclar||[]).find(x=>x.id===aid); const f=a&&String(a.firma||'').trim(); const ab=a&&(_pdate(a.bas)||'');
+  if(!f||!ab){ showToast('Önce araca firma ve tarih girin','error'); return; } if(!trElleGonderildi(f,['TAH|'+gid+'|'+ab])) return;
+  showToast('Araç “elle gönderildi” olarak işaretlendi — sonradan değişirse uyarı çıkar','success',6000); try{ renderOpsTransfer(); }catch(e){} }
+function thsElleGeriAl(gid,aid){ const g2=(getOpsGrup().gruplar||{})[gid]; const a=g2&&(g2.araclar||[]).find(x=>x.id===aid); if(a) trElleGeriAl(a.firma); }
+// Firmanın son kaydı elle işaret mi ve bu işi kapsıyor mu?
+function trElleSonMu(firma,id){ const son=_trSonGonderim(String(firma||'').trim()); return !!(son&&son.yol==='elle'&&(id==null||(son.elleIds||son.ids||[]).includes(id))); }
+// Atama barı / yan panel: seçili atanmış transferlerin gönderim durumu + işaret düğmeleri
+function trElleBarH(rows){ const A=(rows||[]).filter(r=>r&&r.grup&&String((_trGrupOf(r)||{}).firma||'').trim()); if(!A.length) return '';
+  const H=_trGonIzHepsi(); const F=[...new Set(A.map(r=>String(_trGrupOf(r).firma).trim()))]; const son=F.length===1?_trSonGonderim(F[0]):null;
+  const icinde=r=>{ const s=_trSonGonderim(String(_trGrupOf(r).firma).trim()); return !!(s&&(s.ids||[]).includes(r.id)); };
+  const deg=A.some(r=>trGonDegisti(r.id,_trGrupOf(r).firma,H)||_trKulYokSonra(r)); const hepsi=A.every(icinde), hic=!A.some(icinde);
+  const durum=deg?trGonDegistiTag():(hepsi?(son?`<span class="tge-ok">${son.yol==='elle'?'Elle gönderildi':'Gönderildi'} · ${esc(_trElleZaman(son))}${son.yol==='elle'&&_trElleKimAd(son)?' · '+esc(_trElleKimAd(son)):''}</span>`:'<span class="tge-ok">Gönderildi</span>'):(hic?'<span class="tge-yok">Taşımacıya gönderim kaydı yok</span>':'<span class="tge-yok">Bir bölümü gönderilmedi</span>'));
+  const yaz=_trYazar(); const geri=F.length===1&&son&&son.yol==='elle'&&A.some(r=>(son.elleIds||[]).includes(r.id));
+  return `<div class="tge" id="trElleBar"><span class="tge-d" id="trElleDurum">${durum}</span><span class="tge-b"><button type="button" class="btn btn-outline btn-sm" id="trElleBtn" ${yaz?'':'disabled'} onclick="trElleSecili()" title="Listeyi sistem dışından (WhatsApp, telefon) gönderdiysen işaretle: tarih-saat ve kim yazılır. Mesaj gönderilmez, dosya inmez.">${hepsi&&!deg?'Yeniden işaretle':'Elle gönderildi olarak işaretle'}</button>${geri?`<button type="button" class="btn btn-outline btn-sm" id="trElleGeri" ${yaz?'':'disabled'} onclick="trElleGeriAl('${esc(F[0]).replace(/'/g,"\\'")}')" title="Son elle işareti kaldırır; bir önceki gönderim kaydı geçerli olur">İşareti geri al</button>`:''}</span></div>`; }
 // ═══ ŞIK EXCEL: marka renkleri + çerçeve + zebra (xlsx-js-style yüklüyse; değilse düz ama çalışır) ═══
 const _XSC={navy:'FF1E3A5F',turuncu:'FFE8630A',turuncuSoft:'FFFDEBDD',zebra:'FFF5F7FA',cizgi:'FFC9CDD4',yesil:'FFDCFCE7',yesilK:'FF166534',kirmizi:'FFFEE2E2',kirmiziK:'FFB91C1C',mavi:'FFE0F2FE',maviK:'FF0369A1',beyaz:'FFFFFFFF',gri:'FF555555'};
 function _xsSet(ws,r,c,st){ const ad=XLSX.utils.encode_cell({r,c}); if(ws[ad]) ws[ad].s=Object.assign({},ws[ad].s||{},st); }
