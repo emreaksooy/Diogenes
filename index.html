@@ -5686,7 +5686,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v988 · 18.12.2026';
+const APP_VER='v989 · 18.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -6217,7 +6217,7 @@ function _sleep(ms){ return new Promise(res=>setTimeout(res,ms)); }
 // '17.12.2026', saat dilimsiz '…T10:00') olduğu gibi döner. Damgayı güne çeviren TEK yer burası: ilk 10 harfi kesmek UTC gününü verir
 // (gece 00:00–03:00 arası bir gün geri; batı saat dilimlerinde akşam bir gün ileri).
 function yerelGun(z){ if(z==null||z==='') return ''; if(typeof z==='number'||z instanceof Date||/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}.*(Z|[+-]\d{2}:?\d{2})$/.test(String(z).trim())){ const d=new Date(z); if(!isNaN(d)) return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); } return String(z); }
-function _fmtDateTR(iso){ if(!iso) return ''; if(typeof iso==='string'&&iso.length>10&&iso.charAt(10)==='T') iso=yerelGun(iso); const p=_pdate(iso); if(p&&/^\d{4}-\d{2}-\d{2}$/.test(p)){ const a=p.split('-'); return a[2]+'.'+a[1]+'.'+a[0]; } return String(iso); }
+function _fmtDateTR(iso){ if(!iso) return ''; { const s=seriTarih(iso); if(s) iso=s; } if(typeof iso==='string'&&iso.length>10&&iso.charAt(10)==='T') iso=yerelGun(iso); const p=_pdate(iso); if(p&&/^\d{4}-\d{2}-\d{2}$/.test(p)){ const a=p.split('-'); return a[2]+'.'+a[1]+'.'+a[0]; } return String(iso); }
 function _uyBandKapali(id){ try{ return localStorage.getItem('dmc_uyBand_'+id)==='1'; }catch(e){ return false; } }
 
 // ── kaynak: ucak/160-ucak-v3-model ──
@@ -6277,8 +6277,15 @@ function _fytNum(v){ let t=String(v==null?'':v).trim().replace(/\s/g,''); if(!t)
 }
 
 // ── kaynak: rezervasyon/220-rezervasyon-liste-sejour ──
+// G-123 rötuş (t): Excel SERİ SAYISI (5 haneli: 10000–99999 = 1927–2173; sayı ya da yalnız rakamdan oluşan metin) → ISO gün; değilse ''.
+// Seri sayıyı tarihe çeviren TEK yer. Kayıtlı veriye yazmaz: okuyan yerler (yaş, gösterim, eşleştirme) okurken çevirir.
+// Neden: içe aktarmada 20000'den küçük seri sayı (Ekim 1954'ten önce doğanlar) ve metin biçimli hücre çevrilmeden "17233" diye saklanıyordu;
+// yaş hesabı bunu "17233 yılı" sanıp eksi yaş → bebek buluyordu.
+function seriTarih(v){ if(v==null||v==='') return ''; const n=(typeof v==='number')?v:(/^\s*\d{5}(\.\d+)?\s*$/.test(String(v))?parseFloat(v):NaN);
+  if(!(n>=10000&&n<100000)) return ''; const d=new Date(Date.UTC(1899,11,30)+Math.floor(n)*86400000); return isNaN(d)?'':d.toISOString().slice(0,10); }
 function _sjTarih(v){ // Excel serial ya da metin → ISO
   if(v==null||v==='') return '';
+  { const s=seriTarih(v); if(s) return s; }
   if(typeof v==='number'&&v>20000){ const d=new Date(Date.UTC(1899,11,30)+v*86400000); return d.toISOString().slice(0,10); }
   return _pdate(v)||'';
 }
@@ -14190,7 +14197,7 @@ function ucakAktarPlan(dosya,mevcut){
     const hedefTok=adTok(p.soyad,p.ad);
     const mevcutY=(g.rows||[]).find(x=>!_dosyadaGorulen.has(x) // aynı dosyada bir satır yalnız BİR kez eşleşir (aynı isimli iki kişi yutulmasın)
       &&adTok(x.soyad,x.ad)===hedefTok
-      &&(!p.dogum||!x.dogum||x.dogum===p.dogum) // doğum tarihi farklıysa farklı kişi
+      &&(!p.dogum||!x.dogum||(seriTarih(x.dogum)||x.dogum)===p.dogum) // doğum tarihi farklıysa farklı kişi (G-123 t: eski kayıtta seri sayı olabilir)
       &&(!resno||!String(x.resno||'').trim()||String(x.resno||'').trim()===resno));
     if(mevcutY){
       _dosyadaGorulen.add(mevcutY); _esl.push([mevcutY,Object.assign({},mevcutY)]);
@@ -14971,7 +14978,7 @@ function _resGridInit(){
   const kontrol=()=>{ if(S.key!==key()){ S.sel=null; S.extra.clear(); S.edit=null; S.key=key(); } };
   const durumNorm=v=>{ const t=_norm(String(v||'')); if(!t)return''; const hit=DURUM_OPTS.find(o=>o[0]&&(_norm(o[0])===t||_norm(o[1])===t||_norm(o[0]).startsWith(t))); return hit?hit[0]:''; };
   const setValRes=(y,f,v)=>{ v=String(v==null?'':v).trim(); if(/_tarih$/.test(f)||f==='dogum')v=_pdate(v); if(f==='durum')v=durumNorm(v); y[f]=v; };
-  const dispVal=(y,f)=>{ let v=y[f]==null?'':y[f]; if(f==='durum')v=_durumEff(y); v=String(v); if((/_tarih$/.test(f)||f==='dogum')&&/^\d{4}-\d{2}-\d{2}$/.test(v))v=v.split('-').reverse().join('.'); return v; };
+  const dispVal=(y,f)=>{ let v=y[f]==null?'':y[f]; if(f==='durum')v=_durumEff(y); v=String(v); if(f==='dogum')v=seriTarih(v)||v; if((/_tarih$/.test(f)||f==='dogum')&&/^\d{4}-\d{2}-\d{2}$/.test(v))v=v.split('-').reverse().join('.'); return v; };
   window._resXLSelCell=(r,f)=>{ kontrol(); const c=ord().indexOf(f); if(c<0)return; S.sel={r0:r,c0:c,r1:r,c1:c}; S.extra.clear(); _resXLPaint(); proxyFocus(); };
   const rowList=()=>{ const set=new Set(S.extra); if(S.sel){ const s=nrm(); if(s.c0===0&&s.c1===NCol()-1)for(let r=s.r0;r<=s.r1;r++)set.add(r); } const g=_resGrid(); const n=g?g.rows.length:0; return [...set].filter(r=>r<n).sort((a,b)=>a-b); };
   window._resXLPaint=()=>{ kontrol();
@@ -15636,7 +15643,7 @@ function _ulDuzen(){
 // Ekrandaki TAM sütun sırası (kapalı gruplar dahil), grup önekli TEKİL başlıklarla ("Geliş PNR", "Ara PNR", "Dönüş PNR"…). Departman dosyası (exportReservationExcel) ayrı ve AYNEN durur.
 function ulTabloKolonlar(){ const on={gel:'Geliş',g:'Geliş',a:'Ara',don:'Dönüş',d:'Dönüş'}; return _ulDuzen().flatMap(g=>g.cols.map(c=>({f:c[0],ad:(on[g.k]?on[g.k]+' ':'')+c[1]}))); }
 function _ulTabloDeger(y,f){ if(f==='yas'){ let ya=''; try{ ya=_rzYas(y.dogum,_resKalkis); }catch(e){} return (ya===''||ya==null)?'':String(ya); }
-  let v=y[f]==null?'':y[f]; if(f==='durum') v=_durumEff(y); v=String(v); if((/_tarih$/.test(f)||f==='dogum')&&/^\d{4}-\d{2}-\d{2}$/.test(v)) v=v.split('-').reverse().join('.'); return v; } // ekrandaki / kopyalamadaki yazımla aynı
+  let v=y[f]==null?'':y[f]; if(f==='durum') v=_durumEff(y); v=String(v); if(f==='dogum') v=seriTarih(v)||v; if((/_tarih$/.test(f)||f==='dogum')&&/^\d{4}-\d{2}-\d{2}$/.test(v)) v=v.split('-').reverse().join('.'); return v; } // ekrandaki / kopyalamadaki yazımla aynı
 function ulTabloSatirlar(){ const g=_resGrid(); const K=ulTabloKolonlar(); return [K.map(k=>k.ad)].concat((g?g.rows:[]).map(y=>K.map(k=>_ulTabloDeger(y,k.f)))); }
 function ulTabloIndir(){
   if(typeof XLSX==='undefined'){ showToast('Excel kütüphanesi yüklenemedi (internet gerekebilir)','error'); return; }
@@ -17036,7 +17043,7 @@ function rzFiyatOzet(){
       <tr><td style="padding:7px 6px;font-weight:800">TOPLAM</td><td style="padding:7px 6px;text-align:right;font-weight:800;color:var(--primary);font-size:.95rem;white-space:nowrap">${fmt(h.toplam)} ${h.para}</td></tr></table>`:''}
     ${h.uyar.length?`<div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:7px 11px;font-size:.76rem;color:#92400e;margin-top:8px">${h.uyar.map(esc).join('<br>')}</div>`:''}`;
 }
-const _rzYas=(dogum,ref)=>{ if(!dogum) return ''; const d=new Date(dogum), q=new Date(ref||new Date()); if(isNaN(d)||isNaN(q)) return ''; let y=q.getFullYear()-d.getFullYear(); if(q<new Date(q.getFullYear(),d.getMonth(),d.getDate())) y--; return y; };
+const _rzYas=(dogum,ref)=>{ if(!dogum) return ''; const d=new Date(seriTarih(dogum)||dogum), q=new Date(ref||new Date()); if(isNaN(d)||isNaN(q)) return ''; let y=q.getFullYear()-d.getFullYear(); if(q<new Date(q.getFullYear(),d.getMonth(),d.getDate())) y--; return y; };
 // G-038 (v906): yeni açılan kart KİMLİĞİ (voucher / ürün / adı yazılmış müşteri) girilene kadar yalnız bellekte durur (_rzTaslak);
 // listeye, cihaza ve buluta yazılmaz. Kimlik girildiği ilk kayıtta listeye eklenir. Var olan kayıtlar bu kuraldan etkilenmez.
 // Taslak iki yerden açılır: rezervasyon detayı (_rzCur) ve monitördeki kart (window._sjmKart).
@@ -18261,7 +18268,7 @@ function _kntKuralUyari(K,kart,r,c){
 // Fiyat / alış / uçak mutabakatı / kontrat kuralları için MEVCUT motorlar çağrılır (_rzFiyatHesap, _rzKartAlis, _rzKartAlisHesap, _mutIssues, _rzYanlisUrunList);
 // burada yeni fiyat ya da mutabakat kuralı YOKTUR.
 function _vcDuz(t){ return _norm(String(t==null?'':t)).replace(/\s+/g,''); }
-function _vcIso(t){ const p=_pdate(t)||''; return /^\d{4}-\d{2}-\d{2}$/.test(p)?p:''; }
+function _vcIso(t){ const p=seriTarih(t)||_pdate(t)||''; return /^\d{4}-\d{2}-\d{2}$/.test(p)?p:''; }
 function _vcKisaT(t){ const p=_vcIso(t); return p?p.slice(8,10)+'.'+p.slice(5,7):''; }
 function _vcParaSim(p){ return p==='EUR'||!p?'€':p==='USD'?'$':p==='TRY'?'₺':p==='GBP'?'£':p; }
 // Gruplanabilir kayıt: voucher'ı ve operatörü dolu, personel / operasyon / şirket kaynaklı OLMAYAN kayıt. Diğerleri tek kartlı ekrandır.
@@ -22257,7 +22264,8 @@ function _sjEsle(musteriler){
     const adaylar=musteriler.filter(x=>_norm((x.soyad||'')+'|'+(x.ad||''))===_norm(p.soyad+'|'+p.ad));
     if(!adaylar.length) return null;
     let m=null;
-    if(dogum) m=adaylar.find(x=>x.dogum===dogum&&!kullanilan.has(x.id))||adaylar.find(x=>x.dogum===dogum);
+    const dgE=x=>(seriTarih(x.dogum)||x.dogum)===dogum; // G-123 (t): eski kayıtta seri sayı olabilir
+    if(dogum) m=adaylar.find(x=>dgE(x)&&!kullanilan.has(x.id))||adaylar.find(dgE);
     if(!m) m=adaylar.find(x=>!kullanilan.has(x.id))||adaylar[0];
     kullanilan.add(m.id);
     return m;
@@ -33727,7 +33735,7 @@ function renderTurDosyasi(box){
     kisiler.forEach((k,i)=>{
       const v0=String(k.resno||'').trim(); let _uzH=''; if(v0!==_pjV){ _pjTog=!_pjTog; _pjV=v0; if(!rehMod){ try{ const rz=_tdRezv(v0); const iz=(rz&&rz.durum!=='iptal')?uzatmaIsaret(rz,getPackages().find(p=>p.id===rz.pkgId)):''; if(iz) _uzH=`<div class="td-uzatma" style="margin-top:2px;font-size:.72rem;font-weight:700;color:var(--navy)">${esc(iz)}</div>`; }catch(e){} } } // G-095: uzatmalı voucher'ın ilk satırında işaret (rehber oturumu aynen)
       const notlar=_tdTrfNot(k);
-      const dg=_pdate(k.dogum||''); 
+      const dg=seriTarih(k.dogum)||_pdate(k.dogum||''); 
       const _nsK=_nsKisiKayit(E,k);
       const _gcH=_tdGecisNotlar(E,k,_gcIdx).map(n=>`<div class="td-gecis td-gecis-${n.yon}" style="margin-top:2px;font-size:.72rem;font-weight:700;color:var(--navy)">${esc(n.metin)}</div>`).join('');
       h+=`<tr${_pjTog?' style="background:#D9E2F2"':''}>${_nsY?`<td>${_nsTdHucre(E,k,i)}</td>`:''}<td>${i+1}</td><td><b>${esc(k.resno)}</b></td><td style="font-size:.72rem">${esc(_opAd(k))||'<span style="color:var(--muted)">—</span>'}</td><td style="text-align:center">${esc(_tdUnvan(k))||'<span style="color:var(--muted)">—</span>'}</td><td><b>${esc(k.soyad)}</b>, ${esc(k.ad)}${_nsK?' '+_nsRozet(_nsK):''}${_gcH}${_uzH}</td><td style="font-size:.74rem">${dg?_fmtDateTR(dg):'<span style="color:var(--muted)">—</span>'}</td><td>${esc(k.oda)||'—'}</td>
@@ -34810,7 +34818,7 @@ function _tdsYolcuHtml(g,E,kisiler){
   let gorunen=0;
   V.gruplar.forEach(o=>{ const es=o.kisiler.map(x=>!a||ara(x).includes(a)); const gor=es.some(Boolean); if(gor) gorunen++;
     h+=`<tbody data-tds-v="${esc(o.v)}"${gor?'':' hidden'}><tr class="grp"><td colspan="9"><b>${esc(o.v)||'—'}</b>${o.odaAd?' · '+esc(o.odaAd):''}${o.op?' · '+esc(o.op):''}${o.gecisKisi?'':o.gecis.map(n=>` <span class="tds-evc w td-gecis td-gecis-${n.yon}">${esc(n.metin)}</span>`).join('')}${o.uz?` <span class="tds-evc td-uzatma">${esc(o.uz)}</span>`:''}</td></tr>`;
-    o.kisiler.forEach((x,j)=>{ const k=x.k; const dg=_pdate(k.dogum||''); const yas=dg?_rzYas(dg,E.tarih):''; const not=_tdTrfNot(k);
+    o.kisiler.forEach((x,j)=>{ const k=x.k; const dg=seriTarih(k.dogum)||_pdate(k.dogum||''); const yas=dg?_rzYas(dg,E.tarih):''; const not=_tdTrfNot(k);
       h+=`<tr data-tds-kisi="${x.i}" data-tds-ara="${esc(ara(x))}"${x.gecis.length?` data-tds-gecis="${x.gecis.map(n=>n.yon).join(' ')}" data-tds-gecism="${esc(x.gecis.map(n=>n.metin).join(' | '))}"`:''}${es[j]?'':' hidden'}><td class="tds-mut">${x.i+1}</td><td>${esc(_tdUnvan(k))||'<span class="tds-mut">—</span>'}</td><td><b>${esc(k.soyad)}</b>, ${esc(k.ad)}${x.ns?' '+_nsRozet(x.ns):''}${o.gecisKisi?x.gecis.map(n=>`<div class="tds-kn td-gecis td-gecis-${n.yon}">${esc(n.metin)}</div>`).join(''):''}</td>
         <td>${dg?_fmtDateTR(dg)+(yas!==''?' · '+yas:''):'<span class="tds-mut">—</span>'}</td><td>${esc(k.oda)||'<span class="tds-mut">—</span>'}</td>
         <td data-tds-gelis>${x.gelis?esc(x.gelis):'<span class="tds-mut">yok</span>'}</td><td data-tds-donus>${x.donus?esc(x.donus):'<span class="tds-mut">'+(x.cikis?'yok (geçiş)':'yok')+'</span>'}</td>
@@ -34822,7 +34830,7 @@ function _tdsYolcuHtml(g,E,kisiler){
     return `<details class="tds-vk" data-tds-v="${esc(o.v)}" data-tds-ara="${esc(araK)}"${(!a||araK.includes(a))?'':' hidden'}><summary><div><b>${esc(o.v)||'—'}</b> · ${o.kisiler.length} kişi${o.odaAd?' · '+esc(o.odaAd):''}${gm?' '+_tdsBd('r',gm+' gelmedi'):''}
         <small>${o.op?esc(o.op)+' · ':''}Geliş ${ayni('gelis')?(esc(x0.gelis)||'yok'):'farklı uçuşlar'} · Dönüş ${ayni('donus')?(esc(x0.donus)||(x0.cikis?'yok (geçiş)':'yok')):'farklı uçuşlar'}</small>
         ${o.gecisKisi?'':o.gecis.map(n=>`<small class="tds-uyr">${esc(n.metin)}</small>`).join('')}${o.uz?`<small>${esc(o.uz)}</small>`:''}</div></summary>
-      ${o.kisiler.map(x=>{ const k=x.k; const dg=_pdate(k.dogum||''); const not=_tdTrfNot(k); return `<div class="tds-vk-k"><div><b>${esc(k.soyad)}</b>, ${esc(k.ad)} <span class="tds-mut">${esc(_tdUnvan(k))}</span>${(x.ns&&!x.nsAcik)?'<small class="tds-uyr">gelmedi bildirimi · işlendi</small>':''}<small>${[dg?_fmtDateTR(dg):'',k.oda,x.gelis?'Geliş '+x.gelis:'',x.donus?'Dönüş '+x.donus:''].filter(Boolean).map(esc).join(' · ')}</small>${not?`<small class="tds-uyr">${esc(not)}</small>`:''}${o.gecisKisi?x.gecis.map(n=>`<small class="tds-uyr">${esc(n.metin)}</small>`).join(''):''}</div><div>${_tdsNsHucre(E,x,nsY)}</div></div>`; }).join('')}</details>`; }).join('')+'</div>';
+      ${o.kisiler.map(x=>{ const k=x.k; const dg=seriTarih(k.dogum)||_pdate(k.dogum||''); const not=_tdTrfNot(k); return `<div class="tds-vk-k"><div><b>${esc(k.soyad)}</b>, ${esc(k.ad)} <span class="tds-mut">${esc(_tdUnvan(k))}</span>${(x.ns&&!x.nsAcik)?'<small class="tds-uyr">gelmedi bildirimi · işlendi</small>':''}<small>${[dg?_fmtDateTR(dg):'',k.oda,x.gelis?'Geliş '+x.gelis:'',x.donus?'Dönüş '+x.donus:''].filter(Boolean).map(esc).join(' · ')}</small>${not?`<small class="tds-uyr">${esc(not)}</small>`:''}${o.gecisKisi?x.gecis.map(n=>`<small class="tds-uyr">${esc(n.metin)}</small>`).join(''):''}</div><div>${_tdsNsHucre(E,x,nsY)}</div></div>`; }).join('')}</details>`; }).join('')+'</div>';
   return h+'</div>'; }
 
 // ── UÇAK ──
