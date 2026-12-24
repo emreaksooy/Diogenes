@@ -5759,6 +5759,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
           <div class="field field-full"><label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer"><input type="checkbox" id="opEgitim" style="width:auto"> Eğitim / deneme kaydı <span style="font-weight:500;color:var(--muted)">— bu operatörün ürünleri ve kayıtları raporlarda, sayılarda ve seçicilerde yer almaz</span></label></div>
           <div class="field"><label>İsim listesi <span style="font-weight:500;color:var(--muted)">(kalkıştan kaç gün önce istensin — boşsa iş üretilmez)</span></label><input type="number" id="opIsimListeGun" min="1" placeholder="örn. 30"></div>
           <div class="field"><label>MTZ karar günü (varsayılan) <span style="font-weight:500;color:var(--muted)">(kalkıştan kaç gün önce — üründe boşsa bu kullanılır)</span></label><input type="number" id="opMtzKararGun" min="1" placeholder="örn. 28"></div>
+          <div class="field"><label>Yerinde satış para birimi <span style="font-weight:500;color:var(--muted)">(rehberin turda sattığı paketler — çevrilmez)</span></label><select id="opYerindePara"><option value="EUR">EUR (varsayılan)</option><option value="CHF">CHF</option><option value="USD">USD</option><option value="GBP">GBP</option></select></div>
           <div class="field field-full"><label>Notlar</label><textarea id="opNotlar" placeholder="VIP müşteri, tercih ettiği otel kategorisi vb." style="min-height:60px"></textarea></div>
         </div>
       </div>
@@ -5896,7 +5897,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v1013 · 24.12.2026';
+const APP_VER='v1014 · 24.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -8155,6 +8156,7 @@ function openOpModal(id=null) {
   if(ulkeSel){ const sec=String(op?.ulkeKod||''); ulkeSel.innerHTML='<option value="">— seçilmedi —</option>'+KNT_ULKE.slice().sort((a,b)=>a[1].localeCompare(b[1],'tr')).map(u=>`<option value="${u[0]}" ${u[0]===sec?'selected':''}>${esc(u[1])} (${u[0]})</option>`).join(''); ulkeSel.value=sec; }
   setV('opEmail', op?.email); setV('opTel', op?.tel);
   setV('opAdres', op?.adres); setV('opNotlar', op?.notlar); setV('opIptalSartlari', op?.iptalSartlari); setV('opOdemeKosullari', op?.odemeKosullari); try{ opKademeYukle(op); }catch(e){} setV('opMtzKararGun', (op&&parseInt(op.mtzKararGun)>0)?parseInt(op.mtzKararGun):''); setV('opIsimListeGun', (op&&parseInt(op.isimListeGun)>0)?parseInt(op.isimListeGun):'');
+  { const yp=document.getElementById('opYerindePara'); if(yp) yp.value=operatorPara(op); } // G-137
   // Logo preview
   const preview = document.getElementById('opLogoPreview');
   const initEl  = document.getElementById('opLogoInitials');
@@ -8262,7 +8264,7 @@ function saveOperator(){
     iptalSartlari: document.getElementById('opIptalSartlari').value.trim(),
     odemeKosullari: document.getElementById('opOdemeKosullari').value.trim(),
     ...opKademeOku(editingOpId?ops.find(o=>o.id===editingOpId):null), // G-065: standart iptal kademeleri
-    ...opIsimListeOku(editingOpId?ops.find(o=>o.id===editingOpId):null), ...opMtzKararOku(editingOpId?ops.find(o=>o.id===editingOpId):null), // G-086: MTZ karar günü (varsayılan) · G-070: isim listesi kaç gün önce istenir
+    ...opIsimListeOku(editingOpId?ops.find(o=>o.id===editingOpId):null), ...opMtzKararOku(editingOpId?ops.find(o=>o.id===editingOpId):null), ...opYerindeParaOku(editingOpId?ops.find(o=>o.id===editingOpId):null), // G-086: MTZ karar günü (varsayılan) · G-070: isim listesi kaç gün önce istenir
   };
   if(editingOpId){
     const i = ops.findIndex(o=>o.id===editingOpId);
@@ -8362,6 +8364,8 @@ function orenSecimSet(i,v){ const p=orenPlani[i]; if(!p||!_OREN_SECIM.some(x=>x[
   if(v==='muzekart'){ p.odeme='muzekart'; delete p.giris; delete p.girisNot; } else { p.odeme=(v==='misafir')?'misafir':'muzekart'; p.giris='degil'; }
   renderOrenPlani(); markDirty(); return true; }
 // G-070: operatör kartındaki "İsim listesi: kalkıştan N gün önce iste". Hiç girilmediyse kayda yazılmaz; daha önce yazılmış ve boşaltılmışsa boş yazılır.
+// G-137: rehberin yerinde satış para birimi. EUR = varsayılan → alan yazılmaz (kayıtta varsa EUR'ya döner)
+function opYerindeParaOku(eski){ const el=document.getElementById('opYerindePara'); if(!el) return {}; const v=paraKod(el.value); return (v!=='EUR'||(eski&&'yerindePara' in eski))?{yerindePara:v}:{}; }
 function opMtzKararOku(eski){ const el=document.getElementById('opMtzKararGun'); const n=parseInt(el?el.value:''); if(n>0) return {mtzKararGun:n}; return (eski&&'mtzKararGun' in eski)?{mtzKararGun:''}:{}; }
 function opIsimListeOku(eski){ const el=document.getElementById('opIsimListeGun'); const n=parseInt(el?el.value:''); if(n>0) return {isimListeGun:n}; return (eski&&'isimListeGun' in eski)?{isimListeGun:''}:{}; }
 function addOrenPlani(){ orenPlani.push({yeriId:'',gun:1,odeme:'muzekart'}); renderOrenPlani(); markDirty(); }
@@ -10319,15 +10323,15 @@ const _aktAcik=new Set();
 function urunEkstraSatirlar(){
   const L=(aktiviteler||[]).map((a,i)=>({tur:'aktivite',i,ad:String(a.ad||'').trim(),kim:a.dahilMi?'Fiyata dahil':(a.operatorSatabilir?'Operatör · önceden':'Rehber · yerinde'),fiyat:a.dahilMi?'':a.fiyat}));
   const k0=currentId?getPackages().find(p=>p.id===currentId):null; const SP=(k0&&Array.isArray(k0.satisPaketleri))?k0.satisPaketleri:[]; // _spMigrate ÇAĞRILMAZ (o yazar)
-  SP.forEach((p,i)=>{ if(p&&String(p.ad||'').trim()) L.push({tur:'paket',i,ad:String(p.ad).trim(),kim:p.dahilMi?'Fiyata dahil':'Rehber · yerinde',fiyat:(p.dahilMi||p.fiyatGizli)?'':p.fiyat,icerik:String(p.icerik||'').split(/[,;\n]/).map(x=>x.trim()).filter(Boolean).length}); });
+  SP.forEach((p,i)=>{ if(p&&String(p.ad||'').trim()) L.push({tur:'paket',i,ad:String(p.ad).trim(),kim:p.dahilMi?'Fiyata dahil':'Rehber · yerinde',fiyat:(p.dahilMi||p.fiyatGizli)?'':p.fiyat,para:urunSatisPara(k0),icerik:String(p.icerik||'').split(/[,;\n]/).map(x=>x.trim()).filter(Boolean).length}); });
   return L; }
 function renderEkstraListe(){
   const el=document.getElementById('ekstraListe'); if(!el) return; const L=urunEkstraSatirlar(); let fg=true; try{ fg=_ubFiyatGorur(); }catch(e){}
   if(!L.length){ el.innerHTML='<div class="eks-bos">Ekstra paket ya da aktivite yok.</div>'; return; }
-  const para=v=>{ const t=String(v==null?'':v).trim(); return (t&&t!=='0')?esc(t)+' €':'—'; };
+  const para=(v,p)=>{ const t=String(v==null?'':v).trim(); return (t&&t!=='0')?esc(t)+' '+tdParaIm(p):'—'; };
   el.innerHTML='<table class="eks-t"><thead><tr><th scope="col">Ad</th><th scope="col">Tür</th><th scope="col">Kim satar</th>'+(fg?'<th scope="col" class="eks-s">Fiyat</th>':'')+'</tr></thead><tbody>'
     +L.map(x=>'<tr class="eks-r'+(x.tur==='aktivite'?' eks-tikla':'')+'" data-eks="'+x.tur+':'+x.i+'"'+(x.tur==='aktivite'?' onclick="aktiviteAcKapa('+x.i+')" title="Formu aç / kapat"':' title="Operasyon › Tanımlamalar › Satış Paketleri\'nde düzenlenir"')+'>'
-      +'<td><b>'+esc(x.ad||'(adsız)')+'</b></td><td>'+(x.tur==='paket'?'paket'+(x.icerik?' · '+x.icerik+' içerik':''):'aktivite')+'</td><td>'+esc(x.kim)+'</td>'+(fg?'<td class="eks-s">'+para(x.fiyat)+'</td>':'')+'</tr>').join('')
+      +'<td><b>'+esc(x.ad||'(adsız)')+'</b></td><td>'+(x.tur==='paket'?'paket'+(x.icerik?' · '+x.icerik+' içerik':''):'aktivite')+'</td><td>'+esc(x.kim)+'</td>'+(fg?'<td class="eks-s">'+para(x.fiyat,x.para)+'</td>':'')+'</tr>').join('')
     +'</tbody></table>'; }
 function aktiviteAcKapa(i,ac){ if(!aktiviteler[i]) return false; const a=(ac===undefined)?!_aktAcik.has(i):!!ac; if(a) _aktAcik.add(i); else _aktAcik.delete(i);
   const el=document.getElementById('aktForm'+i); if(el){ el.classList.toggle('akt-kapali',!a); if(a){ try{ el.scrollIntoView({behavior:'smooth',block:'nearest'}); }catch(e){} } } return a; }
@@ -30910,7 +30914,7 @@ function _trYolcular(r){
 //     (ya da aynı bölümün satışına ve masrafına) yazarsa birbirini ezmez; bölüm 01 ile aynı incelik. Eşitleme koduna dokunulmadı.
 //   · Açınca yazma yok: boş varsayılanlar ([] / {} / '' / false / boş yevmiye) kayda YAZILMAZ, bellekte bekler (_tdHesapBek);
 //     içi dolunca ilk kayıtta (setOpsGrup → _tdHesapYaz) kayda geçer.
-const _TD_HESAP_ALAN=['satislar','satisMx','satisGizle','masraflar','yevmiye','kurTL','kurUSD','teslimAlinan','hesapKapali','hesapKapanis','ktAlindi','oncedenPay'];
+const _TD_HESAP_ALAN=['satislar','satisMx','satisGizle','masraflar','yevmiye','kurTL','kurUSD','teslimAlinan','hesapKapali','hesapKapanis','ktAlindi','oncedenPay','paraBirimi','teslimAlinanEur'];
 const _TD_HESAP_SET=new Set(_TD_HESAP_ALAN);
 const _tdHesapBek=new WeakMap();   // grup kaydı → { '02': {alan: değer} }  (henüz kayda geçmemiş boş varsayılanlar)
 const _tdHesapGor=new WeakMap();   // grup kaydı → { '02': görünüm }
@@ -30976,7 +30980,7 @@ function _tdHesapToplamVeri(g,E){ const K=x=>x===undefined?undefined:JSON.parse(
     const ayniKur=String(h.kurTL||'')===String(g.kurTL||'')&&String(h.kurUSD||'')===String(g.kurUSD||'');
     (h.masraflar||[]).forEach(m=>{ const y=K(m); if(!ayniKur&&(_tdN(m.usd)||_tdN(m.tl))){ y.eur=String(Math.round(_tdMasrafEUR({masraflar:[m],kurTL:h.kurTL,kurUSD:h.kurUSD})*100)/100); y.usd=''; y.tl=''; } (o.masraflar=o.masraflar||[]).push(y); });
     const yb=_tdYevToplam({yevmiye:(h.yevmiye&&typeof h.yevmiye==='object')?h.yevmiye:{tutar:'',donem:'gunluk'},gunSay:g.gunSay}); if(yb){ const y0=_tdYevToplam({yevmiye:(o.yevmiye&&typeof o.yevmiye==='object')?o.yevmiye:{tutar:'',donem:'gunluk'},gunSay:g.gunSay}); o.yevmiye={tutar:String(Math.round((y0+yb)*100)/100),donem:'toplam'}; }
-    const tb=_tdN(h.teslimAlinan); if(tb) o.teslimAlinan=String(Math.round((_tdN(o.teslimAlinan)+tb)*100)/100); });
+    const tb=_tdN(h.teslimAlinan); if(tb) o.teslimAlinan=String(Math.round((_tdN(o.teslimAlinan)+tb)*100)/100); const te=_tdN(h.teslimAlinanEur); if(te) o.teslimAlinanEur=String(Math.round((_tdN(o.teslimAlinanEur)+te)*100)/100); });
   o.hesapKapali=hepsiKapali; return o; }
 function tdHesapToplam(g,E){ g=tdHesapHam(g); const O=_tdHesapToplamVeri(g,E);
   return new Proxy(g,{ get(t,p){ if(p==='_tdHam') return t; if(p==='_tdToplam') return true; if(typeof p==='string'&&_TD_HESAP_SET.has(p)) return O[p]; return t[p]; },
@@ -31049,11 +31053,63 @@ function tdOncedenPay(g,E){ const BOS={toplam:0,satirlar:[]}; if(!g||!E) return 
 // Kapanış: pay hesapla birlikte sabitlenir (pay yoksa alan hiç yazılmaz)
 function tdOncedenPaySabitle(g,E){ if(!g||g.hesapKapali) return; const P=tdOncedenPay(g,E); if(P.toplam) g.oncedenPay=P; else if(g.oncedenPay) delete g.oncedenPay; }
 // "2 kişi × €10,00" — fiyatı gizli pakette rehber yalnız tutarı görür (yüzdeden fiyat çıkarılamasın)
-function tdOncPayYazi(s,rehber){ return s.n+' kişi'+((s.gizli&&rehber)?'':' × '+_tdEur(s.birim)); }
+function tdOncPayYazi(s,rehber,para){ return s.n+' kişi'+((s.gizli&&rehber)?'':' × '+tdPara(s.birim,para)); }
 // Madde 5b — otele giden belgeler (rooming, "Otele gönder" metni): yalnız PANSİYON türü paket yazılır (gezi paketi oteli ilgilendirmez). İptal kişi sayılmaz. SAF.
 function oncOtelL(m){ return m&&!m.iptal?oncListe(m).filter(a=>/pension|pansiyon|abendessen|akşam yeme|dinner|^(HP|VP|HB|FB)$/i.test(a)):[]; }
 function oncOtelNot(m){ return oncOtelL(m).map(a=>' + '+a).join(''); }
 function oncOtelOzet(L){ const T=new Map(); (L||[]).forEach(m=>oncOtelL(m).forEach(a=>{ const k=oncAnahtar(a), o=T.get(k)||{a,n:0}; o.n++; T.set(k,o); })); return [...T.values()].map(o=>o.a+': '+o.n+' kişi').join(' · '); }
+// ═══ G-137: TUR DOSYASI SATIŞLARINDA PARA BİRİMİ — TEK KAYNAK ═══
+// Operatör kartı › "Yerinde satış para birimi" (op.yerindePara; boş = EUR). Rehberin yerinde sattığı paketlerin fiyatı, cirosu, ödemesi, komisyonu ve teslimi bu birimdedir; ÇEVİRME YOK.
+// Masraf, yevmiye ve kur tax her zaman EUR'dur. EUR turlarda ekran ve rakamlar eskisiyle aynıdır (bu dosyadaki ayrı blok yalnız EUR dışı turda çalışır).
+// Kayıt (hesap alanı, bölüm başına): paraBirimi — yöneticinin seçtiği ya da kapanışta sabitlenen; teslimAlinanEur — EUR dışı turda € bloğunun teslim alınanı. Açmak yazmaz.
+const TD_PARALAR=['EUR','CHF','USD','GBP'];
+function paraKod(v){ const k=String(v==null?'':v).trim().toUpperCase(); return TD_PARALAR.includes(k)?k:'EUR'; }
+function operatorPara(op){ return paraKod(op&&op.yerindePara); }
+function urunSatisPara(p){ return operatorPara((getOperators()||[]).find(o=>o&&p&&o.id===p.operatorId)); }
+function tdParaIm(para){ return (!para||para==='EUR')?'€':para; }
+// "€1.350,00" · "CHF 1.350,00"
+function tdPara(v,para){ return (!para||para==='EUR')?_tdEur(v):para+'\u00a0'+_tdEur(v).slice(1); } // bölünmez boşluk: tutar iki satıra kırılmaz
+// Farklı birimler TOPLANMAZ, yan yana yazılır: {EUR:10,CHF:20} → "€10,00 + CHF 20,00"
+function paraTopEkle(M,para,v){ const k=para||'EUR'; M[k]=(M[k]||0)+(+v||0); return M; }
+function paraTopYaz(M,ara){ const L=TD_PARALAR.filter(p=>Math.round((M[p]||0)*100)); return L.length?L.map(p=>tdPara(M[p],p)).join(ara||' + '):_tdEur(0); }
+// Turdaki yolcuların (bölüm süzgeci dahil) operatörlerinin para birimleri: ['EUR'] · ['EUR','CHF']. Yolcu yoksa turun ürünlerinin operatörü.
+function _tdParaListe(E){ const ops=getOperators()||[]; if(!E||!ops.some(o=>operatorPara(o)!=='EUR')) return ['EUR'];
+  return turBir('tdParaListe|'+E.id+'|'+(window._tdBolumF||''),()=>{ const S=new Set(); const ad=new Map(); ops.forEach(o=>{ const k=_norm((o&&o.ad)||''); if(k&&!ad.has(k)) ad.set(k,o); });
+    const U=(E.uyeler||[]).concat(E.sefer&&E.sefer.pkgId?[E.sefer]:[]); const pk=id=>getPackages().find(p=>p.id===id)||null; const R=new Map();
+    new Set(U.map(u=>(u.pkgId||'')+'|'+(u.kalkis||''))).forEach(k=>{ const [pid,kal]=k.split('|'); rezvKalkista(kal).forEach(r=>{ const v=String(r.voucher||'').trim(); if(v&&r.tip==='urun'&&r.durum!=='iptal'&&r.pkgId===pid&&!R.has(v)) R.set(v,r); }); });
+    _tdKisiler(E).forEach(k=>{ const v=String(k.resno||'').trim(), r=R.get(v)||_tdRezv(v); const o=ad.get(_norm((r&&r.operator)||'')); S.add(o?operatorPara(o):urunSatisPara(pk(k.pkgId||(r&&r.pkgId)||(U[0]&&U[0].pkgId)))); });
+    if(!S.size) U.forEach(u=>S.add(urunSatisPara(pk(u.pkgId))));
+    return S.size?TD_PARALAR.filter(p=>S.has(p)):['EUR']; }); }
+// → {para, liste, secilmedi, elle, kapali} · "Tüm grup" görünümünde ayrıca bolumler:[{b,V}] ve cok (bölümlerin birimi farklı)
+// secilmedi: yolcular iki ayrı para biriminde ve yönetici henüz seçmedi → hesap kapatılamaz.
+function tdParaVeri(g,E){ if(!g) return {para:'EUR',liste:['EUR']};
+  if(g._tdToplam&&E){ const B=tdHesapHerBolum(tdHesapHam(g),E,(h,b)=>({b:b||'01',V:tdParaVeri(h,E)})); const S=new Set(B.map(x=>x.V.para)); return {para:S.size===1?[...S][0]:'EUR',liste:TD_PARALAR.filter(p=>S.has(p)),cok:S.size>1,secilmedi:B.some(x=>x.V.secilmedi),bolumler:B}; }
+  const kapali=g._tdSalt?!!(tdHesap(g,g._tdBolum)||{}).hesapKapali:!!g.hesapKapali;
+  if(kapali) return {para:paraKod(g.paraBirimi),liste:[paraKod(g.paraBirimi)],kapali:true}; // G-137'den önce kapananlarda alan yok → EUR
+  const L=_tdParaListe(E); if(g.paraBirimi) return {para:paraKod(g.paraBirimi),liste:L,elle:true};
+  return L.length>1?{para:'EUR',liste:L,secilmedi:!g._tdSalt}:{para:L[0],liste:L}; }
+function tdParaBirimi(g,E){ return tdParaVeri(g,E).para; }
+// "Tüm grup" görünümünde satış satırının kendi bölümünün birimi (satır id'si 'b02:…')
+function tdSatirPara(V,x){ if(!V.cok) return V.para; const b=(/^b(\d+):/.exec(String((x&&x.id)||''))||[])[1]||'01'; const B=V.bolumler.find(z=>z.b===b); return B?B.V.para:'EUR'; }
+// Satış toplamlarının yazısı (ciro / ödeme / komisyon) — bölümlerin birimi farklıysa ayrı ayrı
+function tdSatisYazi(g,V,T,alan){ if(!V.cok) return tdPara(T[alan],V.para); const M={}; _tdSatL(g).forEach(x=>paraTopEkle(M,tdSatirPara(V,x),alan==='ciro'?_tdN(x.satis)*(+x.pax||0):(alan==='ode'?_tdN(x.odeme):_tdKom(x)))); return paraTopYaz(M); }
+// EUR dışı turun kapanışı: iki AYRI hesap — satış (tur para birimi) ve € (kur tax − yevmiye − masraf). Birbirine çevrilmez, toplanmaz.
+function tdKapanisDv(g,E,T){ T=T||_tdTopla(g); const y=v=>Math.round(v*100)/100; const P=tdOncedenPay(g,E); let kt={toplam:0,metin:''}; try{ if(E) kt=_tdKurTaxOzet(E); }catch(e){} const yev=_tdYevToplam(g), mas=_tdMasrafEUR(g);
+  const net=y(T.teslim-T.kom-P.toplam), alinan=_tdN(g.teslimAlinan), netE=y(kt.toplam-yev-mas), alinanE=_tdN(g.teslimAlinanEur);
+  return {ciro:T.ciro,ode:T.ode,kom:T.kom,oncP:P,onc:P.toplam,teslim:y(T.teslim),net,alinan,bakiye:y(net-alinan),kt,yev,mas,netE,alinanE,bakiyeE:y(netE-alinanE)}; }
+function _tdBakYon(b){ return b===0?'✓ kapandı':(b>0?'rehber şirkete verecek':'şirket rehbere ödeyecek'); }
+// Yönetici: tur dosyasında para birimini elle seçer ('' = operatörden). Kapalı hesapta ve bölüm seçilmemişken değişmez.
+function _tdParaSecer(){ return typeof sbRol==='undefined'||!sbRol||sbRol==='yonetici'; }
+function tdParaSec(v){ const g=_tdG(), E=_tdE(); if(!g) return; if(!_tdParaSecer()){ showToast('Para birimini yalnız yönetici değiştirebilir','error'); return; }
+  if(g.hesapKapali){ showToast('Hesaplaşma kapalı — önce yeniden aç','error'); return; } if(tdHesapBolumSecilmedi(E)){ showToast('Önce bölümü seçin','error'); return; }
+  if(v&&TD_PARALAR.includes(v)) g.paraBirimi=v; else delete g.paraBirimi; _tdSave(); renderOpsGrup(); }
+// Ekstrenin başındaki satır: yalnız EUR dışı birim kullanan operatör varsa ya da turun birimi EUR değilse görünür (yoksa '' → ekran eskisi gibi)
+function _tdParaSatirHtml(g,E,V){ const dv=(getOperators()||[]).some(o=>operatorPara(o)!=='EUR'); if(V.cok||(!dv&&V.para==='EUR'&&!V.secilmedi)) return '';
+  if(g.hesapKapali||g._tdToplam||!_tdParaSecer()) return V.para==='EUR'?'':`<div class="l" data-td-para><span>Satış para birimi</span><b>${V.para}</b></div>`;
+  const oto=V.liste.length>1?'seçilmedi':'operatörden: '+V.liste[0];
+  return `<div class="l" data-td-para><span>Satış para birimi</span><select class="tds-in" aria-label="Satış para birimi" onchange="tdParaSec(this.value)"><option value="">${oto}</option>${TD_PARALAR.map(p=>`<option value="${p}"${(V.elle&&V.para===p)?' selected':''}>${p}</option>`).join('')}</select></div>`; }
+function _tdParaUyariHtml(g,V){ if(V.kapali||!(V.liste||[]).length||V.liste.length<2||V.cok) return ''; const ek=V.secilmedi?'Para birimi seçilmeden hesap kapatılamaz; tutarlar şimdilik € yazıyor.':('Seçilen para birimi: '+V.para+'.');
+  return `<div role="alert" data-td-para-uyari style="background:#fee2e2;border:1px solid #fca5a5;border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:.8rem;color:#b91c1c"><b>Bu grupta ${V.liste.length===2?'iki':V.liste.length} para birimi var (${V.liste.join(', ')}) – satışlar bölüm bölüm girilmeli.</b> ${ek}</div>`; }
 // ═══ B2 (v859): window.dioOps.gun(tarih) — SALT-OKUNUR günlük operasyon JSON'u (yapay zekâ personel için; veri DEĞİŞTİRMEZ) ═══
 window.dioOps=window.dioOps||{};
 window.dioOps.gun=function(tarih){
@@ -33676,7 +33732,7 @@ function _renderSatisPaketYon(box){
         <span>${acik?'▲':'▼'}</span>
       </div>`;
     if(acik){
-      const kt=p.kurTax||{};
+      const kt=p.kurTax||{}; const im=tdParaIm(urunSatisPara(p)); // G-137: fiyat ve kişi başı tutarlar operatörün yerinde satış para biriminde
       h+=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:7px 10px">
         <b style="font-size:.76rem;color:#166534">KUR TAX:</b>
         <input value="${esc(kt.deger!=null?kt.deger:'')}" inputmode="decimal" placeholder="€" onchange="spKurTax('${p.id}','deger',this.value)" style="${inp};width:70px;text-align:right">
@@ -33687,16 +33743,16 @@ function _renderSatisPaketYon(box){
         <span style="font-size:.66rem;color:var(--muted)">Rehber dosyasındaki yolcu listesinde kişi başı otomatik yazılır</span>
       </div>
       <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-top:8px">
-        <tr><th style="${th}">Paket / Aktivite</th><th style="${th}">İçerik</th><th style="${th}">Fiyat €</th><th style="${th}">Kom. Tipi</th><th style="${th}">Kom.</th><th style="${th}" title="Pakete dahil — satış listesine gelmez">Dahil</th><th style="${th}" title="Tur tabelasında (yolcu satış tablosunda) fiyatı görünmez — hesaba normal girer">Fiyat gizli</th><th style="${th}" title="İsteğe bağlı: müşteri bu paketi gelmeden operatörden aldıysa rehbere ödenecek pay (kişi başı € ya da satış fiyatının yüzdesi). Boş = pay yok.">Önceden alınanda rehber payı</th><th style="${th}"></th></tr>
+        <tr><th style="${th}">Paket / Aktivite</th><th style="${th}">İçerik</th><th style="${th}">Fiyat ${im}</th><th style="${th}">Kom. Tipi</th><th style="${th}">Kom.</th><th style="${th}" title="Pakete dahil — satış listesine gelmez">Dahil</th><th style="${th}" title="Tur tabelasında (yolcu satış tablosunda) fiyatı görünmez — hesaba normal girer">Fiyat gizli</th><th style="${th}" title="İsteğe bağlı: müşteri bu paketi gelmeden operatörden aldıysa rehbere ödenecek pay (kişi başı ${im} ya da satış fiyatının yüzdesi). Boş = pay yok.">Önceden alınanda rehber payı</th><th style="${th}"></th></tr>
         ${akt.map((a,i)=>`<tr>
           <td style="padding:3px 4px"><input value="${esc(a.ad||'')}" placeholder="ör. Kapadokya Balon" onchange="spSet('${p.id}',${i},'ad',this.value)" style="${inp};width:100%;min-width:160px"></td>
           <td style="padding:3px 4px"><input value="${esc(a.icerik||'')}" placeholder="ör. balon uçuşu + transfer + kahvaltı" onchange="spSet('${p.id}',${i},'icerik',this.value)" style="${inp};width:100%;min-width:200px"></td>
           <td style="padding:3px 4px"><input value="${esc(a.fiyat!=null?a.fiyat:'')}" inputmode="decimal" onchange="spSet('${p.id}',${i},'fiyat',this.value)" style="${inp};width:72px;text-align:right"></td>
-          <td style="padding:3px 4px"><select onchange="spSet('${p.id}',${i},'komTip',this.value)" style="${inp}"><option value="%" ${(a.komTip||'%')==='%'?'selected':''}>% (yüzde)</option><option value="€" ${a.komTip==='€'?'selected':''}>€ (kişi başı)</option></select></td>
+          <td style="padding:3px 4px"><select onchange="spSet('${p.id}',${i},'komTip',this.value)" style="${inp}"><option value="%" ${(a.komTip||'%')==='%'?'selected':''}>% (yüzde)</option><option value="€" ${a.komTip==='€'?'selected':''}>${im} (kişi başı)</option></select></td>
           <td style="padding:3px 4px"><input value="${esc(a.komDeg!=null?a.komDeg:'')}" inputmode="decimal" onchange="spSet('${p.id}',${i},'komDeg',this.value)" style="${inp};width:56px;text-align:right"></td>
           <td style="padding:3px 4px;text-align:center"><input type="checkbox" ${a.dahilMi?'checked':''} onchange="spSet('${p.id}',${i},'dahilMi',this.checked)"></td>
           <td style="padding:3px 4px;text-align:center"><input type="checkbox" ${a.fiyatGizli?'checked':''} onchange="spSet('${p.id}',${i},'fiyatGizli',this.checked)"></td>
-          <td style="padding:3px 4px;white-space:nowrap"><input value="${esc(a.oncPay!=null?a.oncPay:'')}" inputmode="decimal" placeholder="yok" aria-label="Önceden alınanda rehber payı" data-onc-pay="${i}" onchange="spSet('${p.id}',${i},'oncPay',this.value)" style="${inp};width:56px;text-align:right"> <select aria-label="Pay tipi" data-onc-paytip="${i}" onchange="spSet('${p.id}',${i},'oncPayTip',this.value)" style="${inp}"><option value="€" ${a.oncPayTip!=='%'?'selected':''}>€ (kişi başı)</option><option value="%" ${a.oncPayTip==='%'?'selected':''}>% (satış fiyatı)</option></select></td>
+          <td style="padding:3px 4px;white-space:nowrap"><input value="${esc(a.oncPay!=null?a.oncPay:'')}" inputmode="decimal" placeholder="yok" aria-label="Önceden alınanda rehber payı" data-onc-pay="${i}" onchange="spSet('${p.id}',${i},'oncPay',this.value)" style="${inp};width:56px;text-align:right"> <select aria-label="Pay tipi" data-onc-paytip="${i}" onchange="spSet('${p.id}',${i},'oncPayTip',this.value)" style="${inp}"><option value="€" ${a.oncPayTip!=='%'?'selected':''}>${im} (kişi başı)</option><option value="%" ${a.oncPayTip==='%'?'selected':''}>% (satış fiyatı)</option></select></td>
           <td style="padding:3px 4px"><button onclick="spDel('${p.id}',${i})" style="border:none;background:none;color:var(--muted);cursor:pointer">✕</button></td></tr>`).join('')}
       </table></div>
       <button class="btn btn-primary btn-sm" onclick="spAdd('${p.id}')" style="margin-top:7px">+ Paket ekle</button>`;
@@ -33743,9 +33799,9 @@ function tdMxExcel(){
   const g=_tdG(), E=_tdE(); if(!g||!E) return;
   const kisiler=_tdKisiler(E); const satislar=_tdSatL(g); // G-118: geçerli fiyat
   const reh=_tdBolumReh(g,E)||_ogRehberCoz(g);
-  const O=tdOncVeri(E,kisiler); // G-136: önceden alınanlar — "Optionals" sütunu yalnız varsa
+  const PV=tdParaVeri(g,E); const O=tdOncVeri(E,kisiler); // G-136: önceden alınanlar — "Optionals" sütunu yalnız varsa
   const aoa=[[(reh?reh.ad:'')||'', _fmtDateTR(E.tarih), (E.ops||[]).join(', '), (E.urunler||[]).join(', ')],
-    ['GASTNAMEN','Voucher No','KUR TAX'].concat(satislar.map(x=>x.ad+(_tdN(x.satis)?(' ('+_tdN(x.satis)+' €)'):'')+(x.icerik?('\n'+x.icerik):''))).concat(O.var?['Optionals']:[])];
+    ['GASTNAMEN','Voucher No','KUR TAX'].concat(satislar.map(x=>x.ad+(_tdN(x.satis)?(' ('+_tdN(x.satis)+' '+tdParaIm(tdSatirPara(PV,x))+')'):'')+(x.icerik?('\n'+x.icerik):''))).concat(O.var?['Optionals']:[])];
   let ktTop=0;
   kisiler.forEach((k,i)=>{
     const key=_tdMxKey(k); const row=(g.satisMx||{})[key]||{};
@@ -34005,7 +34061,7 @@ function _ogCiftBirlestir(){
       const kal=puan(a)>=puan(b)?a:b, git=kal===a?b:a;
       const varV=vset(kal); (git.uyeler||[]).forEach(u=>{ const k=u.pkgId+'|'+u.kalkis+'|'+String(u.resno||'').trim(); if(!varV.has(k)){ (kal.uyeler=kal.uyeler||[]).push(u); varV.add(k); } });
       ['araclar','satislar','masraflar','yevmiye','tahsisler'].forEach(f=>{ if(Array.isArray(git[f])&&git[f].length){ kal[f]=(kal[f]||[]).concat(git[f]); } });
-      ['rehberId','not','kurTL','kurUSD','gunSay','teslimAlinan','sefer','satisMx'].forEach(f=>{ const v=kal[f]; const bos=v==null||v===''||(typeof v==='object'&&v&&!Object.keys(v).length); if(bos&&git[f]!=null&&git[f]!=='') kal[f]=git[f]; });
+      ['rehberId','not','kurTL','kurUSD','gunSay','teslimAlinan','teslimAlinanEur','paraBirimi','sefer','satisMx'].forEach(f=>{ const v=kal[f]; const bos=v==null||v===''||(typeof v==='object'&&v&&!Object.keys(v).length); if(bos&&git[f]!=null&&git[f]!=='') kal[f]=git[f]; });
       if(git.hesapKapali) kal.hesapKapali=true;
       Object.keys(git).forEach(k=>{ if(/^b\d+_/.test(k)&&!(k in kal)) kal[k]=git[k]; }); // G-122: bölüm hesapları (bNN_…) kaybolmaz
       rapor.push((kal.ad||kal.no)+': '+(git.no||git.id)+' → '+(kal.no||kal.id));
@@ -34876,7 +34932,7 @@ function _tdAktList(E){
 }
 // ── setter'lar ──
 function tdYev(f,v){ const g=_tdG(); if(!g)return; g.yevmiye[f]=String(v).trim(); _tdSave(); if(f==='donem') renderOpsGrup(); }
-function tdSet(f,v){ const g=_tdG(); if(!g)return; g[f]=String(v).trim(); _tdSave(); if(f==='kurTL'||f==='kurUSD'||f==='teslimAlinan'||f==='gunSay') _tdHesapDom(); }
+function tdSet(f,v){ const g=_tdG(); if(!g)return; g[f]=String(v).trim(); _tdSave(); if(f==='kurTL'||f==='kurUSD'||f==='teslimAlinan'||f==='teslimAlinanEur'||f==='gunSay') _tdHesapDom(); }
 function tdRehberSec(v){ const g=_tdG(); if(!g)return; g.rehberId=v; _tdSave();
   try{ const rh=(getTanimlar().rehberler||[]).find(x=>x.id===v); const all=getOperasyon(); let d=false; const sfs=[g.sefer,...(g.uyeler||[])].filter(x=>x&&x.pkgId); const seen=new Set();
     sfs.forEach(sf=>{ const k=sf.pkgId+'|'+sf.kalkis; if(seen.has(k)) return; seen.add(k); const r=all.find(x=>x.pkgId===sf.pkgId&&x.kalkis===sf.kalkis); if(!r) return; if(v&&r.rehberId!==v){ r.rehberId=v; r.rehberAd=rh?(rh.ad||''):''; r.rehberTel=rh?(rh.tel||''):''; r.rehberDil=rh?(rh.dil||''):''; d=true; } });
@@ -35081,23 +35137,24 @@ function tdHesapKapat(){
   const g=_tdG(); if(!g)return;
   if(tdHesapBolumSecilmedi(_tdE())){ showToast('Önce bölümü seçin — her bölümün hesabı ayrı kapanır','error'); return; }
   if(window._tdKaldirilmisBak){ showToast('Kaldırılmış bölümün hesabı yalnız görüntülenir','error'); return; }
-  if(g.hesapKapali){ g.hesapKapali=false; _tdSave(); renderOpsGrup(); showToast('Hesaplaşma yeniden açıldı'); return; }
+  if(g.hesapKapali){ if(!g.paraBirimi&&_tdParaListe(_tdE()).some(p=>p!=='EUR')) g.paraBirimi='EUR'; /* G-137: birimi yazılmadan kapanmış hesap EUR'dur; yeniden açınca operatörün yeni birimine dönmez */ g.hesapKapali=false; _tdSave(); renderOpsGrup(); showToast('Hesaplaşma yeniden açıldı'); return; }
+  if(tdParaVeri(g,_tdE()).secilmedi){ showToast('Bu grupta iki para birimi var — önce satış para birimini yönetici seçmeli','error'); return; }
   showConfirm('✅','Hesaplaşmayı Kapat','Kapanış sonrası satış/masraf değişikliği için yeniden açman gerekir.','Kapat',()=>{
     tdHesapSabitle(g,_tdE()); g.hesapKapali=true; g.hesapKapanis=_opsToday(); _tdSave(); renderOpsGrup(); showToast('Hesaplaşma kapandı','success');
   });
 }
 // G-118: kapanırken her satırın GEÇERLİ fiyatı, komisyonu ve ödemesi satıra yazılır — tanım sonradan değişse de kapanmış hesabın rakamı değişmez.
 // "Yeniden aç"ta bu değerler elle yazılmış gibi kalır. (Daha önce kapanmış hesaplara dokunulmaz: onlarda rakam zaten satırdadır.)
-function tdHesapSabitle(g,E){ if(!g||g.hesapKapali) return 0; let n=0; if(E) tdOncedenPaySabitle(g,E); /* G-136 */ _tdSatL(g).forEach(e=>{ const x=e.ham; if(!x) return;
+function tdHesapSabitle(g,E){ if(!g||g.hesapKapali) return 0; let n=0; if(E) tdOncedenPaySabitle(g,E); /* G-136 */ g.paraBirimi=tdParaBirimi(g,E); /* G-137 */ _tdSatL(g).forEach(e=>{ const x=e.ham; if(!x) return;
   if(e.tanim){ x.satis=String(e.satis); x.komTip=e.komTip; x.komDeg=String(e.komDeg); x.komElle=true; n++; }
   if(x.odemeTur==='kisi'){ const t=tdOdemeGecerli(x); x.odeme=t?String(t):''; } }); return n; }
 // ── canlı toplam güncelleme (odak bozmadan) ──
 function _tdSatisDom(){
-  const g=_tdG(); if(!g)return; const T=_tdTopla(g);
+  const g=_tdG(); if(!g)return; const T=_tdTopla(g); const PV=tdParaVeri(g,_tdE()), sp=x=>tdSatirPara(PV,x); // G-137
   const set=(id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
-  set('tdTopCiro',_tdEur(T.ciro)); set('tdTopOde',_tdEur(T.ode)); set('tdTopTeslim',_tdEur(T.teslim)); set('tdTopKom',_tdEur(T.kom));
-  _tdSatL(g).forEach((x,i)=>{ set('tdKom_'+i,_tdEur(_tdKom(x))); set('tdTut_'+i,_tdEur(_tdN(x.satis)*(+x.pax||0)));
-    try{ _tdsSatirDom(x,i); }catch(e){} });
+  set('tdTopCiro',tdPara(T.ciro,PV.para)); set('tdTopOde',tdSatisYazi(g,PV,T,'ode')); set('tdTopTeslim',tdPara(T.teslim,PV.para)); set('tdTopKom',tdSatisYazi(g,PV,T,'kom'));
+  _tdSatL(g).forEach((x,i)=>{ set('tdKom_'+i,tdPara(_tdKom(x),sp(x))); set('tdTut_'+i,tdPara(_tdN(x.satis)*(+x.pax||0),sp(x)));
+    try{ _tdsSatirDom(x,i,sp(x)); }catch(e){} });
   try{ if(document.querySelector('[data-tds-paket].onc')){ const E=_tdE(), O=E&&tdOncTablo(g,E); if(O) O.satir.forEach((o,i)=>{ const el=document.getElementById('tdKln_'+i); if(el) el.innerHTML=_tdsKalanH(o); }); } }catch(e){} // G-136 // G-118: ipucu / "tanım 49" / "= 1.350" satır içi yazıları
   _tdHesapDom();
 }
@@ -35107,6 +35164,10 @@ function _tdHesapDom(){
   const ktO=E?_tdKurTaxOzet(E):{toplam:0,metin:''};
   const teslimHedef=Math.round((T.teslim+ktO.toplam)*100)/100;
   const set=(id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
+  const PV=tdParaVeri(g,E); if(PV.para!=='EUR'||PV.cok){ // G-137: EUR dışı tur — satış ve € ayrı bloklar, tek NET yok
+    if(!PV.cok){ const D=tdKapanisDv(g,E,T); const kal=(b,ek,p)=>{ set('tdHesKalan'+ek,tdPara(Math.abs(b),p)); set('tdHesEksik'+ek,_tdBakYon(b)); const k=document.getElementById('tdHesKalSatir'+ek); if(k) k.className='l kal'+(b===0?'':(b>0?' eks':' fzl')); };
+      set('tdHesNet',tdPara(D.net,PV.para)); kal(D.bakiye,'',PV.para); set('tdHesYev','−'+_tdEur(D.yev)); set('tdHesMas','−'+_tdEur(D.mas)); set('tdHesNetE',_tdEur(D.netE)); kal(D.bakiyeE,'E','EUR'); }
+    set('tdTopGenel',tdSatisYazi(g,PV,T,'ciro')); try{ const ek=document.getElementById('tdsEkstre'); if(ek&&E&&!ek.contains(document.activeElement)) ek.innerHTML=_tdsEkstreIc(g,E,T); const mt=document.getElementById('tdMasTop'); if(mt) mt.innerHTML=_tdsMasrafTopHtml(g); }catch(e){} return; }
   set('tdHesCiro',_tdEur(T.ciro)); set('tdHesOde','−'+_tdEur(T.ode)); set('tdHesKurtax',_tdEur(ktO.toplam)); set('tdHesTeslimT',_tdEur(teslimHedef));
   set('tdHesYev','−'+_tdEur(yev)); set('tdHesKom','−'+_tdEur(T.kom)); set('tdHesMas','−'+_tdEur(mas));
   // bakiye = mahsuplu net − teslim alınan (0 = kapatılabilir; + rehber verecek; − şirket rehbere ödeyecek)
@@ -35125,10 +35186,10 @@ function _tdHesapDom(){
 // Başlıktaki hesap rozeti: ekran aynı (G-122: "Tüm grup"ta g toplam görünümüdür → bütün bölümler kapalıysa "Hesap kapandı")
 function _tdHesapRozet(g,E){ return `<span class="rzchip ${g.hesapKapali?'rzc-ok':'rzc-bek'}">${g.hesapKapali?'Hesap kapandı':'Hesap açık'}</span>`; }
 // "Tüm grup" açıkken Satış ve hesap sekmesi: hesap bölüme göre tutulur → önce bölüm seçilir (yazma yok)
-function _tdHesapBolumSecHtml(g,E){ const BL=_tdBolumListe(g,E); const L=tdHesapHerBolum(g,E,(gb,b)=>({b,k:!!gb.hesapKapali,T:_tdTopla(gb)}));
+function _tdHesapBolumSecHtml(g,E){ const BL=_tdBolumListe(g,E); const L=tdHesapHerBolum(g,E,(gb,b)=>({b,k:!!gb.hesapKapali,p:tdParaBirimi(gb,E),T:_tdTopla(gb)}));
   return `<div data-td-hesap-sec style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px;margin-bottom:12px"><div style="font-weight:800;color:var(--navy);margin-bottom:2px">Bu grup bölünmüş — her bölümün hesabı ayrı tutulur</div>
     <div style="font-size:.78rem;color:var(--muted);margin-bottom:8px">Aşağıdaki rakamlar bölümlerin toplamıdır ve değiştirilemez. Satış, masraf, yevmiye, teslim ve kapanış girmek için bölümü seçin.</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">${L.map(x=>{ const bl=BL&&BL.bolumler.find(z=>z.b===x.b); return `<button type="button" class="btn btn-outline" data-b="${esc(x.b)}" onclick="tdBolumSec('${esc(x.b)}')"><b>G${esc(x.b)}</b>${bl?' · '+bl.n+' kişi · '+esc(bl.reh||'rehber yok'):''} · ciro ${_tdEur(x.T.ciro)} · ${x.k?'hesap kapandı':'hesap açık'}</button>`; }).join('')}</div></div>`; }
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${L.map(x=>{ const bl=BL&&BL.bolumler.find(z=>z.b===x.b); return `<button type="button" class="btn btn-outline" data-b="${esc(x.b)}" onclick="tdBolumSec('${esc(x.b)}')"><b>G${esc(x.b)}</b>${bl?' · '+bl.n+' kişi · '+esc(bl.reh||'rehber yok'):''} · ciro ${tdPara(x.T.ciro,x.p)} · ${x.k?'hesap kapandı':'hesap açık'}</button>`; }).join('')}</div></div>`; }
 // Bölünme geri alınmış / bölüm sayısı azalmışsa: kayıtlı hesabı duran ama artık olmayan bölümler için uyarı (veri SİLİNMEZ; salt okunur görüntülenir)
 function tdHesapKaldirilmis(g,E){ try{ const var_=new Set(tdHesapBolumlerE(E)); return tdHesapBolumleri(g).filter(b=>!var_.has(b)).map(b=>tdHesapOzet(g,b)).filter(o=>o.var); }catch(e){ return []; } }
 function tdKaldirilmisGoster(b){ window._tdKaldirilmisBak=b?(_tdGid+'|'+b):null; if(b) window._tdBolumF=String(b); else window._tdBolumF=''; turSifirla(); renderOpsGrup(); }
@@ -35661,7 +35722,7 @@ function _tdDocUstBilgi(E){
 }
 function _tdDocSatisMx(g,E){
   try{ const gg=_tdG(); if(!g.hesapKapali&&gg&&gg.id===g.id) tdSatisPaketleriGetir(true); }catch(e){} // v802
-  const K=_tdKisiler(E); const P=_tdSatL(g); // G-118: geçerli fiyat
+  const K=_tdKisiler(E); const P=_tdSatL(g); const PV=tdParaVeri(g,E), im=x=>tdParaIm(tdSatirPara(PV,x)); // G-118: geçerli fiyat · G-137: para birimi
   const opAd=k=>{ try{ const rz=_tdRezv(k.resno); return (rz&&(rz.operator||'').trim())||''; }catch(e){ return ''; } };
 
   g.satisMx=g.satisMx||{};
@@ -35681,13 +35742,13 @@ function _tdDocSatisMx(g,E){
       <td style="${TD2};white-space:nowrap;background:${al?'#dcfce7':'#f0fdf4'}">${kt?`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="color:#C55A11">${Math.round(kt*100)/100} €</b><span style="font-size:11pt;color:${al?'#166534':'#94a3b8'}">${al?'☑':'☐'}</span></span>`:'—'}</td>
       ${P.map(x=>`<td style="${TD2};text-align:center;font-weight:700;color:#166534">${row[x.id]?'✓':''}</td>`).join('')}</tr>`;
   }).join('');
-  const aciklamalar=P.filter(x=>String(x.icerik||'').trim()).map(x=>`<div style="font-size:8.5pt;margin:0.5mm 0"><b>${esc(x.ad)}</b>${(_tdN(x.satis)&&!x.fiyatGizli)?` <span style="color:#C55A11;font-weight:700">${_tdN(x.satis)} €</span>`:''} — ${esc(x.icerik)}</div>`).join('');
+  const aciklamalar=P.filter(x=>String(x.icerik||'').trim()).map(x=>`<div style="font-size:8.5pt;margin:0.5mm 0"><b>${esc(x.ad)}</b>${(_tdN(x.satis)&&!x.fiyatGizli)?` <span style="color:#C55A11;font-weight:700">${_tdN(x.satis)} ${im(x)}</span>`:''} — ${esc(x.icerik)}</div>`).join('');
   return `<style>@page satmxp{size:A4 landscape}</style><div style="page:satmxp">`+_tdDocBas('Yolcu Satış Tablosu',E)+_tdDocUstBilgi(E)+`
   ${aciklamalar?`<div style="border:1px solid #c3ccd6;border-left:3px solid #C55A11;border-radius:2mm;padding:2mm 3mm;margin-bottom:3mm;background:#fdf8f4">${aciklamalar}</div>`:''}
   <table style="width:100%;border-collapse:collapse">
     <thead><tr><th style="${TH2};width:8mm;text-align:center">#</th><th style="${TH2}">GASTNAMEN</th><th style="${TH2};width:24mm">Voucher</th><th style="${TH2};width:22mm">Operatör</th>
     <th style="${TH2};width:24mm">KUR TAX${ktO.metin?`<div style="font-weight:400;font-size:7.5pt">${ktO.metin}</div>`:''}</th>
-    ${P.map(x=>`<th style="${TH2};text-align:center">${esc(x.ad)}${(_tdN(x.satis)&&!x.fiyatGizli)?`<div style="font-weight:400;font-size:7.5pt">${_tdN(x.satis)} €</div>`:''}</th>`).join('')}</tr></thead>
+    ${P.map(x=>`<th style="${TH2};text-align:center">${esc(x.ad)}${(_tdN(x.satis)&&!x.fiyatGizli)?`<div style="font-weight:400;font-size:7.5pt">${_tdN(x.satis)} ${im(x)}</div>`:''}</th>`).join('')}</tr></thead>
     <tbody>${rows||`<tr><td style="${TD2}" colspan="${5+P.length}">Yolcu yok</td></tr>`}
     <tr style="background:#DEEAF6;font-weight:bold"><td style="${TD2}" colspan="4">TOPLAM · ${K.length} kişi</td>
     <td style="${TD2};text-align:right;white-space:nowrap;color:#C55A11">${Math.round(ktTop*100)/100||'—'} €${alTop?`<div style="font-size:7pt;font-weight:400;color:#166534">alınan: ${Math.round(alTop*100)/100}</div>`:''}</td>
@@ -35701,7 +35762,7 @@ function _tdDocCizelge(g,E){
   const K=_tdKisiler(E);
   const opAd=k=>{ try{ const rz=_tdRezv(k.resno); return (rz&&(rz.operator||'').trim())||''; }catch(e){ return ''; } };
 
-  const P=(g.satislar||[]).length?_tdSatL(g):[{ad:'',satis:''},{ad:'',satis:''},{ad:'',satis:''}]; // G-118: geçerli fiyat
+  const P=(g.satislar||[]).length?_tdSatL(g):[{ad:'',satis:''},{ad:'',satis:''},{ad:'',satis:''}]; const PV=tdParaVeri(g,E), im=x=>tdParaIm(tdSatirPara(PV,x)); // G-118: geçerli fiyat · G-137: para birimi
   const ktO=_tdKurTaxOzet(E);
   const TH2='border:1px solid #8ea3b8;padding:4px 8px;background:#1F4E78;color:#fff;font-size:9pt;text-align:left;vertical-align:top';
   const TD2='border:1px solid #c3ccd6;padding:3px 8px;font-size:9pt';
@@ -35716,14 +35777,14 @@ function _tdDocCizelge(g,E){
       <td style="${TD2};white-space:nowrap;background:#f0fdf4">${kt?`<span style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="color:#C55A11">${Math.round(kt*100)/100} €</b><span style="font-size:11pt;color:#94a3b8">☐</span></span>`:'—'}</td>
       ${P.map(()=>`<td style="${TD2};height:6mm"></td>`).join('')}</tr>`;
   }).join('');
-  const aciklamalar=P.filter(x=>String(x.icerik||'').trim()).map(x=>`<div style="font-size:8.5pt;margin:0.5mm 0"><b>${esc(x.ad)}</b>${(_tdN(x.satis)&&!x.fiyatGizli)?` <span style="color:#C55A11;font-weight:700">${_tdN(x.satis)} €</span>`:''} — ${esc(x.icerik)}</div>`).join('');
+  const aciklamalar=P.filter(x=>String(x.icerik||'').trim()).map(x=>`<div style="font-size:8.5pt;margin:0.5mm 0"><b>${esc(x.ad)}</b>${(_tdN(x.satis)&&!x.fiyatGizli)?` <span style="color:#C55A11;font-weight:700">${_tdN(x.satis)} ${im(x)}</span>`:''} — ${esc(x.icerik)}</div>`).join('');
   return `<style>@page satmxp{size:A4 landscape}</style><div style="page:satmxp">`+_tdDocBas('Paket Satış Çizelgesi',E)+_tdDocUstBilgi(E)+`
   <p style="font-size:9pt;color:#555;margin:0 0 2mm">Rehber turda işaretler; dönüşte adetler sisteme girilir.</p>
   ${aciklamalar?`<div style="border:1px solid #c3ccd6;border-left:3px solid #C55A11;border-radius:2mm;padding:2mm 3mm;margin-bottom:3mm;background:#fdf8f4">${aciklamalar}</div>`:''}
   <table style="width:100%;border-collapse:collapse">
     <thead><tr><th style="${TH2};width:8mm;text-align:center">#</th><th style="${TH2}">GASTNAMEN</th><th style="${TH2};width:24mm">Voucher</th><th style="${TH2};width:22mm">Operatör</th>
     <th style="${TH2};width:24mm">KUR TAX${ktO.metin?`<div style="font-weight:400;font-size:7.5pt">${ktO.metin}</div>`:''}</th>
-    ${P.map(x=>`<th style="${TH2};text-align:center">${esc(x.ad||'')}${(_tdN(x.satis)&&!x.fiyatGizli)?`<div style="font-weight:400;font-size:7.5pt">${_tdN(x.satis)} €</div>`:''}</th>`).join('')}</tr></thead>
+    ${P.map(x=>`<th style="${TH2};text-align:center">${esc(x.ad||'')}${(_tdN(x.satis)&&!x.fiyatGizli)?`<div style="font-weight:400;font-size:7.5pt">${_tdN(x.satis)} ${im(x)}</div>`:''}</th>`).join('')}</tr></thead>
     <tbody>${rows||`<tr><td style="${TD2}" colspan="${5+P.length}">Yolcu yok</td></tr>`}
     <tr style="background:#DEEAF6;font-weight:bold"><td style="${TD2}" colspan="4">TOPLAM · ${K.length} kişi</td>
     <td style="${TD2};text-align:right;color:#C55A11">${Math.round(ktTop*100)/100||'—'} €</td>
@@ -35834,8 +35895,13 @@ function _sozImza(reh){
 function _tdDocAcente(g,E){ const t=getTanimlar();
   const govde=t.sablonAcente?esc(t.sablonAcente).replace(/\n/g,'<br>'):'<i>Seyahat acente belgesi şablonu henüz yüklenmedi — Tanımlamalar bölümüne eklenecek. Bu sayfa yer tutucudur.</i>';
   return _tdDocBas('Seyahat Acente Belgesi',E)+`<div style="font-size:10pt">${govde}</div></div>`; }
+// G-137: EUR dışı turda kapanış iki ayrı tablo (satış para birimi · €) — çevirme ve ortak NET yok
+function _tdDocKapanisDv(g,E,T,para,OZ,yevAcik){ const D=tdKapanisDv(g,E,T), P=v=>tdPara(v,para); const kal=(b,F)=>OZ('KALAN BAKİYE'+(b===0?' (kapandı)':(b>0?' — rehber şirkete verecek':' — şirket rehbere ödeyecek')),F(Math.abs(b)),false,true);
+  const tb=(ad,L)=>`<td style="width:50%;vertical-align:top;padding:0 2mm 0 0"><div style="font-weight:700;font-size:9.5pt;margin-bottom:1mm">${ad}</div><table style="width:100%;border-collapse:collapse">${L.join('')}</table></td>`;
+  return `<table style="width:100%;border-collapse:collapse"><tr>${tb(para+' hesabı (satışlar)',[OZ('Toplam tur satışı',P(D.ciro)),D.ode?OZ('Tur ödemeleri (satış tablosundan)',P(D.ode),true):'',OZ('Satış komisyonları',P(D.kom),true),...D.oncP.satirlar.map(s=>OZ('Önceden alınan paket payı: '+esc(s.ad)+' · '+tdOncPayYazi(s,_tdsRehberMi(),para),P(s.tutar),true)),OZ('TESLİM EDİLECEK '+para,P(D.net)),OZ('Teslim alınan',P(D.alinan)),kal(D.bakiye,P)])}
+    ${tb('€ hesabı (kur tax, yevmiye, masraf)',[D.kt.toplam?OZ('Kur tax ('+D.kt.metin+')',_tdEur(D.kt.toplam)):'',OZ('Rehber yevmiyesi ('+yevAcik+')',_tdEur(D.yev),true),OZ('Masraflar (€ karşılığı)',_tdEur(D.mas),true),OZ('TESLİM EDİLECEK €',_tdEur(D.netE)),OZ('Teslim alınan',_tdEur(D.alinanE)),kal(D.bakiyeE,_tdEur)])}</tr></table>`; }
 function _tdDocHesap(g,E){
-  const T=_tdTopla(g), mas=_tdMasrafEUR(g), yev=_tdYevToplam(g), oncP=tdOncedenPay(g,E), onc=oncP.toplam;
+  const T=_tdTopla(g), mas=_tdMasrafEUR(g), yev=_tdYevToplam(g), oncP=tdOncedenPay(g,E), onc=oncP.toplam; const para=tdParaBirimi(g,E), dv=para!=='EUR', Pr=v=>tdPara(v,para); // G-137
   const reh=_tdBolumReh(g,E)||_ogRehberCoz(g);
   const ktO=_tdKurTaxOzet(E);
   const teslimHedef=Math.round((T.teslim+ktO.toplam)*100)/100;
@@ -35867,16 +35933,16 @@ function _tdDocHesap(g,E){
     <tr><td style="${TD}"><b>Hesap durumu</b></td><td style="${TD}">${g.hesapKapali?('KAPANDI — '+_fmtDateTR(g.hesapKapanis||'')):'AÇIK'}</td>
         <td style="${TD}"><b>Kurlar</b></td><td style="${TD}">€1 = ₺${esc(g.kurTL||'—')} · $1 = €${esc(g.kurUSD||'—')}</td></tr>
   </table>
-  ${BANT('1 · PAKET SATIŞLARI')}
+  ${BANT('1 · PAKET SATIŞLARI'+(dv?' ('+para+')':''))}
   <table style="width:100%;border-collapse:collapse"><tr><th style="${TH}">Paket</th><th style="${TH};text-align:right">Alış</th><th style="${TH};text-align:right">Satış</th><th style="${TH};text-align:center">Pax</th><th style="${TH};text-align:right">Toplam</th><th style="${TH};text-align:right">Ödemeler</th><th style="${TH};text-align:right">Rehber Kom.</th></tr>
-  ${_tdSatL(g).map(x=>`<tr><td style="${TD}">${esc(x.ad)}${x.ozel?' <b>(ÖZEL'+(x.not?': '+esc(x.not):'')+')</b>':''}${x.icerik?`<div style="font-size:7pt;color:#555">${esc(x.icerik)}</div>`:''}</td><td style="${TDr}">${esc(x.alis)}</td><td style="${TDr}">${esc(x.satis)}</td><td style="${TD};text-align:center">${esc(x.pax)}</td><td style="${TDr}">${_tdEur(_tdN(x.satis)*(+x.pax||0))}</td><td style="${TDr}">${esc(x.odeme)}${x.odemeTip?` <span style="font-size:7.5pt;color:#555">(${_tdOdemeTipAd(x.odemeTip)})</span>`:''}</td><td style="${TDr}">${_tdEur(_tdKom(x))}</td></tr>`).join('')||`<tr><td style="${TD}" colspan="7">Satış yok</td></tr>`}
-  <tr><td style="${TD};font-weight:800;background:#DEEAF6;${PCA}" colspan="4">TOPLAM</td><td style="${TDr};font-weight:800;background:#DEEAF6;${PCA}">${_tdEur(T.ciro)}</td><td style="${TDr};font-weight:800;background:#DEEAF6;${PCA}">${_tdEur(T.ode)}</td><td style="${TDr};font-weight:800;background:#DEEAF6;${PCA}">${_tdEur(T.kom)}</td></tr></table>
+  ${_tdSatL(g).map(x=>`<tr><td style="${TD}">${esc(x.ad)}${x.ozel?' <b>(ÖZEL'+(x.not?': '+esc(x.not):'')+')</b>':''}${x.icerik?`<div style="font-size:7pt;color:#555">${esc(x.icerik)}</div>`:''}</td><td style="${TDr}">${esc(x.alis)}</td><td style="${TDr}">${esc(x.satis)}</td><td style="${TD};text-align:center">${esc(x.pax)}</td><td style="${TDr}">${Pr(_tdN(x.satis)*(+x.pax||0))}</td><td style="${TDr}">${esc(x.odeme)}${x.odemeTip?` <span style="font-size:7.5pt;color:#555">(${_tdOdemeTipAd(x.odemeTip)})</span>`:''}</td><td style="${TDr}">${Pr(_tdKom(x))}</td></tr>`).join('')||`<tr><td style="${TD}" colspan="7">Satış yok</td></tr>`}
+  <tr><td style="${TD};font-weight:800;background:#DEEAF6;${PCA}" colspan="4">TOPLAM</td><td style="${TDr};font-weight:800;background:#DEEAF6;${PCA}">${Pr(T.ciro)}</td><td style="${TDr};font-weight:800;background:#DEEAF6;${PCA}">${Pr(T.ode)}</td><td style="${TDr};font-weight:800;background:#DEEAF6;${PCA}">${Pr(T.kom)}</td></tr></table>
   ${BANT('2 · MASRAFLAR')}
   <table style="width:100%;border-collapse:collapse"><tr><th style="${TH}">Açıklama</th><th style="${TH};text-align:right;width:15mm">$</th><th style="${TH};text-align:right;width:15mm">€</th><th style="${TH};text-align:right;width:17mm">₺</th><th style="${TH};text-align:right;width:22mm">€ karşılığı</th></tr>
   ${masHtml||`<tr><td style="${TD}" colspan="5">Masraf yok</td></tr>`}
   <tr><td style="${TD};font-weight:800;background:#DEEAF6;${PCA}" colspan="4">MASRAF TOPLAMI</td><td style="${TDr};font-weight:800;background:#DEEAF6;${PCA}">${_tdEur(mas)}</td></tr></table>
   ${BANT('3 · KAPANIŞ ÖZETİ')}
-  <table style="width:96mm;border-collapse:collapse">
+  ${dv?_tdDocKapanisDv(g,E,T,para,OZ,yevAcik):`  <table style="width:96mm;border-collapse:collapse">
   ${ktO.toplam?OZ('Kur tax ('+ktO.metin+')',_tdEur(ktO.toplam),false,false):''}
   ${OZ('Toplam tur satışı',_tdEur(T.ciro),false,false)}
   ${T.ode?OZ('Tur ödemeleri (satış tablosundan)',_tdEur(T.ode),true,false):''}
@@ -35887,7 +35953,7 @@ function _tdDocHesap(g,E){
   ${OZ('REHBERDEN ALINACAK NET (mahsuplu)',_tdEur(net),false,false)}
   ${OZ('Teslim alınan',_tdEur(teslimA),false,false)}
   ${OZ('KALAN BAKİYE'+(bakiye===0?' (kapandı)':(bakiye>0?' — rehber şirkete verecek':' — şirket rehbere ödeyecek')),_tdEur(Math.abs(bakiye)),false,true)}
-  </table>
+  </table>`}
   <p style="font-size:8.5pt;color:#333;margin-top:3mm">Yevmiye, satış komisyonları ve rehberin ödediği masraflar teslim edilecek tutardan mahsup edilir; kalan bakiye teslim alınarak hesaplaşma kapatılır. Ekli fiş/faturalar bu formun ayrılmaz parçasıdır.</p>
   <table style="width:100%;margin-top:8mm;font-size:9.5pt"><tr>
     <td style="width:50%;vertical-align:top"><b>TESLİM ALAN (ACENTE)</b><br>Adı Soyadı: ______________________<br>Tarih: ____ / ____ / ________<br>Kaşe ve imza:${_kaseGet()?`<br><img src="${_kaseGet()}" alt="kaşe" style="max-width:150px;max-height:80px;margin-top:1mm">`:'<br><br><br>'}</td>
@@ -36158,7 +36224,7 @@ function _tdKimVeri(g,E,kisiler){
 // ── "Hesap" — ek tur satışı (_tdTopla) · mağaza cirosu (rehberin bildirdiği; yalnız Mağaza'yı görebilen rol) · rehber masrafı (_tdMasrafEUR) ──
 function _tdMagazaGorur(){ try{ return _acl('magmuh')!=='-'; }catch(e){ return false; } }
 function _tdHesapVeri(g,E,T){
-  const out={satis:T.ciro,masraf:_tdMasrafEUR(g),kapali:!!g.hesapKapali,magaza:null};
+  const out={satis:T.ciro,satisYazi:tdSatisYazi(g,tdParaVeri(g,E),T,'ciro'),masraf:_tdMasrafEUR(g),kapali:!!g.hesapKapali,magaza:null};
   if(_tdMagazaGorur()){ const S=_tdTurGrup(g,E).seferler; const top={}; let n=0;
     try{ (getRehBildirim()||[]).forEach(b=>{ if(!b||_nsMi(b)||!b.zKey) return; if(!S.some(k=>String(b.zKey).indexOf(k+'|')===0)) return; const p=b.para||'EUR'; top[p]=(top[p]||0)+(_tdN(b.tutar)||0); n++; }); }catch(e){}
     out.magaza={n,top}; }
@@ -36199,7 +36265,7 @@ function _tdOzetHtml(g,E,kisiler,T){
   // sağ alt: hesap
   const H=_tdHesapVeri(g,E,T);
   const hesap=`<div class="card td-hesap" data-td-hesap><h3>Hesap</h3><span class="td-alt">Tur bitince rehberle kapanır.</span>
-    <div class="td-money"><span>Ek tur satışı</span><b>${_tdEur(H.satis)}</b>
+    <div class="td-money"><span>Ek tur satışı</span><b>${H.satisYazi}</b>
       ${H.magaza?`<span data-td-magaza>Mağaza cirosu (bildirilen)</span><b>${Object.keys(H.magaza.top).length?Object.keys(H.magaza.top).map(p=>p==='EUR'?_tdEur(H.magaza.top[p]):(_tdN(H.magaza.top[p]).toLocaleString('tr-TR')+' '+esc(p))).join(' + '):'bildirim yok'}</b>`:''}
       <span>Rehber masrafı</span><b>${H.masraf?'− '+_tdEur(H.masraf):_tdEur(0)}</b>
       <span class="t">Durum</span><b class="t"><span class="rzchip ${H.kapali?'rzc-ok':'rzc-bek'}">${H.kapali?'Hesap kapandı':'Hesap açık'}</span></b></div>
@@ -36526,12 +36592,12 @@ function tdSatisGor(v){ window._tdSatisGor=v; renderOpsGrup(); }
 // Rakamların HEPSİ bugünkü kapanış işlevlerinden: _tdTopla · _tdKom · _tdMasrafEUR · _tdYevToplam · _tdKurTaxOzet. Satır değerleri _tdSatL (geçerli fiyat / komisyon / ödeme).
 function _tdsRehberMi(){ return typeof sbRol!=='undefined'&&sbRol==='rehber'; }
 function _tdsSeg(sec,L,fn,kapali,ad){ return `<span class="tsh-seg" role="group" aria-label="${ad}">${L.map(o=>`<button type="button" class="${o[0]===sec?'on':''}"${kapali?' disabled':` onclick="${fn(o[0])}"`}>${o[1]}</button>`).join('')}</span>`; }
-function _tdsOdemeSonuc(x){ const n=_tdN(x.odeme); if(!n) return '<span class="tds-alt">ödeme yok</span>'; return x.odemeTur==='kisi'?('= '+_tdEur(n)):''; }
+function _tdsOdemeSonuc(x,para){ const n=_tdN(x.odeme); if(!n) return '<span class="tds-alt">ödeme yok</span>'; return x.odemeTur==='kisi'?('= '+tdPara(n,para)):''; }
 function _tdsSayi(v){ const n=_tdN(v); return (Math.round(n*100)/100).toLocaleString('tr-TR',{maximumFractionDigits:2}); }
 // G-136 (çizim ui-19 B): "Önceden alındı" ve "Kalan" hücreleri. o = tdOncTablo satırı
 function _tdsKalanH(o){ return o.ilk?`<b>${o.kalan}</b>${o.eksi?`<div class="tds-uyr" title="Yolcu ${o.yolcu} · önceden ${o.n} · rehber sattı ${o.sat}">${o.eksi} kişi fazla</div>`:''}`:'<span class="tds-alt">üstte</span>'; }
 function _tdsOncH(o){ if(!o.n) return '<span class="tds-mut">—</span>'; if(!o.ilk) return '<span class="tds-alt">üstte</span>'; return `<span class="tsh-pre">${o.n} kişi · operatörden</span><div class="tsh-oncv">${o.v.map(z=>esc([z.v,z.soyad].filter(Boolean).join(' '))+(z.n>1?' ×'+z.n:'')).join(' · ')}</div>`; }
-function _tdsPaketSatirHtml(x,i,kilit,o){
+function _tdsPaketSatirHtml(x,i,kilit,o,para){
   const ham=x.ham||x, tan=x.tanim, reh=_tdsRehberMi(), acik=_tdSatisAcik(ham), kap=!!kilit; const tf=_tdTanimFiyat(tan), tk=_tdTanimKomDeg(tan); const gizli=!!(ham.fiyatGizli&&reh); const kisi=ham.odemeTur==='kisi';
   const adH=(tan||!acik)?`<b>${esc(ham.ad)||'—'}</b>`:`<input value="${esc(ham.ad)}" list="tdAktL" placeholder="paket adı" aria-label="Paket adı" onchange="tdSatisSet(${i},'ad',this.value)"${kilit}>`;
   return `<tr${ham.ozel?' class="tds-ozel"':''} data-tds-satir="${i}">
@@ -36541,54 +36607,75 @@ function _tdsPaketSatirHtml(x,i,kilit,o){
       <td><input inputmode="decimal" value="${esc(ham.alis)}" class="r" aria-label="Alış" onchange="tdSatisSet(${i},'alis',this.value)"${kilit}></td>
       <td>${gizli?'<span class="tds-alt">•••</span>':`<input id="tdSat_${i}" inputmode="decimal" value="${tan?(x.satisElle?esc(ham.satis):''):esc(ham.satis)}" placeholder="${tf?_tdsSayi(tf):''}" class="r${x.satisElle?' e':''}" aria-label="Satış fiyatı${tf?' (boş bırakılırsa tanım '+_tdsSayi(tf)+')':''}" onchange="tdSatisSet(${i},'satis',this.value)"${kilit}>`}</td>
       <td><span class="tsh-stp"><button type="button" aria-label="Kişi sayısını bir azalt" onclick="tdSatisPax(${i},-1)"${kilit}>−</button><input id="tdPax_${i}" inputmode="numeric" value="${esc(ham.pax)}" aria-label="Kişi sayısı" onchange="tdSatisSet(${i},'pax',this.value)"${kilit}><button type="button" aria-label="Kişi sayısını bir artır" onclick="tdSatisPax(${i},1)"${kilit}>+</button></span></td>${o?`<td class="r" id="tdKln_${i}">${_tdsKalanH(o)}</td>`:''}
-      <td class="r gs"><b id="tdTut_${i}">${_tdEur(_tdN(x.satis)*(+x.pax||0))}</b></td>
+      <td class="r gs"><b id="tdTut_${i}">${tdPara(_tdN(x.satis)*(+x.pax||0),para)}</b></td>
       <td><select aria-label="Ödeme şekli" onchange="tdSatisSet(${i},'odemeTip',this.value)"${kilit}>${_TD_ODEME_TIPLERI.map(o=>`<option value="${o[0]}"${(ham.odemeTip||'')===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></td>
-      <td><div class="tsh-ode"><input id="tdOde_${i}" inputmode="decimal" value="${esc(kisi?(ham.odemeKisiBasi||''):ham.odeme)}" class="r" aria-label="${kisi?'Kişi başı ödeme':'Toplam ödeme'}" onchange="tdSatisOdeme(${i},this.value)"${kilit}>${_tdsSeg(kisi?'kisi':'',[['kisi','kişi başı'],['','toplam']],v=>`tdSatisSet(${i},'odemeTur','${v}')`,kap,'Ödeme: kişi başı ya da toplam')}</div><div class="tsh-ods" id="tdOdS_${i}">${_tdsOdemeSonuc(x)}</div></td>
-      <td>${_tdsSeg(x.komTip||'',[['%','%'],['pax','€/kişi'],['','yok']],v=>`tdSatisSet(${i},'komTip','${v}')`,kap||!acik,'Komisyon tipi')}</td>
+      <td><div class="tsh-ode"><input id="tdOde_${i}" inputmode="decimal" value="${esc(kisi?(ham.odemeKisiBasi||''):ham.odeme)}" class="r" aria-label="${kisi?'Kişi başı ödeme':'Toplam ödeme'}" onchange="tdSatisOdeme(${i},this.value)"${kilit}>${_tdsSeg(kisi?'kisi':'',[['kisi','kişi başı'],['','toplam']],v=>`tdSatisSet(${i},'odemeTur','${v}')`,kap,'Ödeme: kişi başı ya da toplam')}</div><div class="tsh-ods" id="tdOdS_${i}">${_tdsOdemeSonuc(x,para)}</div></td>
+      <td>${_tdsSeg(x.komTip||'',[['%','%'],['pax',tdParaIm(para)+'/kişi'],['','yok']],v=>`tdSatisSet(${i},'komTip','${v}')`,kap||!acik,'Komisyon tipi')}</td>
       <td><input id="tdKd_${i}" inputmode="decimal" value="${tan?(x.komDegElle?esc(ham.komDeg):''):esc(ham.komDeg)}" placeholder="${tk?_tdsSayi(tk):''}" class="r${x.komDegElle?' e':''}" aria-label="Komisyon değeri" onchange="tdSatisSet(${i},'komDeg',this.value)"${acik?kilit:' disabled'}></td>
-      <td class="r gs"><b id="tdKom_${i}">${_tdEur(_tdKom(x))}</b></td>
+      <td class="r gs"><b id="tdKom_${i}">${tdPara(_tdKom(x),para)}</b></td>
       <td><select aria-label="Operatör rezervasyonu" onchange="tdSatisSet(${i},'rez',this.value)"${kilit}><option value=""${!ham.rez?' selected':''}>—</option><option value="bekliyor"${ham.rez==='bekliyor'?' selected':''}>rez. bekliyor</option><option value="yapildi"${ham.rez==='yapildi'?' selected':''}>rez. yapıldı</option></select></td>
       <td class="r"><button type="button" class="btn btn-outline btn-sm" aria-label="Paket satırını sil" onclick="tdSatisDel(${i})"${kilit}>Sil</button></td></tr>`; }
 // canlı güncelleme (odak bozmadan): "tanım 49" notu · turuncu kutu · "= 1.350"
-function _tdsSatirDom(x,i){ const d=document; const ham=x.ham||x; const gizli=!!(ham.fiyatGizli&&_tdsRehberMi());
+function _tdsSatirDom(x,i,para){ const d=document; const ham=x.ham||x; const gizli=!!(ham.fiyatGizli&&_tdsRehberMi());
   const tn=d.getElementById('tdTan_'+i); if(tn) tn.textContent=(x.satisElle&&!gizli)?('tanım '+_tdsSayi(_tdTanimFiyat(x.tanim))):'';
   const kutu=(id,elle,deger)=>{ const el=d.getElementById(id); if(!el) return; el.classList.toggle('e',!!elle); if(d.activeElement===el) return; el.value=(x.tanim&&!elle)?'':(deger==null?'':deger); };
   kutu('tdSat_'+i,x.satisElle,ham.satis); kutu('tdKd_'+i,x.komDegElle,ham.komDeg);
-  const os=d.getElementById('tdOdS_'+i); if(os) os.innerHTML=_tdsOdemeSonuc(x); }
+  const os=d.getElementById('tdOdS_'+i); if(os) os.innerHTML=_tdsOdemeSonuc(x,para); }
 function _tdsPaketTabloHtml(g,kilit,E,T,kisiler){
   const L=_tdSatL(g); T=T||_tdTopla(g); let O=null; try{ if(E) O=tdOncTablo(g,E,kisiler); }catch(e){} const ek=O?'<td></td>':''; let ktO={toplam:0,metin:''}; try{ if(E) ktO=_tdKurTaxOzet(E); }catch(e){}
+  const PV=tdParaVeri(g,E), dv=PV.para!=='EUR'||PV.cok; // G-137: satış tarafı turun para biriminde; kur tax € kalır ve satış toplamına eklenmez
   // kur tax satırı EN ÜSTTE: yalnız gösterim (kaynağı _tdKurTaxOzet; kişi ve fiyat üründen kendiliğinden)
   let ktH=''; if(ktO.toplam){ const KT=(kisiler||[]).map(k=>_tdKurTaxKisi(k)).filter(Boolean); const tek=new Set(KT.map(v=>Math.round(v*100))).size===1;
     ktH=`<tr class="tsh-kt" data-tds-kurtax><td><b>Kur tax</b><div class="tds-alt">kendiliğinden</div></td>${ek}<td></td><td class="r"><span class="tsh-ro">${tek?_tdsSayi(KT[0]):'—'}</span></td><td><span class="tsh-ro">${KT.length||''}</span></td>${ek}<td class="r gs"><b id="tdHesKurtax">${_tdEur(ktO.toplam)}</b></td><td colspan="7" class="tds-alt">şirkete aynen teslim edilir${tek?'':' · '+esc(ktO.metin)}</td></tr>`; }
   return `<datalist id="tdAktL"></datalist><div class="tds-kay"><table class="tds-t tds-gir tsh-t${O?' onc':''}" data-tds-paket>
     <thead><tr class="tsh-grp"><th></th>${O?'<th></th>':''}<th colspan="${O?5:4}" class="g1">SATIŞ</th><th colspan="2" class="g2">REHBERİN ESNAFA ÖDEDİĞİ</th><th colspan="3" class="g3">REHBER KOMİSYONU</th><th colspan="2"></th></tr>
-    <tr><th style="min-width:96px">Paket</th>${O?'<th style="min-width:104px" title="Gelmeden operatörden alınan — rehberin cirosuna, ödemesine ve teslimine girmez">Önceden alındı</th>':''}<th class="r" style="width:58px">Alış</th><th class="r" style="width:48px">Satış €</th><th style="width:84px">Kişi</th>${O?'<th class="r" style="width:52px" title="Yolcu − önceden alan − rehberin sattığı">Kalan</th>':''}<th class="r" style="width:76px">Toplam</th><th style="width:80px">Nasıl</th><th style="width:150px">Tutar</th><th style="width:92px">Tip</th><th class="r" style="width:42px">Değer</th><th class="r" style="width:66px">Tutar</th><th style="width:78px">Op. rez.</th><th style="width:36px"></th></tr></thead><tbody>
-    ${ktH}${L.map((x,i)=>_tdsPaketSatirHtml(x,i,kilit,O?O.satir[i]:null)).join('')}
-    </tbody><tfoot><tr class="grp tsh-top"><td colspan="${O?6:4}"><b>Toplam</b></td><td class="r gs"><b id="tdTopGenel">${_tdEur(T.ciro+ktO.toplam)}</b><div class="tds-alt"${ktO.toplam?'':' hidden'}>paketler <span id="tdTopCiro">${_tdEur(T.ciro)}</span></div></td><td></td><td class="r gs"><b id="tdTopOde">${_tdEur(T.ode)}</b></td><td colspan="2"></td><td class="r gs"><b id="tdTopKom">${_tdEur(T.kom)}</b></td><td colspan="2"></td></tr></tfoot></table></div>${O?`<div class="tsh-oncn" data-tds-oncnot>“Önceden alındı” rehberin cirosuna ve teslimine <b>girmez</b> (para operatörden gelir). “Kalan” = yolcu − önceden − rehberin sattığı.${O.artik.length?` <b>Tabloda satırı olmayan önceden alınan:</b> ${O.artik.map(a=>esc(a.ad)+' ('+a.n+' kişi)').join(' · ')}`:''}</div>`:''}${L.length?'':'<div class="tds-bos">Paket satırı yok — "Paketleri getir" ürünün tanımlı paketlerini ekler.</div>'}`; }
+    <tr><th style="min-width:96px">Paket</th>${O?'<th style="min-width:104px" title="Gelmeden operatörden alınan — rehberin cirosuna, ödemesine ve teslimine girmez">Önceden alındı</th>':''}<th class="r" style="width:58px">Alış</th><th class="r" style="width:48px">Satış ${PV.cok?'':tdParaIm(PV.para)}</th><th style="width:84px">Kişi</th>${O?'<th class="r" style="width:52px" title="Yolcu − önceden alan − rehberin sattığı">Kalan</th>':''}<th class="r" style="width:76px">Toplam</th><th style="width:80px">Nasıl</th><th style="width:150px">Tutar</th><th style="width:92px">Tip</th><th class="r" style="width:42px">Değer</th><th class="r" style="width:66px">Tutar</th><th style="width:78px">Op. rez.</th><th style="width:36px"></th></tr></thead><tbody>
+    ${ktH}${L.map((x,i)=>_tdsPaketSatirHtml(x,i,kilit,O?O.satir[i]:null,tdSatirPara(PV,x))).join('')}
+    </tbody><tfoot><tr class="grp tsh-top"><td colspan="${O?6:4}"><b>Toplam</b></td><td class="r gs"><b id="tdTopGenel">${dv?tdSatisYazi(g,PV,T,'ciro'):_tdEur(T.ciro+ktO.toplam)}</b><div class="tds-alt"${ktO.toplam?'':' hidden'}>${dv?'kur tax ayrı (€)':`paketler <span id="tdTopCiro">${_tdEur(T.ciro)}</span>`}</div></td><td></td><td class="r gs"><b id="tdTopOde">${tdSatisYazi(g,PV,T,'ode')}</b></td><td colspan="2"></td><td class="r gs"><b id="tdTopKom">${tdSatisYazi(g,PV,T,'kom')}</b></td><td colspan="2"></td></tr></tfoot></table></div>${O?`<div class="tsh-oncn" data-tds-oncnot>“Önceden alındı” rehberin cirosuna ve teslimine <b>girmez</b> (para operatörden gelir). “Kalan” = yolcu − önceden − rehberin sattığı.${O.artik.length?` <b>Tabloda satırı olmayan önceden alınan:</b> ${O.artik.map(a=>esc(a.ad)+' ('+a.n+' kişi)').join(' · ')}`:''}</div>`:''}${L.length?'':'<div class="tds-bos">Paket satırı yok — "Paketleri getir" ürünün tanımlı paketlerini ekler.</div>'}`; }
 // Hesap ekstresi (sepet): her paket ayrı kalem; altında kapanış. Rehber "şirkete kalan" satırlarını ve "Paketlerden kalan"ı görmez.
 function _tdsEkstreIc(g,E,T){
-  T=T||_tdTopla(g); const reh=_tdsRehberMi(), kilit=g.hesapKapali?' disabled':''; const mas=_tdMasrafEUR(g), yev=_tdYevToplam(g), oncP=tdOncedenPay(g,E); const ktO=_tdKurTaxOzet(E);
+  T=T||_tdTopla(g); const PV=tdParaVeri(g,E), para=PV.para, dv=para!=='EUR'||PV.cok, Pr=v=>tdPara(v,para), im=tdParaIm(para); // G-137
+  const reh=_tdsRehberMi(), kilit=g.hesapKapali?' disabled':''; const mas=_tdMasrafEUR(g), yev=_tdYevToplam(g), oncP=tdOncedenPay(g,E); const ktO=_tdKurTaxOzet(E);
   const teslimHedef=Math.round((T.teslim+ktO.toplam)*100)/100; const net=Math.round((teslimHedef-(yev+T.kom+oncP.toplam+mas))*100)/100; const bak=Math.round((net-_tdN(g.teslimAlinan))*100)/100;
   const paketKalan=Math.round((teslimHedef-T.kom)*100)/100; const rh=(()=>{ try{ return _tdBolumReh(g,E)||_ogRehberCoz(g); }catch(e){ return null; } })();
-  const kalem=(ad,tutar,satirlar,kalan)=>`<div class="tsh-ci"><div class="c1"><b>${ad}</b><b>${_tdEur(tutar)}</b></div>${satirlar.map(s=>`<div class="c2"><span>${s[0]}</span>${s[1]!=null?`<span class="ng">−${_tdEur(s[1])}</span>`:''}</div>`).join('')}${reh?'':`<div class="c3"><span>şirkete kalan</span><b>${_tdEur(kalan)}</b></div>`}</div>`;
+  const kalem=(ad,tutar,satirlar,kalan,F=Pr)=>`<div class="tsh-ci"><div class="c1"><b>${ad}</b><b>${F(tutar)}</b></div>${satirlar.map(s=>`<div class="c2"><span>${s[0]}</span>${s[1]!=null?`<span class="ng">−${F(s[1])}</span>`:''}</div>`).join('')}${reh?'':`<div class="c3"><span>şirkete kalan</span><b>${F(kalan)}</b></div>`}</div>`;
   let h=`<div class="tsh-ekb"><h3>Hesap ekstresi</h3><span class="tds-bd ${g.hesapKapali?'gr':'o'}">${g.hesapKapali?'kapalı':'açık'}</span></div>
     <div class="tds-alt" style="margin-bottom:8px">${[(E.urunler||[]).map(esc).join(' + '),_fmtDateTR(E.tarih),_tdKisiYazi(E),rh&&rh.ad?('rehber '+esc(rh.ad)):''].filter(Boolean).join(' · ')}</div>`;
-  if(ktO.toplam) h+=kalem('Kur tax',ktO.toplam,[[esc(ktO.metin),null]],ktO.toplam);
+  h+=_tdParaSatirHtml(g,E,PV); if(PV.cok) return h+_tdsEkstreBolumH(g,E);
+  if(ktO.toplam&&!dv) h+=kalem('Kur tax',ktO.toplam,[[esc(ktO.metin),null]],ktO.toplam);
   _tdSatL(g).forEach(x=>{ const pax=+x.pax||0, tut=_tdN(x.satis)*pax, ode=_tdN(x.odeme), kom=_tdKom(x); if(!pax&&!ode) return; const gizli=!!(x.fiyatGizli&&reh);
-    const S=[[pax+' kişi'+(gizli?'':' × '+_tdsSayi(x.satis)+' €')+((x.satisElle&&!gizli)?` <i>(tanım ${_tdsSayi(_tdTanimFiyat(x.tanim))})</i>`:''),null]];
+    const S=[[pax+' kişi'+(gizli?'':' × '+_tdsSayi(x.satis)+' '+im)+((x.satisElle&&!gizli)?` <i>(tanım ${_tdsSayi(_tdTanimFiyat(x.tanim))})</i>`:''),null]];
     if(ode) S.push(['esnafa ödendi'+(x.odemeTur==='kisi'?(' · '+pax+' × '+_tdsSayi(x.odemeKisiBasi)):(x.odemeTip?' · '+esc(_tdOdemeTipAd(x.odemeTip)):'')),ode]);
-    if(kom) S.push(['rehber komisyonu · '+(x.komTip==='%'?('%'+_tdsSayi(x.komDeg)):(pax+' × '+_tdsSayi(x.komDeg)+' €')),kom]);
+    if(kom) S.push(['rehber komisyonu · '+(x.komTip==='%'?('%'+_tdsSayi(x.komDeg)):(pax+' × '+_tdsSayi(x.komDeg)+' '+im)),kom]);
     h+=kalem(esc(x.ad)||'—',tut,S,Math.round((tut-ode-kom)*100)/100); });
+  if(dv) return h+_tdsEkstreDvH(g,E,T,para,ktO,reh,kilit)+_tdsEkstreAltH(g,reh);
   if(!reh) h+=`<div class="l" style="margin-top:6px"><span>Paketlerden kalan</span><b id="tdHesPaket">${_tdEur(paketKalan)}</b></div>`;
   h+=`<div class="l neg"><span>Rehber yevmiyesi<span class="d">${g.yevmiye.donem==='gunluk'?(esc(g.gunSay)+' gün × '+esc(g.yevmiye.tutar||'0')):(g.yevmiye.donem==='haftalik'?('haftalık × '+esc(g.yevmiye.tutar||'0')):'sabit')}</span></span><b id="tdHesYev">−${_tdEur(yev)}</b></div>${oncP.satirlar.map(s=>`<div class="l neg" data-tds-oncpay="${esc(s.ad)}"><span>Önceden alınan paket payı<span class="d">${esc(s.ad)} · ${tdOncPayYazi(s,reh)}</span></span><b>−${_tdEur(s.tutar)}</b></div>`).join('')}
     <div class="l neg"><span>Masraflar<span class="d">${(g.masraflar||[]).length} kalem · € karşılığı</span></span><b id="tdHesMas">−${_tdEur(mas)}</b></div>
     <div class="l tot2"><span>Rehberin teslim edeceği</span><b id="tdHesNet">${_tdEur(net)}</b></div>
     <div class="l"><span>Teslim alınan</span><b>${reh?(_tdEur(_tdN(g.teslimAlinan))):`<input inputmode="decimal" class="tds-in r" value="${esc(g.teslimAlinan)}" placeholder="0" aria-label="Teslim alınan" style="width:110px" onchange="tdSet('teslimAlinan',this.value)"${kilit}>`}</b></div>
     <div class="l kal${bak===0?'':(bak>0?' eks':' fzl')}" id="tdHesKalSatir"><span>Kalan <span class="d" id="tdHesEksik">${bak===0?'✓ kapandı — hesaplaşmayı kapatabilirsin':(bak>0?'rehber şirkete verecek':'şirket rehbere ödeyecek')}</span></span><b id="tdHesKalan">${_tdEur(Math.abs(bak))}</b></div>
-    <div class="tds-arac" style="margin-top:14px"><button type="button" class="btn btn-outline btn-sm" onclick="tdOnizle('hesap')" title="Rehber Hesaplaşma Formu'nu ekranda gör">Önizle</button><button type="button" class="btn btn-outline btn-sm" onclick="tdPdf('hesap')">PDF</button><button type="button" class="btn btn-outline btn-sm" onclick="tdYazdir('hesap')">Yazdır</button>
-      ${reh?'':`<button type="button" class="btn ${g.hesapKapali?'btn-outline':'btn-primary'} btn-sm" style="margin-left:auto" data-tds-kapat onclick="tdHesapKapat()">${g.hesapKapali?'Hesaplaşmayı yeniden aç':'Hesaplaşmayı kapat'}</button>`}</div>
-    <p class="tds-alt">${g.hesapKapali?('Kapanış: '+esc(_fmtDateTR(g.hesapKapanis||''))):(reh?'':'Kapatmadan önce onay sorulur; kapanınca satış ve masraf kilitlenir.')}</p>`;
+`+_tdsEkstreAltH(g,reh);
   return h; }
+// Ekstrenin altı: belge düğmeleri + Kapat (EUR ve EUR dışı turda aynı)
+function _tdsEkstreAltH(g,reh){ return `    <div class="tds-arac" style="margin-top:14px"><button type="button" class="btn btn-outline btn-sm" onclick="tdOnizle('hesap')" title="Rehber Hesaplaşma Formu'nu ekranda gör">Önizle</button><button type="button" class="btn btn-outline btn-sm" onclick="tdPdf('hesap')">PDF</button><button type="button" class="btn btn-outline btn-sm" onclick="tdYazdir('hesap')">Yazdır</button>
+      ${reh?'':`<button type="button" class="btn ${g.hesapKapali?'btn-outline':'btn-primary'} btn-sm" style="margin-left:auto" data-tds-kapat onclick="tdHesapKapat()">${g.hesapKapali?'Hesaplaşmayı yeniden aç':'Hesaplaşmayı kapat'}</button>`}</div>
+    <p class="tds-alt">${g.hesapKapali?('Kapanış: '+esc(_fmtDateTR(g.hesapKapanis||''))):(reh?'':'Kapatmadan önce onay sorulur; kapanınca satış ve masraf kilitlenir.')}</p>`; }
+// G-137: EUR dışı tur — iki AYRI blok (satış para birimi · €); çevirme yok, NET tek rakamda toplanmaz
+function _tdsEkstreDvH(g,E,T,para,ktO,reh,kilit){ const D=tdKapanisDv(g,E,T), P=v=>tdPara(v,para);
+  const L=(ad,alt,tutar,F,id,ek)=>`<div class="l neg"${ek||''}><span>${ad}${alt?`<span class="d">${alt}</span>`:''}</span><b${id?` id="${id}"`:''}>−${F(tutar)}</b></div>`;
+  const son=(ek,net,alan,b,F)=>`<div class="l tot2"><span>Rehberin teslim edeceği</span><b id="tdHesNet${ek}">${F(net)}</b></div>
+    <div class="l"><span>Teslim alınan</span><b>${reh?F(_tdN(g[alan])):`<input inputmode="decimal" class="tds-in r" value="${esc(g[alan]||'')}" placeholder="0" aria-label="Teslim alınan ${ek?'EUR':para}" style="width:110px" onchange="tdSet('${alan}',this.value)"${kilit}>`}</b></div>
+    <div class="l kal${b===0?'':(b>0?' eks':' fzl')}" id="tdHesKalSatir${ek}"><span>Kalan <span class="d" id="tdHesEksik${ek}">${_tdBakYon(b)}</span></span><b id="tdHesKalan${ek}">${F(Math.abs(b))}</b></div>`;
+  const y=g.yevmiye||{}; const yv=y.donem==='gunluk'?(esc(g.gunSay)+' gün × '+esc(y.tutar||'0')):(y.donem==='haftalik'?('haftalık × '+esc(y.tutar||'0')):'sabit');
+  return `<div data-td-blok="${para}"><div class="tsh-sec"><b>${para} HESABI</b><span class="tds-alt">satışlar</span></div>
+    <div class="l"><span>Paket satışı</span><b>${P(D.ciro)}</b></div>${D.ode?L('Esnafa ödenen','',D.ode,P):''}${D.kom?L('Rehber komisyonu','',D.kom,P):''}${D.oncP.satirlar.map(s=>L('Önceden alınan paket payı',esc(s.ad)+' · '+tdOncPayYazi(s,reh,para),s.tutar,P,'',` data-tds-oncpay="${esc(s.ad)}"`)).join('')}
+    ${son('',D.net,'teslimAlinan',D.bakiye,P)}</div>
+    <div data-td-blok="EUR"><div class="tsh-sec"><b style="white-space:nowrap">€ HESABI</b><span class="tds-alt">kur tax, yevmiye, masraf</span></div>
+    ${ktO.toplam?`<div class="l"><span>Kur tax<span class="d">${esc(ktO.metin)}</span></span><b>${_tdEur(ktO.toplam)}</b></div>`:''}${L('Rehber yevmiyesi',yv,D.yev,_tdEur,'tdHesYev')}${L('Masraflar',(g.masraflar||[]).length+' kalem · € karşılığı',D.mas,_tdEur,'tdHesMas')}
+    ${son('E',D.netE,'teslimAlinanEur',D.bakiyeE,_tdEur)}</div>`; }
+// "Tüm grup" + bölümlerin para birimi farklı: ortak ekstre yazılmaz, her bölüm kendi biriminde özetlenir
+function _tdsEkstreBolumH(g,E){ return '<p class="tds-alt">Bölümlerin para birimi farklı — toplam alınmaz. Hesap için bölümü seçin.</p>'+tdHesapHerBolum(tdHesapHam(g),E,(h,b)=>{ const h2=_ohHesap(h,E); return `<div class="l" data-td-blok-bolum="${esc(b)}"><span>G${esc(b)}<span class="d">satış ${tdPara(h2.ciro,h2.para)} · ${h2.kapali?'hesap kapandı':'hesap açık'}</span></span><b>${_ohBakL(h2).map(x=>tdPara(x[1],x[0])).join(' · ')}</b></div>`; }).join('')+'<p class="tds-alt">Sağdaki tutar bölümün kalan bakiyesidir (eksi: şirket rehbere ödeyecek).</p>'; }
 function _tdsMasrafTopHtml(g){ let u=0,e=0,t=0; (g.masraflar||[]).forEach(m=>{ u+=_tdN(m.usd); e+=_tdN(m.eur); t+=_tdN(m.tl); }); const P=[u?('$'+_tdsSayi(u)):'',e?('€'+_tdsSayi(e)):'',t?(_tdsSayi(t)+' ₺'):''].filter(Boolean);
   return `<span><b>Toplam masraf</b> <span class="tds-alt">${_tdN(g.kurTL)?'· kur 1 € = '+esc(g.kurTL)+' ₺':''}${_tdN(g.kurUSD)?' · 1 $ = '+esc(g.kurUSD)+' €':''}</span></span><b>${P.length?P.join(' + ')+' = ':''}${_tdEur(_tdMasrafEUR(g))}</b>`; }
 function _tdsMatrisHtml(g,E,kisiler){
@@ -36600,7 +36687,7 @@ function _tdsMatrisHtml(g,E,kisiler){
       <td class="tds-mx${KA[key]?' on':''}${(kt&&!g.hesapKapali)?' tik':''}" ${(kt&&!g.hesapKapali)?`onclick="tdKtTog('${key}')"`:''} title="${kt?'Tıkla: rehber kur taxı aldı işareti':''}">${kt?`${Math.round(kt*100)/100} €${KA[key]?' ✓':''}`:'—'}</td>
       ${g.satislar.map(x=>`<td class="tds-mx${row[x.id]?' on':''}${g.hesapKapali?'':' tik'}" ${g.hesapKapali?'':`onclick="tdMxTog('${key}','${x.id}')"`}>${row[x.id]?'✓':''}</td>`).join('')}</tr>`; }).join('');
   return `<p class="tds-alt" style="margin:0 0 8px">Hücreye tıkla = işaretle, tekrar tıkla = kaldır — paket toplamları Özet'teki tabloya kendiliğinden işler.</p>
-    <div class="tds-kay"><table class="tds-t mxtab" data-tds-matris style="min-width:700px"><thead><tr><th style="min-width:170px">Yolcu</th><th>Operatör</th><th>Voucher</th><th title="Üründe tanımlı kur tax — kişi başı">Kur tax</th>${_tdSatL(g).map(x=>`<th class="tds-mxb" title="${esc(x.icerik||'')}">${esc(x.ad)}${(_tdN(x.satis)&&!x.fiyatGizli)?`<div class="tds-alt">${_tdN(x.satis)} €</div>`:''}</th>`).join('')}</tr></thead><tbody>${satir}
+    <div class="tds-kay"><table class="tds-t mxtab" data-tds-matris style="min-width:700px"><thead><tr><th style="min-width:170px">Yolcu</th><th>Operatör</th><th>Voucher</th><th title="Üründe tanımlı kur tax — kişi başı">Kur tax</th>${(PV=>_tdSatL(g).map(x=>`<th class="tds-mxb" title="${esc(x.icerik||'')}">${esc(x.ad)}${(_tdN(x.satis)&&!x.fiyatGizli)?`<div class="tds-alt">${_tdN(x.satis)} ${tdParaIm(tdSatirPara(PV,x))}</div>`:''}</th>`).join(''))(tdParaVeri(g,E))}</tr></thead><tbody>${satir}
       <tr class="grp"><td><b>Toplam</b></td><td></td><td>${kisiler.length} kişi</td><td>${Math.round(ktTop*100)/100||'—'} €${ktAl?`<div class="tds-alt">alınan: ${Math.round(ktAl*100)/100}</div>`:''}</td>${g.satislar.map(x=>{ let t=0; Object.values(g.satisMx).forEach(r2=>{ t+=_tdN(r2[x.id]); }); return `<td class="tds-mxb">${t||''}</td>`; }).join('')}</tr></tbody></table></div>`; }
 function _tdsMasrafHtml(g,kilit){
   const yev=_tdYevToplam(g); const reh=_tdsRehberMi(); const k2=reh?' disabled':kilit; // rehber masrafı görür, giremez (bugün de giremiyordu)
@@ -36628,10 +36715,10 @@ function _tdsSatisHtml(g,E,T,kisiler){
   const sec=window._tdSatisGor; const kilit=g.hesapKapali?' disabled':''; const aktL=_tdAktList(E); const reh=_tdsRehberMi();
   const bas=`<div class="tsh-bas"><h3>Satış ve hesap</h3><span class="tds-alt">${[(E.urunler||[]).map(esc).join(' + '),_fmtDateTR(E.tarih),_tdKisiYazi(E,kisiler)].filter(Boolean).join(' · ')}</span><span class="tsh-sp"></span>`;
   if(sec==='yolcu') return `<div class="tds tsh" data-tds-satis="yolcu">${bas}<div class="tds-arac"><button type="button" class="btn btn-outline btn-sm" data-tds-gor="ozet" onclick="tdSatisGor('ozet')">← Satış tablosu</button><button type="button" class="btn btn-outline btn-sm" onclick="tdOnizle('satmx')" title="Rehbere verilecek yolcu × paket tablosu">Önizle</button><button type="button" class="btn btn-outline btn-sm" onclick="tdPdf('satmx')">PDF</button><button type="button" class="btn btn-outline btn-sm" onclick="tdMxExcel()">Excel</button></div></div>${_tdsMatrisHtml(g,E,kisiler)}</div>`;
-  const perf=g.satislar.filter(x=>+x.pax>0);
-  let h=`<div class="tds tsh" data-tds-satis="ozet"><div class="tsh-iki"><div class="tsh-sol">${bas}<div class="tds-arac"><button type="button" class="btn btn-outline btn-sm" data-tds-gor="yolcu" onclick="tdSatisGor('yolcu')">Yolcu yolcu satış</button><button type="button" class="btn btn-outline btn-sm" onclick="tdSatisPaketleriGetir()"${kilit}>Paketleri getir</button>${reh?'':`<button type="button" class="btn btn-outline btn-sm" onclick="tdSatisAdd(true)"${kilit} title="Yalnız bu gruba özel paket — yönetici açar">+ Özel paket</button><button type="button" class="btn btn-primary btn-sm" onclick="tdSatisAdd(false)"${kilit}>+ Paket</button>`}</div></div>
-      ${_tdsPaketTabloHtml(g,kilit,E,T,kisiler).replace('<datalist id="tdAktL"></datalist>',`<datalist id="tdAktL">${aktL.map(a=>`<option value="${esc(a.ad)}">${a.fiyat?('€'+a.fiyat):''}${a.dahil?' · dahil':''}</option>`).join('')}</datalist>`)}
-      <p class="tds-alt" style="margin:8px 0 0">Soluk yazan fiyat ve komisyon tanımdan gelir; kutuya yazarsan o geçerli olur, silersen tanıma döner.${(PX=>PX?` · <b>Performans:</b> ${PX} yolcuda kişi başı satış ${_tdEur(T.ciro/PX)}${perf.length?' · '+perf.map(x=>esc(x.ad||'?')+' %'+Math.round(((+x.pax||0)/PX)*100)).join(' · '):''}`:'')(_tdBolumPax(E))}</p>
+  const perf=g.satislar.filter(x=>+x.pax>0); const PV=tdParaVeri(g,E); // G-137
+  let h=`<div class="tds tsh" data-tds-satis="ozet">${_tdParaUyariHtml(g,PV)}<div class="tsh-iki"><div class="tsh-sol">${bas}<div class="tds-arac"><button type="button" class="btn btn-outline btn-sm" data-tds-gor="yolcu" onclick="tdSatisGor('yolcu')">Yolcu yolcu satış</button><button type="button" class="btn btn-outline btn-sm" onclick="tdSatisPaketleriGetir()"${kilit}>Paketleri getir</button>${reh?'':`<button type="button" class="btn btn-outline btn-sm" onclick="tdSatisAdd(true)"${kilit} title="Yalnız bu gruba özel paket — yönetici açar">+ Özel paket</button><button type="button" class="btn btn-primary btn-sm" onclick="tdSatisAdd(false)"${kilit}>+ Paket</button>`}</div></div>
+      ${_tdsPaketTabloHtml(g,kilit,E,T,kisiler).replace('<datalist id="tdAktL"></datalist>',`<datalist id="tdAktL">${aktL.map(a=>`<option value="${esc(a.ad)}">${a.fiyat?(PV.para==='EUR'?'€'+a.fiyat:PV.para+' '+a.fiyat):''}${a.dahil?' · dahil':''}</option>`).join('')}</datalist>`)}
+      <p class="tds-alt" style="margin:8px 0 0">Soluk yazan fiyat ve komisyon tanımdan gelir; kutuya yazarsan o geçerli olur, silersen tanıma döner.${(PX=>(PX&&!PV.cok)?` · <b>Performans:</b> ${PX} yolcuda kişi başı satış ${tdPara(T.ciro/PX,PV.para)}${perf.length?' · '+perf.map(x=>esc(x.ad||'?')+' %'+Math.round(((+x.pax||0)/PX)*100)).join(' · '):''}`:'')(_tdBolumPax(E))}</p>
       ${_tdsMasrafHtml(g,kilit)}
     </div><aside class="tsh-ek" id="tdsEkstre" data-tds-merdiven aria-label="Hesap ekstresi">${_tdsEkstreIc(g,E,T)}</aside></div>`;
   try{ const ok=_tdOpsKonakHtml(E); if(ok) h+=`<div class="tds-altk">${ok}</div>`; }catch(e){}
@@ -38560,8 +38647,26 @@ function _ohHesap(g,E){
   const alinan=_tdN(gg.teslimAlinan);
   const bakiye=Math.round((net-alinan)*100)/100;
   const bitis=(E&&E.tarih)?_isoAdd(E.tarih,gece):'';
-  return {ciro:T.ciro,ode:T.ode,kt,teslimHedef,yev,kom:T.kom,onc,mas,net,alinan,bakiye,bitis,satisVar:_ogSatisGercek(gg),kapali:!!gg.hesapKapali,kapanis:gg.hesapKapanis||''};
+  const out={ciro:T.ciro,ode:T.ode,kt,teslimHedef,yev,kom:T.kom,onc,mas,net,alinan,bakiye,bitis,satisVar:_ogSatisGercek(gg),kapali:!!gg.hesapKapali,kapanis:gg.hesapKapanis||''};
+  // G-137: EUR dışı turda satış tarafı (ciro, teslim, komisyon, pay, net, alınan, bakiye) h.para biriminde; € tarafı netE / alinanE / bakiyeE. EUR turda bu alanlar YOK.
+  const V=tdParaVeri(gg,E); if(V.secilmedi) out.paraSecilmedi=true;
+  if(V.para!=='EUR'){ const D=tdKapanisDv(gg,E,T); Object.assign(out,{para:V.para,teslimHedef:D.teslim,net:D.net,bakiye:D.bakiye,netE:D.netE,alinanE:D.alinanE,bakiyeE:D.bakiyeE}); }
+  return out;
 }
+// Hesabın açık bakiyeleri: [[para,tutar]…] — EUR turda tek, EUR dışı turda satış + €
+function _ohBakL(h){ return h.para?[[h.para,h.bakiye],['EUR',h.bakiyeE]]:[['EUR',h.bakiye]]; }
+function _ohBakSifir(h){ return _ohBakL(h).every(x=>x[1]===0); }
+function _ohBakRenk(h){ const L=_ohBakL(h).map(x=>x[1]); return L.every(v=>v===0)?0:(L.some(v=>v>0)?1:-1); }
+// Bir sütunun yazısı {a, b}: a = satış tarafı, b = € tarafı (yalnız EUR dışı turda)
+function _ohHucre(h,k){ const p=v=>tdPara(v,h.para); if(!h.para) return {a:k==='kes'?'−'+p(h.yev+h.kom+h.onc+h.mas):p(k==='bakiye'?Math.abs(h.bakiye):h[k]),b:''};
+  if(k==='kes') return {a:'−'+p(h.kom+h.onc),b:'−'+_tdEur(h.yev+h.mas)}; if(k==='bakiye') return {a:p(Math.abs(h.bakiye)),b:_tdEur(Math.abs(h.bakiyeE))};
+  if(k==='net') return {a:p(h.net),b:_tdEur(h.netE)}; if(k==='alinan') return {a:p(h.alinan),b:_tdEur(h.alinanE)}; return {a:p(h[k]),b:''}; }
+function _ohKesTit(h){ return 'Yevmiye '+_tdEur(h.yev)+' · Komisyon '+tdPara(h.kom,h.para)+(h.onc?' · Önceden alınan payı '+tdPara(h.onc,h.para):'')+' · Masraf '+_tdEur(h.mas)+(h.para?' · Kur tax '+_tdEur(h.kt)+' (€ hesabında)':''); }
+// Süzgeçteki toplamlar — birimler ayrı ayrı toplanır, çevrilmez
+function _ohTopBos(){ return {ciro:{},teslimHedef:{},yev:{},kom:{},onc:{},mas:{},net:{},alinan:{},bakiye:{}}; }
+function _ohTopEkle(T,h){ ['ciro','teslimHedef','kom','onc','net','alinan','bakiye'].forEach(k=>paraTopEkle(T[k],h.para,h[k])); paraTopEkle(T.yev,'EUR',h.yev); paraTopEkle(T.mas,'EUR',h.mas); if(h.para){ paraTopEkle(T.net,'EUR',h.netE); paraTopEkle(T.alinan,'EUR',h.alinanE); paraTopEkle(T.bakiye,'EUR',h.bakiyeE); } }
+function _ohTopKes(T){ const M={}; [T.yev,T.kom,T.onc,T.mas].forEach(x=>Object.keys(x).forEach(p=>paraTopEkle(M,p,x[p]))); return '−'+paraTopYaz(M,' − '); }
+function _ohTopKesTit(T){ return 'Yevmiye '+paraTopYaz(T.yev)+' · Komisyon '+paraTopYaz(T.kom)+(TD_PARALAR.some(p=>T.onc[p])?' · Önceden alınan payı '+paraTopYaz(T.onc):'')+' · Masraf '+paraTopYaz(T.mas); }
 function _ohFSet(k,v){ window._ohF=window._ohF||{durum:'acik',bas:'',bit:'',reh:'',op:''}; window._ohF[k]=v||''; renderOpsHesap(); }
 function _ohListe(){
   const bugun=_opsToday(); const S=getOpsGrup().gruplar||{};
@@ -38591,10 +38696,11 @@ function renderOpsHesap(){
   const acik=L.filter(x=>!x.h.kapali), kapali=L.filter(x=>x.h.kapali);
   const ayBas=bugun.slice(0,7);
   const kapAy=kapali.filter(x=>String(x.h.kapanis||'').slice(0,7)===ayBas);
-  const rehVer=acik.filter(x=>x.h.satisVar&&x.h.bakiye>0).reduce((t,x)=>t+x.h.bakiye,0);
-  const sirOde=acik.filter(x=>x.h.satisVar&&x.h.bakiye<0).reduce((t,x)=>t+Math.abs(x.h.bakiye),0);
+  const rehVer={}, sirOde={}, netBak={}; // G-137: para birimi başına
+  acik.filter(x=>x.h.satisVar).forEach(x=>_ohBakL(x.h).forEach(([p,v])=>{ if(v>0) paraTopEkle(rehVer,p,v); if(v<0) paraTopEkle(sirOde,p,-v); }));
+  TD_PARALAR.forEach(p=>paraTopEkle(netBak,p,(rehVer[p]||0)-(sirOde[p]||0)));
   const bos=acik.filter(x=>!x.h.satisVar&&x.bitti);
-  const kapTeslim=kapAy.reduce((t,x)=>t+x.h.alinan,0);
+  const kapTeslim={}; kapAy.forEach(x=>{ paraTopEkle(kapTeslim,x.h.para,x.h.alinan); if(x.h.para) paraTopEkle(kapTeslim,'EUR',x.h.alinanE); });
   // filtreler
   const rehOpt=[...new Set(L.map(x=>x.rehAd).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
   const opOpt=[...new Set(L.map(x=>x.op).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
@@ -38602,16 +38708,15 @@ function renderOpsHesap(){
   if(F.bas) L=L.filter(x=>x.h.bitis>=F.bas); if(F.bit) L=L.filter(x=>x.h.bitis<=F.bit);
   if(F.reh) L=L.filter(x=>x.rehAd===F.reh); if(F.op) L=L.filter(x=>x.op===F.op);
   L.sort((a,b)=>(a.h.kapali===b.h.kapali?0:(a.h.kapali?1:-1))||String(b.h.bitis).localeCompare(String(a.h.bitis)));
-  if(genis){ box.innerHTML=_ohGenisH({F,L,acik,kapali,kapAy,rehVer,sirOde,bos,kapTeslim,rehOpt,opOpt,bugun}); return; } // G-097: >980 px çizimden; ≤980 px aşağıdaki eski düzen
+  if(genis){ box.innerHTML=_ohGenisH({F,L,acik,kapali,kapAy,rehVer,sirOde,netBak,bos,kapTeslim,rehOpt,opOpt,bugun}); return; } // G-097: >980 px çizimden; ≤980 px aşağıdaki eski düzen
   const fin='padding:5px 8px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.74rem';
   const chip=(k,lbl,n)=>`<button class="btn ${F.durum===k?'btn-primary':'btn-outline'} btn-sm" onclick="_ohFSet('durum','${k}')">${lbl} (${n})</button>`;
   const tile=(n,l,sub,c)=>`<div style="border:1.5px solid var(--border);border-radius:10px;padding:10px 14px;flex:1;min-width:170px"><div style="font-size:1.4rem;font-weight:800;color:${c||'var(--text)'}">${n}</div><div style="font-size:.62rem;color:var(--muted);font-weight:700;letter-spacing:.5px">${l}</div>${sub?`<div style="font-size:.66rem;color:var(--muted);margin-top:2px">${sub}</div>`:''}</div>`;
-  const E2=v=>_tdEur(v);
   let h=`<div class="card"><div class="card-title">💰 Tur Hesaplaşmaları</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
-      ${tile(acik.length,'AÇIK HESAP',`rehber şirkete verecek: <b>${E2(rehVer)}</b> · şirket rehbere: <b>${E2(sirOde)}</b>`,'#b91c1c')}
-      ${tile(E2(rehVer-sirOde),'NET BAKİYE (AÇIK)','tahsil beklenen − ödenecek','var(--navy)')}
-      ${tile(kapAy.length,'KAPANAN (BU AY)',`teslim alınan toplam <b>${E2(kapTeslim)}</b>`,'#166534')}
+      ${tile(acik.length,'AÇIK HESAP',`rehber şirkete verecek: <b>${paraTopYaz(rehVer)}</b> · şirket rehbere: <b>${paraTopYaz(sirOde)}</b>`,'#b91c1c')}
+      ${tile(paraTopYaz(netBak),'NET BAKİYE (AÇIK)','tahsil beklenen − ödenecek','var(--navy)')}
+      ${tile(kapAy.length,'KAPANAN (BU AY)',`teslim alınan toplam <b>${paraTopYaz(kapTeslim)}</b>`,'#166534')}
       ${tile(bos.length,'SATIŞ GİRİLMEMİŞ','tur bitti, hesap boş','#b45309')}
     </div></div>
   <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -38628,17 +38733,16 @@ function renderOpsHesap(){
     const th='padding:6px 6px;font-size:.6rem;letter-spacing:.3px;color:#fff;background:var(--navy);text-align:left;white-space:nowrap', thr=th+';text-align:right';
     const td='padding:5px 6px;border-bottom:1px solid var(--light);font-size:.72rem;vertical-align:middle', tdr=td+';text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap';
     const tag=(bg,c,t)=>`<span style="background:${bg};color:${c};font-weight:800;font-size:.58rem;padding:1px 6px;border-radius:7px;white-space:nowrap">${t}</span>`;
-    const tot={ciro:0,teslimHedef:0,yev:0,kom:0,mas:0,net:0,alinan:0,bakiye:0};
+    const tot=_ohTopBos();
     let bolum='';
     h+=`<div${genis?' class="oh-g"':''} style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse">
       <tr><th style="${th}">Tur bitiş</th><th style="${th}">Dosya</th><th style="${th}">Tur</th><th style="${th}">Rehber</th><th style="${thr}">Pax</th><th style="${thr}">Ciro</th><th style="${thr}">Teslim hedefi</th><th style="${thr}" title="Yevmiye + Komisyon + Masraf">Kesintiler</th><th style="${thr}">Net</th><th style="${thr}">Alınan</th><th style="${thr}">Bakiye</th><th style="${th}">Durum</th><th style="${th}"></th></tr>`;
     L.forEach(x=>{ const hh=x.h;
       const b=hh.kapali?'KAPANAN HESAPLAR':'AÇIK HESAPLAR';
       if(F.durum==='hepsi'&&b!==bolum){ bolum=b; h+=`<tr><td colspan="13" style="${td};background:#f8fafc;font-weight:800;font-size:.66rem;color:#374151">${b}</td></tr>`; }
-      if(hh.satisVar){ tot.ciro+=hh.ciro; tot.teslimHedef+=hh.teslimHedef; tot.yev+=hh.yev; tot.kom+=hh.kom; tot.onc=(tot.onc||0)+hh.onc; tot.mas+=hh.mas; tot.net+=hh.net; tot.alinan+=hh.alinan; tot.bakiye+=hh.bakiye; }
-      const bakC=hh.bakiye===0?'#166534':(hh.bakiye>0?'#b91c1c':'var(--navy)');
-      const durum=hh.kapali?tag('#dcfce7','#166534','kapandı'+(hh.kapanis?' '+_fmtDateTR(hh.kapanis):'')):(!hh.satisVar?tag('#fef3c7','#b45309',x.bitti?'satış girilmemiş':'tur sürüyor'):(hh.bakiye===0?tag('#e5e7eb','#374151','kapatılabilir'):(hh.bakiye>0?tag('#fee2e2','#b91c1c','rehber verecek'):tag('#dbeafe','#1e3a8a','şirket ödeyecek'))));
-      const kes=hh.yev+hh.kom+hh.onc+hh.mas;
+      if(hh.satisVar) _ohTopEkle(tot,hh);
+      const yon=_ohBakRenk(hh), bakC=yon===0?'#166534':(yon>0?'#b91c1c':'var(--navy)'); const H=k=>{ const c=_ohHucre(hh,k); return c.a+(c.b?`<div>${c.b}</div>`:''); };
+      const durum=hh.kapali?tag('#dcfce7','#166534','kapandı'+(hh.kapanis?' '+_fmtDateTR(hh.kapanis):'')):(!hh.satisVar?tag('#fef3c7','#b45309',x.bitti?'satış girilmemiş':'tur sürüyor'):(yon===0?tag('#e5e7eb','#374151',hh.paraSecilmedi?'para birimi seçilmeli':'kapatılabilir'):(yon>0?tag('#fee2e2','#b91c1c','rehber verecek'):tag('#dbeafe','#1e3a8a','şirket ödeyecek'))));
       // G-075: bitişten bu yana geçen gün · Gecikti (iş listesiyle AYNI ölçüt: _ohGecikti) · bakiye 0 ise Kapat
       const bitNot=(genis&&hh.bitis)?`<div class="oh-bit" data-bitis style="color:var(--muted);font-size:.62rem">${esc(_ohBitisNot(hh.bitis,bugun))}</div>`:'';
       const gecH=(genis&&_ohGecikti(x))?tag('#fee2e2','#b91c1c','Gecikti').replace('<span ','<span data-gecikti title="Tur bitti, hesap kapanmadı" ')+' ':'';
@@ -38646,12 +38750,12 @@ function renderOpsHesap(){
       h+=`<tr style="${hh.kapali?'color:#4b5563':''}"><td style="${td};white-space:nowrap">${_fmtDateTR(hh.bitis)||'—'}${bitNot}</td><td style="${td};white-space:nowrap"><b>${esc(x.no||'—')}</b></td>
         <td style="${td};white-space:nowrap"><b>${esc(x.tur)}</b><div style="color:var(--muted);font-size:.62rem">${esc(x.op)} · ${_fmtDateTR(x.tarih)}</div></td>
         <td style="${td};white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis" title="${esc(x.rehAd)}">${esc(x.rehAd)||'<span style="color:#b45309">—</span>'}</td><td style="${tdr}">${x.pax}</td>
-        ${hh.satisVar?`<td style="${tdr}">${E2(hh.ciro)}</td><td style="${tdr}">${E2(hh.teslimHedef)}</td><td style="${tdr}" title="Yevmiye ${E2(hh.yev)} · Komisyon ${E2(hh.kom)}${hh.onc?' · Önceden alınan payı '+E2(hh.onc):''} · Masraf ${E2(hh.mas)}">−${E2(kes)}</td><td style="${tdr};font-weight:700">${E2(hh.net)}</td><td style="${tdr}">${E2(hh.alinan)}</td><td style="${tdr};font-weight:800;color:${bakC}">${E2(Math.abs(hh.bakiye))}</td>`
+        ${hh.satisVar?`<td style="${tdr}">${H('ciro')}</td><td style="${tdr}">${H('teslimHedef')}</td><td style="${tdr}" title="${_ohKesTit(hh)}">${H('kes')}</td><td style="${tdr};font-weight:700">${H('net')}</td><td style="${tdr}">${H('alinan')}</td><td style="${tdr};font-weight:800;color:${bakC}">${H('bakiye')}</td>`
           :`<td colspan="6" style="${td};color:#b45309;text-align:center">satış girilmemiş</td>`}
         <td style="${td}">${gecH}${durum}</td>
         <td style="${td};white-space:nowrap;padding-left:2px">${kapH}<button class="btn ${hh.kapali?'btn-outline':'btn-primary'} btn-sm" style="padding:3px 8px" onclick="_ohDosyaAc('${x.id}'${x.bolum?",'"+x.bolum+"'":''})">📂</button></td></tr>`;
     });
-    h+=`<tr style="font-weight:800;background:#f8fafc"><td colspan="5" style="${td}">TOPLAM (filtre)</td><td style="${tdr}">${E2(tot.ciro)}</td><td style="${tdr}">${E2(tot.teslimHedef)}</td><td style="${tdr}" title="Yevmiye ${E2(tot.yev)} · Komisyon ${E2(tot.kom)}${tot.onc?' · Önceden alınan payı '+E2(tot.onc):''} · Masraf ${E2(tot.mas)}">−${E2(tot.yev+tot.kom+(tot.onc||0)+tot.mas)}</td><td style="${tdr}">${E2(tot.net)}</td><td style="${tdr}">${E2(tot.alinan)}</td><td style="${tdr}">${E2(tot.bakiye)}</td><td colspan="2"></td></tr></table></div>
+    h+=`<tr style="font-weight:800;background:#f8fafc"><td colspan="5" style="${td}">TOPLAM (filtre)</td><td style="${tdr}">${paraTopYaz(tot.ciro)}</td><td style="${tdr}">${paraTopYaz(tot.teslimHedef)}</td><td style="${tdr}" title="${_ohTopKesTit(tot)}">${_ohTopKes(tot)}</td><td style="${tdr}">${paraTopYaz(tot.net)}</td><td style="${tdr}">${paraTopYaz(tot.alinan)}</td><td style="${tdr}">${paraTopYaz(tot.bakiye)}</td><td colspan="2"></td></tr></table></div>
     <div style="font-size:.66rem;color:var(--muted);margin-top:8px">Bakiye = Net (teslim hedefi − yevmiye − komisyon − masraf) − teslim alınan. <span style="color:#b91c1c;font-weight:700">Kırmızı</span>: rehber şirkete verecek · <span style="color:var(--navy);font-weight:700">Lacivert</span>: şirket rehbere ödeyecek · <span style="color:#166534;font-weight:700">Yeşil 0</span>: kapatılabilir. "Dosya" tur dosyasını Satış &amp; Hesap sekmesinde açar.</div>`;
   }
   h+='</div>';
@@ -38660,7 +38764,7 @@ function renderOpsHesap(){
 // G-097 (v950): Hesaplaşma >980 px — çizimden (ui-05): bölmeli Açık / Kapanan / Hepsi, tek "Süzgeç" çipi, tek sayım satırı, açık başlıklı tablo, sağda TEK durum. Hesaplar ve süzme aynen (yukarıdaki L).
 function _ohSuzAcKapa(){ window._ohSuzAcik=!window._ohSuzAcik; renderOpsHesap(); }
 function _ohGenisH(C){
-  const {F,L,acik,kapali,kapAy,rehVer,sirOde,bos,kapTeslim,rehOpt,opOpt,bugun}=C; const E2=v=>_tdEur(v); const yazar=_trYazar();
+  const {F,L,acik,kapali,kapAy,rehVer,sirOde,netBak,bos,kapTeslim,rehOpt,opOpt,bugun}=C; const yazar=_trYazar();
   const seg=(k,lbl,n)=>`<button type="button" role="radio" data-durum="${k}" aria-checked="${F.durum===k?'true':'false'}" class="${F.durum===k?'on':''}" onclick="_ohFSet('durum','${k}')">${lbl} · ${n}</button>`;
   const suzN=['bas','bit','reh','op'].filter(k=>F[k]).length;
   const say=(k,n,ad,cls)=>`<span data-say="${k}" class="${cls||''}"><b>${n}</b>${ad}</span>`;
@@ -38674,17 +38778,17 @@ function _ohGenisH(C){
       <div class="otg-sag"><button class="btn btn-outline btn-sm" id="ohExcelBtn" onclick="_ohExcel()">${_TR_IK('download')}Excel</button></div>
     </div>
     ${window._ohSuzAcik?`<div class="otg-suz" id="ohSuzPanel"><label><span>Tur bitişi — başlangıç</span><input type="date" value="${esc(F.bas)}" onchange="_ohFSet('bas',this.value)"></label><label><span>Tur bitişi — son</span><input type="date" value="${esc(F.bit)}" onchange="_ohFSet('bit',this.value)"></label><label><span>Rehber</span><select onchange="_ohFSet('reh',this.value)"><option value="">Hepsi</option>${rehOpt.map(r=>`<option value="${esc(r)}"${F.reh===r?' selected':''}>${esc(r)}</option>`).join('')}</select></label><label><span>Operatör</span><select onchange="_ohFSet('op',this.value)"><option value="">Hepsi</option>${opOpt.map(r=>`<option value="${esc(r)}"${F.op===r?' selected':''}>${esc(r)}</option>`).join('')}</select></label><button class="btn btn-outline btn-sm" onclick="_ohSuzAcKapa()">Kapat</button></div>`:''}
-    <div class="tdg-say" id="ohSay">${say('acik',acik.length,'açık hesap',acik.length?'bad':'')}${say('rehver',E2(rehVer),'rehber şirkete verecek')}${say('sirode',E2(sirOde),'şirket rehbere ödeyecek')}${say('net',E2(rehVer-sirOde),'net bakiye (açık)')}<span data-say="kapay" title="Bu ay kapanan hesaplarda teslim alınan toplam: ${esc(E2(kapTeslim))}"><b>${kapAy.length}</b>bu ay kapandı · teslim alınan ${E2(kapTeslim)}</span>${say('bos',bos.length,'satış girilmemiş (tur bitti)',bos.length?'bad':'')}<span class="mut">${L.length} dosya listede</span></div>`;
+    <div class="tdg-say" id="ohSay">${say('acik',acik.length,'açık hesap',acik.length?'bad':'')}${say('rehver',paraTopYaz(rehVer),'rehber şirkete verecek')}${say('sirode',paraTopYaz(sirOde),'şirket rehbere ödeyecek')}${say('net',paraTopYaz(netBak),'net bakiye (açık)')}<span data-say="kapay" title="Bu ay kapanan hesaplarda teslim alınan toplam: ${esc(paraTopYaz(kapTeslim))}"><b>${kapAy.length}</b>bu ay kapandı · teslim alınan ${paraTopYaz(kapTeslim)}</span>${say('bos',bos.length,'satış girilmemiş (tur bitti)',bos.length?'bad':'')}<span class="mut">${L.length} dosya listede</span></div>`;
   if(!L.length) return h+'<div class="list otg-list"><div class="bos">Bu süzgeçte dosya yok.</div></div></div>';
-  const tot={ciro:0,teslimHedef:0,yev:0,kom:0,mas:0,net:0,alinan:0,bakiye:0}; let bolum='';
+  const tot=_ohTopBos(); let bolum='';
   h+=`<div class="otg-list"><table class="opt" id="ohTablo"><tr><th>Tur bitiş</th><th>Dosya</th><th>Tur</th><th>Rehber</th><th class="r">Pax</th><th class="r">Ciro</th><th class="r">Teslim hedefi</th><th class="r" title="Yevmiye + komisyon + masraf">Kesintiler</th><th class="r">Net</th><th class="r">Alınan</th><th class="r">Bakiye</th><th class="r">Durum</th></tr>`;
   L.forEach(x=>{ const hh=x.h;
     const b=hh.kapali?'Kapanan hesaplar':'Açık hesaplar';
     if(F.durum==='hepsi'&&b!==bolum){ bolum=b; h+=`<tr class="ogr"><td colspan="12">${b}</td></tr>`; }
-    if(hh.satisVar){ tot.ciro+=hh.ciro; tot.teslimHedef+=hh.teslimHedef; tot.yev+=hh.yev; tot.kom+=hh.kom; tot.onc=(tot.onc||0)+hh.onc; tot.mas+=hh.mas; tot.net+=hh.net; tot.alinan+=hh.alinan; tot.bakiye+=hh.bakiye; }
-    const gec=_ohGecikti(x), kapat=_ohKapatilabilir(x); const kes=hh.yev+hh.kom+hh.onc+hh.mas;
-    const bakCls=hh.bakiye===0?'':(hh.bakiye>0?'kirmizi':'lacivert'); const bakTit=hh.bakiye===0?'bakiye yok':(hh.bakiye>0?'rehber şirkete verecek':'şirket rehbere ödeyecek');
-    const neden=!hh.satisVar?'satış girilmemiş':bakTit;
+    if(hh.satisVar) _ohTopEkle(tot,hh);
+    const gec=_ohGecikti(x), kapat=_ohKapatilabilir(x); const H=k=>{ const c=_ohHucre(hh,k); return c.a+(c.b?`<span class="s">${c.b}</span>`:''); };
+    const yonT=v=>v===0?'bakiye yok':(v>0?'rehber şirkete verecek':'şirket rehbere ödeyecek'); const yon=_ohBakRenk(hh), bakCls=yon===0?'':(yon>0?'kirmizi':'lacivert'); const bakTit=hh.para?_ohBakL(hh).map(x=>x[0]+': '+yonT(x[1])).join(' · '):yonT(hh.bakiye);
+    const neden=!hh.satisVar?'satış girilmemiş':(hh.paraSecilmedi?'para birimi seçilmedi — tur dosyasından seçin':bakTit); const yk=v=>v>0?'rehber verecek':'şirket ödeyecek';
     // sağda TEK durum: kapandı · Kapat düğmesi · Gecikti · Tur sürüyor
     const durum=hh.kapali?`<span class="trc-bd g">Kapandı${hh.kapanis?' '+_fmtDateTR(hh.kapanis).slice(0,5):''}</span>`
       :(kapat&&yazar)?`<button class="btn btn-primary btn-sm" data-kapat title="Bakiye sıfır — hesabı kapat" onclick="event.stopPropagation();_ohKapat('${x.id}'${x.bolum?",'"+x.bolum+"'":''})">Kapat</button>`
@@ -38696,21 +38800,21 @@ function _ohGenisH(C){
       <td class="nw">${esc(x.no||'—')}</td>
       <td class="nw"><b>${esc(x.tur)}${x.op?' · '+esc(x.op):''}</b><span class="s">kalkış ${_fmtDateTR(x.tarih)}</span></td>
       <td class="reh" title="${esc(x.rehAd)}">${esc(x.rehAd)||'<span class="sm">—</span>'}</td><td class="r">${x.pax}</td>
-      ${hh.satisVar?`<td class="r">${E2(hh.ciro)}</td><td class="r">${E2(hh.teslimHedef)}</td><td class="r" title="Yevmiye ${E2(hh.yev)} · Komisyon ${E2(hh.kom)}${hh.onc?' · Önceden alınan payı '+E2(hh.onc):''} · Masraf ${E2(hh.mas)}">−${E2(kes)}</td><td class="r"><b>${E2(hh.net)}</b></td><td class="r">${E2(hh.alinan)}</td><td class="r ${bakCls}" title="${bakTit}"><b>${E2(Math.abs(hh.bakiye))}</b>${hh.bakiye===0?'':`<span class="s" data-bak-yon>${hh.bakiye>0?'rehber verecek':'şirket ödeyecek'}</span>`}</td>`
+      ${hh.satisVar?`<td class="r">${H('ciro')}</td><td class="r">${H('teslimHedef')}</td><td class="r" title="${_ohKesTit(hh)}">${H('kes')}</td><td class="r"><b>${H('net')}</b></td><td class="r">${H('alinan')}</td><td class="r ${hh.para?'':bakCls}" title="${bakTit}">${hh.para?_ohBakL(hh).map(([p,v])=>`<b class="${v===0?'':(v>0?'kirmizi':'lacivert')}">${tdPara(Math.abs(v),p)}</b>${v===0?'':`<span class="s" data-bak-yon>${yk(v)}</span>`}`).join(' '):`<b>${H('bakiye')}</b>${hh.bakiye===0?'':`<span class="s" data-bak-yon>${yk(hh.bakiye)}</span>`}`}</td>`
         :`<td colspan="6" class="orta sm">satış girilmemiş</td>`}
       <td class="r">${durum}</td></tr>`;
   });
-  h+=`<tr class="top"><td colspan="5">Toplam (süzgeçteki dosyalar)</td><td class="r">${E2(tot.ciro)}</td><td class="r">${E2(tot.teslimHedef)}</td><td class="r" title="Yevmiye ${E2(tot.yev)} · Komisyon ${E2(tot.kom)}${tot.onc?' · Önceden alınan payı '+E2(tot.onc):''} · Masraf ${E2(tot.mas)}">−${E2(tot.yev+tot.kom+(tot.onc||0)+tot.mas)}</td><td class="r">${E2(tot.net)}</td><td class="r">${E2(tot.alinan)}</td><td class="r">${E2(tot.bakiye)}</td><td></td></tr></table></div>
+  h+=`<tr class="top"><td colspan="5">Toplam (süzgeçteki dosyalar)</td><td class="r">${paraTopYaz(tot.ciro)}</td><td class="r">${paraTopYaz(tot.teslimHedef)}</td><td class="r" title="${_ohTopKesTit(tot)}">${_ohTopKes(tot)}</td><td class="r">${paraTopYaz(tot.net)}</td><td class="r">${paraTopYaz(tot.alinan)}</td><td class="r">${paraTopYaz(tot.bakiye)}</td><td></td></tr></table></div>
     <div class="otl-aciklama">Bakiye = net (teslim hedefi − yevmiye − komisyon − masraf) − teslim alınan. <b class="kirmizi">Kırmızı</b>: rehber şirkete verecek · <b class="lacivert">lacivert</b>: şirket rehbere ödeyecek. Satıra tıkla → tur dosyası › Satış ve hesap.</div></div>`;
   return h;
 }
 // G-075: Hesaplaşma satır ekleri — ölçütler tek yerde (iş listesi de bunları kullanır)
 function _ohGecikti(x){ return !!(x&&x.h&&!x.h.kapali&&x.bitti); } // turu bitmiş, hesabı açık
-function _ohKapatilabilir(x){ return !!(x&&x.h&&!x.h.kapali&&x.h.satisVar&&x.h.bakiye===0); }
+function _ohKapatilabilir(x){ return !!(x&&x.h&&!x.h.kapali&&x.h.satisVar&&!x.h.paraSecilmedi&&_ohBakSifir(x.h)); }
 function _ohBitisNot(bitis,bugun){ if(!bitis) return ''; if(bitis>bugun) return 'sürüyor'; const g=_bgGunFark(bitis,bugun); return g<=0?'bugün bitti':g+' gün önce'; }
 function _ohKapat(gid,bolum){
   const x=(_ohListe()||[]).find(z=>z.id===gid&&String(z.bolum||'')===String(bolum||''));
-  if(!_ohKapatilabilir(x)){ showToast('Bu hesap buradan kapatılamaz — bakiye sıfır değil. Tur dosyasından bakın.','error'); return; }
+  if(!_ohKapatilabilir(x)){ showToast((x&&x.h.paraSecilmedi)?'Bu grupta iki para birimi var — tur dosyasında satış para birimi seçilmeden kapatılamaz.':'Bu hesap buradan kapatılamaz — bakiye sıfır değil. Tur dosyasından bakın.','error'); return; }
   if(!_trYazar()){ showToast('Bu rolde hesap kapatılamaz','error'); return; }
   showConfirm('✅','Hesaplaşmayı Kapat','Kapanış sonrası satış/masraf değişikliği için yeniden açman gerekir.','Kapat',()=>{
     const S=getOpsGrup(); const g=(S.gruplar||{})[_ogMaterialize(gid)]; if(!g) return;
@@ -38728,11 +38832,17 @@ function _ohExcel(){
   if(!L.length){ showToast('Listede dosya yok','error'); return; }
   const r2=v=>Math.round((+v||0)*100)/100;
   const oncV=L.some(x=>x.h.onc); const oE=v=>oncV?[v]:[]; // G-136: pay sütunu yalnız pay varsa
+  if(L.some(x=>x.h.para)) return _ohExcelDv(L,r2,oncV); // G-137: listede EUR dışı tur varsa para birimi sütunlu düzen
   const aoa=[['Tur bitiş','Dosya','Tur','Operatör','Kalkış','Rehber','Pax','Ciro €','Teslim hedefi €','Yevmiye €','Komisyon €',...oE('Önceden alınan payı €'),'Masraf €','Net €','Teslim alınan €','Bakiye €','Durum','Kapanış']];
   L.forEach(x=>{ const h=x.h; aoa.push([_fmtDateTR(h.bitis),x.no,x.tur,x.op,_fmtDateTR(x.tarih),x.rehAd,x.pax,h.satisVar?r2(h.ciro):'',h.satisVar?r2(h.teslimHedef):'',h.satisVar?r2(h.yev):'',h.satisVar?r2(h.kom):'',...oE(h.satisVar?r2(h.onc):''),h.satisVar?r2(h.mas):'',h.satisVar?r2(h.net):'',h.satisVar?r2(h.alinan):'',h.satisVar?r2(h.bakiye):'',h.kapali?'Kapandı':(h.satisVar?(h.bakiye===0?'Kapatılabilir':(h.bakiye>0?'Rehber verecek':'Şirket ödeyecek')):'Satış girilmemiş'),h.kapanis?_fmtDateTR(h.kapanis):'']); });
   const wb=XLSX.utils.book_new(); const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[11,9,14,14,11,22,5,10,12,10,10,...oE(12),10,10,12,10,16,11].map(w=>({wch:w}));
   XLSX.utils.book_append_sheet(wb,ws,'Hesaplaşma'); const ad='tur_hesaplasmalari_'+_opsToday()+'.xlsx'; XLSX.writeFile(wb,ad); showToast('Excel indirildi: '+ad,'success');
 }
+function _ohExcelDv(L,r2,oncV){ const oE=v=>oncV?[v]:[]; const durum=h=>h.kapali?'Kapandı':(!h.satisVar?'Satış girilmemiş':(h.paraSecilmedi?'Para birimi seçilmeli':(_ohBakSifir(h)?'Kapatılabilir':_ohBakL(h).filter(b=>b[1]).map(b=>(h.para?b[0]+': ':'')+(b[1]>0?'Rehber verecek':'Şirket ödeyecek')).join(' · '))));
+  const aoa=[['Tur bitiş','Dosya','Tur','Operatör','Kalkış','Rehber','Pax','Para birimi','Ciro','Teslim hedefi','Komisyon',...oE('Önceden alınan payı'),'Yevmiye €','Masraf €','Net','Teslim alınan','Bakiye','€ hesabı net','€ hesabı teslim alınan','€ hesabı bakiye','Durum','Kapanış']];
+  L.forEach(x=>{ const h=x.h, s=v=>h.satisVar?r2(v):'', e=v=>(h.satisVar&&h.para)?r2(v):''; aoa.push([_fmtDateTR(h.bitis),x.no,x.tur,x.op,_fmtDateTR(x.tarih),x.rehAd,x.pax,h.para||'EUR',s(h.ciro),s(h.teslimHedef),s(h.kom),...oE(s(h.onc)),s(h.yev),s(h.mas),s(h.net),s(h.alinan),s(h.bakiye),e(h.netE),e(h.alinanE),e(h.bakiyeE),durum(h),h.kapanis?_fmtDateTR(h.kapanis):'']); });
+  const wb=XLSX.utils.book_new(); const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[11,9,14,14,11,22,5,9,10,12,10,...oE(12),10,10,10,12,10,12,14,12,24,11].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws,'Hesaplaşma'); const ad='tur_hesaplasmalari_'+_opsToday()+'.xlsx'; XLSX.writeFile(wb,ad); showToast('Excel indirildi: '+ad,'success'); }
 function renderOpsMutabakat(){
   const box=document.getElementById('opsPane_mutabakat'); if(!box) return;
   if(!_mutAy) _mutAy=_opsToday().slice(0,7);
