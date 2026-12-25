@@ -5825,7 +5825,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v1019 · 25.12.2026';
+const APP_VER='v1020 · 25.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -10905,7 +10905,7 @@ function _usbSaltOkunurHtml(pkg){ const sb=sablonAl(pkg); if(!sb.satirlar.length
 // ═══ G-034 P2 (v897) OTEL ATAMA + TOPLU YENİDEN AÇILIM — ürün ekranı, Şablon kartının sağ kolonu ═══
 // Hesap ve yazma: motor/212. Bu dosya yalnız ekran: kalkış listesi, yer tutucu satırlarda otel seçimi, [Uygula] / [Atamayı kaldır],
 // "Mevcut rezervasyonlar" listesinde kutucuk + [Seçilenleri yeniden aç] (rezervasyon/240 rzSablonAcilimYap — tek açılımla AYNI fonksiyon).
-// Atama KAYITLI ürüne yazılır (form kaydını beklemez); formdaki şablon kopyası (urunSablon.atamalar) aynı anda güncellenir.
+// v1020: atama BLOKAJ kümesine yazılır (motor/212); ürün kaydı ve formdaki şablon kopyası değişmez. Blokaj sekmesinde yapılan seçim burada görünür.
 let _uatAcik='', _uatGecmis=false, _uatSecim={}, _uatSec=new Set();
 function _uatSifirla(){ _uatAcik=''; _uatGecmis=false; _uatSecim={}; _uatSec=new Set(); }
 function _uatKayitli(){ return currentId?getPackages().find(p=>p.id===currentId)||null:null; }
@@ -10955,7 +10955,7 @@ function usbAtamaSec(satirId,o){ if(!_saYazabilir()||!_uatAcik) return false; co
   if(o){ const t=_sbOtelBul(o.ad,o.kod); if(!t) return false; _uatSecim[satirId]={otelAd:String(t.ad||''),otelKod:String(t.kod||'')}; }
   else { if(((sablonAtamalar(k)[_uatAcik]||{})[satirId])) _uatSecim[satirId]=null; else delete _uatSecim[satirId]; }
   _usbSagCiz(); return true; }
-function _uatOzetMetin(P){ return P.rezvSay+' rezervasyonda '+P.kartSay+' kart güncellenecek'+(P.elle?' · elle değiştirilmiş: '+P.elle+' kart atlandı':'')+(P.konfirmeli?' · konfirmesi gönderilmiş / gelmiş: '+P.konfirmeli+' kart atlandı':''); }
+function _uatOzetMetin(P){ return P.rezvSay+' rezervasyonda '+P.kartSay+' kart güncellenecek'+(P.elle?' · elle değiştirilmiş: '+P.elle+' kart atlandı':'')+(P.konfirmeli?' · konfirmesi gönderilmiş / gelmiş: '+P.konfirmeli+' kart atlandı':'')+(P.ortak?' · ortak blokajdaki '+P.ortak+' kalkışın oteli de değişir':''); }
 function _uatYaz(kalkis,yeni,baslik){
   const k=_uatKayitli(); if(!k){ showToast('Önce ürünü kaydet','error'); return false; }
   if(!_saYazabilir()){ showToast('Otel atamasını yalnız yönetici, rezervasyon, operasyon ya da ürün rolü yapabilir','error',5000); return false; }
@@ -10964,7 +10964,6 @@ function _uatYaz(kalkis,yeni,baslik){
   if(!P.satirlar.length){ showToast('Değişen atama yok','error'); return false; }
   showConfirm('🏨',baslik,_fmtDateTR(P.kalkis)+' kalkışı: '+_uatOzetMetin(P)+'. İptal rezervasyonlara dokunulmaz.','Uygula',()=>{
     const R=sablonAtamaYaz(k.id,P.kalkis,yeni,_usbKim()); if(R.hata){ showToast(R.hata,'error',5000); return; }
-    const A=sablonAtamalar(_uatKayitli()); if(Object.keys(A).length) urunSablon.atamalar=A; else delete urunSablon.atamalar; // formdaki kopya kayıtla aynı kalsın
     _uatSecim={}; _usbSagCiz(); try{ _usbRozetYaz(); }catch(e){}
     showToast('Otel ataması kaydedildi — '+R.rezvSay+' rezervasyonda '+R.kartSay+' kart güncellendi'+(R.elle?' · elle değiştirilmiş: '+R.elle+' kart atlandı':'')+(R.konfirmeli?' · konfirmeli: '+R.konfirmeli+' kart atlandı':''),'success',6000); });
   return true; }
@@ -17749,7 +17748,7 @@ function rezvPersonelOtelde(r,k){ if(!r||r.tip!=='urun'||!r.pkgId||!r.kalkis||!k
       (x.musteriler||[]).forEach(m=>{ if(!m||m.iptal||var_.has(m.id)||!(y.uyeler||[]).includes(m.id)) return; var_.add(m.id); out.push({r:x,k:y,m}); }); }); });
   return out; }
 // Personel odasının önerilen tarihi: ürün şablonundaki aynı otelin (art arda satırlar birleşik) giriş + gecesi; otel seçilmemişse / şablonda yoksa seferin kalkışı. SAF.
-function rezvPersonelOtelOner(p,kalkis,otelAd){ const kal=_vcIso(kalkis); if(!p||!kal||kal<'2000') return null; const n=t=>String(t||'').trim().toLocaleLowerCase('tr'), ad=n(otelAd); let L=[]; if(ad&&p.sablon){ try{ L=sablonKartlar(p,kal,{}).kartlar||[]; }catch(e){ L=[]; } }
+function rezvPersonelOtelOner(p,kalkis,otelAd){ const kal=_vcIso(kalkis); if(!p||!kal||kal<'2000') return null; const n=t=>String(t||'').trim().toLocaleLowerCase('tr'), ad=n(otelAd); let L=[]; if(ad&&p.sablon){ try{ L=(sablonKartlar(p,kal,{}).kartlar||[]).map(k=>Object.assign({},k,{otel:sablonGecerliOtel(p,kal,k.sablonSatirId,k.otel)})); }catch(e){ L=[]; } }
   const uy=x=>n(x.otel)===ad||n(String(x.not||'').replace(/^.*örnek: /,''))===ad; const i=L.findIndex(uy); if(i<0) return {giris:kal,gece:0,pansiyon:''}; let g=+L[i].gece||1; for(let j=i+1;j<L.length&&uy(L[j])&&L[j].baslangic===_rzGun(L[i].baslangic,g);j++) g+=+L[j].gece||1; return {giris:L[i].baslangic,gece:g,pansiyon:String(L[i].pansiyon||'').trim()}; }
 function rezvKartSonTarihler(k,opsiyonAtla,r){ const out=[]; if(!k||k.tip==='ulasim'||!k.baslangic||!/^\d{4}-\d{2}-\d{2}$/.test(k.baslangic)) return out;
   if(k.iptalBildirim==='bekliyor') return [{tip:'iptalBildir',tarih:k.iptalBildirimGun||_opsToday(),onem:0,ne:'Otele iptal bildir',alt:-3650}]; // RÖTUŞ (i2): işaretlenene kadar düşmez
@@ -19863,7 +19862,7 @@ function sablonAl(pkg){ const sb=pkg&&pkg.sablon; if(!sb||typeof sb!=='object') 
   const o={onay:(sb.onay&&typeof sb.onay==='object')?{kim:String(sb.onay.kim||''),zaman:String(sb.onay.zaman||''),iz:String(sb.onay.iz||'')}:null,
     satirlar:dizi(sb.satirlar),uzatma:dizi(sb.uzatma),
     tersKalkislar:[...new Set((Array.isArray(sb.tersKalkislar)?sb.tersKalkislar:[]).map(t=>_pdate(t)).filter(Boolean))].sort()};
-  const A=sablonAtamalar(pkg); if(Object.keys(A).length) o.atamalar=A; // G-034 P2: otel atamaları (yalnız VARSA alan olur; ataması olmayan ürünün kaydı değişmez)
+  const A=sablonEskiAtamalar(pkg); if(Object.keys(A).length) o.atamalar=A; // ürün kaydında DURAN eski otel atamaları olduğu gibi korunur (v1020'den beri yenisi yazılmaz; geçerli oteli sablonAtamalar verir)
   return o; }
 function sablonBosMu(sb){ return !sb||(!((sb.satirlar||[]).length)&&!((sb.uzatma||[]).length)&&!((sb.tersKalkislar||[]).length)&&!sb.onay&&!Object.keys(sb.atamalar||{}).length); }
 // Otel tanımı: önce KOD (ad sonradan değişse de aynı kayıt), yoksa adın TAM eşleşmesi (büyük-küçük harf duyarsız; _rzKartOtel ile aynı karşılaştırma)
@@ -20052,19 +20051,26 @@ function sablonKopyaCakisan(kaynak,kod){ const K=_sbKodDuz(kod); if(!kaynak||!K)
     const py=_sbUrunYillar(p); return !Y.length||!py.length||py.some(y=>Y.includes(y)); }); }
 // ═══ G-034 P2 (v897) OTEL ATAMA — motor ═══
 // Yer tutucu şablon satırına (otelAd boş; yer + kategori) gerçek otel KALKIŞ BAZINDA atanır.
-// Veri (eklemeli): pkg.sablon.atamalar = { "<kalkış ISO>": { "<satirId>": {otelAd, otelKod, kim, zaman} } }
+// v1020 (Emre 25.12): seçim ÜRÜN KAYDINA YAZILMAZ — blokaj kaydında durur (kv 'blokaj' → kayıt.otel {otelAd, otelKod, kim, zaman}; motor/225 blkOtelKayda). Bağlı kalkışlar tek kayıt = tek otel.
+// OKUMA SIRASI (tek işlev: sablonAtamalar / sablonGecerliOtel): blokajdaki seçim → ürün kaydındaki eski pkg.sablon.atamalar (yalnız okunur, taşınmaz, silinmez) → şablon satırının oteli.
+//   Blokajda otelAd boşsa = seçim kaldırıldı: eski atama da geçersizdir, şablon satırının oteli geçerli olur.
 // Atama şablon SATIRINI değiştirmez → onay izi (sablonIz) aynı kalır, onay DÜŞMEZ. Otel yalnız otel tanımlarından (serbest metin yok).
 // Rezervasyon kartına yalnız `otel` yazılır; elle başka otel seçilmiş kart ve otel konfirmesi "Gönderilmedi" dışında olan kart DEĞİŞMEZ.
-// Bu dosyada tek yazan fonksiyon sablonAtamaYaz'dır (setPackages + setRezv; bugünkü yazma yolları). Ekran: urun/096.
+// Bu dosyada tek yazan fonksiyon sablonAtamaYaz'dır (blokaj kümesi + setRezv; setPackages YOK). Ekran: urun/096 ve Blokaj sekmesi.
 function _saYazabilir(){ return !sbRol||sbRol==='yonetici'||sbRol==='operasyon'||sbRol==='urun'||sbRol==='rezervasyon'; } // G-140: rezervasyon (Blokaj sekmesi) da yazar
 function _saTopluYazabilir(){ return !sbRol||sbRol==='yonetici'||sbRol==='rezervasyon'; }
 function _saNorm(t){ return String(t||'').toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/\s+/g,' ').trim(); }
-// Atamaların düz KOPYASI (pkg değişmez): geçersiz tarih / otelsiz kayıt atılır
-function sablonAtamalar(pkg){ const A=pkg&&pkg.sablon&&pkg.sablon.atamalar; const o={}; if(!A||typeof A!=='object') return o;
+// Ürün kaydındaki ESKİ atamaların düz kopyası (geçersiz tarih / otelsiz kayıt atılır). Yalnız sablonAl (kaydı korumak için) ve sablonAtamalar çağırır.
+function sablonEskiAtamalar(pkg){ const A=pkg&&pkg.sablon&&pkg.sablon.atamalar; const o={}; if(!A||typeof A!=='object') return o;
   Object.keys(A).sort().forEach(t=>{ const k=_pdate(t)||''; const S=A[t]; if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||!S||typeof S!=='object') return; const y={};
     Object.keys(S).forEach(id=>{ const a=S[id]; if(a&&_sbMetin(a.otelAd)) y[id]={otelAd:_sbMetin(a.otelAd),otelKod:_sbMetin(a.otelKod),kim:String(a.kim||''),zaman:String(a.zaman||'')}; });
     if(Object.keys(y).length) o[k]=y; });
   return o; }
+// TEK OKUMA İŞLEVİ: kalkış → satır → geçerli otel ataması (blokajdaki seçim, yoksa eski atama)
+function sablonAtamalar(pkg){ const o=sablonEskiAtamalar(pkg); const L=pkg&&pkg.id?blkSecimler(pkg.id):[]; if(!L.length) return o;
+  L.forEach(x=>{ const g=o[x.kalkis]||{}; if(_sbMetin(x.otel.otelAd)) g[x.satirId]={otelAd:_sbMetin(x.otel.otelAd),otelKod:_sbMetin(x.otel.otelKod),kim:String(x.otel.kim||''),zaman:String(x.otel.zaman||'')}; else delete g[x.satirId]; if(Object.keys(g).length) o[x.kalkis]=g; else delete o[x.kalkis]; });
+  const s={}; Object.keys(o).sort().forEach(t=>{ s[t]=o[t]; }); return s; }
+function sablonGecerliOtel(pkg,kalkis,satirId,taban){ const a=(sablonAtamalar(pkg)[_pdate(kalkis)||'']||{})[satirId]; return a?a.otelAd:(taban||''); }
 // Yer tutucu satırlar (ana + uzatma bölümü): [{s, no:'2' | 'U1', uzatma}]
 function sablonYerTutucular(pkg){ const sb=sablonAl(pkg);
   return sb.satirlar.map((s,i)=>({s,no:String(i+1),uzatma:false})).concat(sb.uzatma.map((s,i)=>({s,no:'U'+(i+1),uzatma:true}))).filter(x=>_sbKonaklama(x.s)&&!otelGercek(x.s.otelAd)); } // G-140: "4*KAPADOKYA" gibi yer tutucu ad otel sayılmaz
@@ -20084,8 +20090,9 @@ function sablonAtamaDurum(pkg,kalkis){ const t=_pdate(kalkis)||''; const Y=sablo
 //   uygula: kartın oteli boşsa ya da ÖNCEKİ atamanın oteliyse yazılır; başka otel seçilmişse "elle" sayılır (atlanır).
 //   kaldır: yalnız oteli o atamanın oteli olan kartlar yer tutucuya döner.
 //   konfirmesi "Gönderilmedi" dışında olan kart her iki yönde de atlanır ("konfirmeli").
+//   Satır ortak blokajdaysa bağlı kalkışların kartları da plana girer (tek kayıt = tek otel); ortak: etkilenen öteki kalkış sayısı.
 function sablonAtamaPlan(pkg,kalkis,yeni){
-  const t=_pdate(kalkis)||''; const out={kalkis:t,hata:'',satirlar:[],is:[],rezvSay:0,kartSay:0,elle:0,konfirmeli:0};
+  const t=_pdate(kalkis)||''; const out={kalkis:t,hata:'',satirlar:[],is:[],rezvSay:0,kartSay:0,elle:0,konfirmeli:0,ortak:0}, secim={};
   if(!pkg||!sablonOnayli(pkg)){ out.hata='Otel ataması yalnız onaylı şablonda yapılır'; return out; }
   if(!/^\d{4}-\d{2}-\d{2}$/.test(t)){ out.hata='Kalkış tarihi geçersiz'; return out; }
   const Y=sablonKonakSatir(pkg), taban=id=>otelGercek((Y.get(id)||{}).otelAd); const once=sablonAtamalar(pkg)[t]||{};
@@ -20093,32 +20100,31 @@ function sablonAtamaPlan(pkg,kalkis,yeni){
     if(!Y.has(id)){ if(v){ out.hata='Bu satıra otel ataması yapılamaz (konaklama satırı değil)'; } else if(eski) out.satirlar.push({id,eski,hedef:null}); return; }
     if(v){ const ot=_sbOtelBul(v.otelAd,v.otelKod); if(!ot){ out.hata='Otel tanımlarında yok: '+(_sbMetin(v.otelAd)||_sbMetin(v.otelKod)||'—'); return; }
       if(otelYerTutucuMu(ot.ad)){ out.hata='Yer tutucu ad gerçek otel değildir: '+ot.ad; return; }
-      hedef={otelAd:String(ot.ad||''),otelKod:String(ot.kod||'')}; if(_saNorm(hedef.otelAd)===_saNorm(taban(id))) hedef=null; /* şablonun kendi oteline dönüş = atama kalkar */ }
+      hedef={otelAd:String(ot.ad||''),otelKod:String(ot.kod||'')}; secim[id]=hedef; if(_saNorm(hedef.otelAd)===_saNorm(taban(id))) hedef=null; /* şablonun kendi oteline dönüş = atama kalkar */ }
     if(!hedef&&!eski) return;
     out.satirlar.push({id,eski,hedef}); });
   if(out.hata){ out.satirlar=[]; return out; }
-  const S=new Map(out.satirlar.map(x=>[x.id,x])); const rset=new Set();
-  _saRezvler(pkg,t).forEach(r=>(r.kartlar||[]).forEach(k=>{ if(!k||k.tip==='ulasim'||!k.sablonSatirId) return; const s=S.get(k.sablonSatirId); if(!s) return;
-    const o=_saNorm(otelGercek(k.otel)), eskiAd=_saNorm(s.eski?s.eski.otelAd:taban(s.id)), yeniAd=s.hedef?s.hedef.otelAd:taban(s.id), hedefAd=_saNorm(yeniAd);
+  // hedefler: kalkış → satır → {eskiAd, yeniAd} (kendi satırları + ortak blokajdaki bağlı satırlar)
+  const H=new Map(), rset=new Set(), koy=(p,kal,id,e,y)=>{ const a=p.id+'|'+kal; if(!H.has(a)) H.set(a,{p,kal,S:new Map()}); H.get(a).S.set(id,{eskiAd:e,yeniAd:y}); };
+  out.satirlar.forEach(s=>{ koy(pkg,t,s.id,s.eski?s.eski.otelAd:taban(s.id),s.hedef?s.hedef.otelAd:taban(s.id)); const b=blkKayit(blkAnahtar(pkg.id,t,s.id));
+    ((b&&b.baglar)||[]).forEach(x=>{ if(x.pkgId===pkg.id&&x.kalkis===t) return; const q=(getPackages()||[]).find(p=>p&&p.id===x.pkgId); if(!q||!sablonOnayli(q)) return; const tb=otelGercek((sablonKonakSatir(q).get(x.satirId)||{}).otelAd); koy(q,x.kalkis,x.satirId,sablonGecerliOtel(q,x.kalkis,x.satirId,tb),secim[s.id]?secim[s.id].otelAd:tb); }); });
+  out.ortak=H.size-(out.satirlar.length?1:0); Object.defineProperty(out,'secim',{value:secim,enumerable:false});
+  H.forEach(h=>_saRezvler(h.p,h.kal).forEach(r=>(r.kartlar||[]).forEach(k=>{ if(!k||k.tip==='ulasim'||!k.sablonSatirId) return; const s=h.S.get(k.sablonSatirId); if(!s) return;
+    const o=_saNorm(otelGercek(k.otel)), eskiAd=_saNorm(s.eskiAd), yeniAd=s.yeniAd, hedefAd=_saNorm(yeniAd);
     if(hedefAd){ if(o===hedefAd) return; if(o&&o!==eskiAd){ out.elle++; return; } }
     else if(!o||o!==eskiAd) return;
     if(_rzKonfSira(k)>0&&!rezvIsimsizMi(k)){ out.konfirmeli++; return; } // yalnız oda sayısı onayıyla konfirme olan (isimleri gitmemiş) satır otel değişince geri döner
-    out.is.push({rid:r.id,kid:k.id,otel:yeniAd}); rset.add(r.id); }));
+    out.is.push({rid:r.id,kid:k.id,otel:yeniAd}); rset.add(r.id); })));
   out.rezvSay=rset.size; out.kartSay=out.is.length; return out; }
-// UYGULA (yazar): atamayı ürüne, otelleri kartlara yazar. Dönen: plan (+ hata). İptal rezervasyona dokunulmaz (_saRezvler yalnız aktifleri verir).
+// UYGULA (yazar): seçimi blokaj kaydına, otelleri kartlara yazar; ürün kaydına DOKUNMAZ. Dönen: plan (+ hata). İptal rezervasyona dokunulmaz (_saRezvler yalnız aktifleri verir).
 // ek.kartsiz (G-140, Blokaj): yalnız atama yazılır, rezervasyonların otelini çağıran kendi yazar
 function sablonAtamaYaz(pkgId,kalkis,yeni,kim,ek){
   if(!_saYazabilir()) return {hata:'Otel atamasını yalnız yönetici, rezervasyon, operasyon ya da ürün rolü yapabilir'};
-  const pkgs=getPackages(); const i=pkgs.findIndex(x=>x&&x.id===pkgId); if(i<0) return {hata:'Ürün bulunamadı'};
-  const p=pkgs[i]; const P=sablonAtamaPlan(p,kalkis,yeni); if(P.hata) return P;
+  const p=(getPackages()||[]).find(x=>x&&x.id===pkgId); if(!p) return {hata:'Ürün bulunamadı'};
+  const P=sablonAtamaPlan(p,kalkis,yeni); if(P.hata) return P;
   if(!P.satirlar.length){ P.hata='Değişen atama yok'; P.ayni=true; return P; }
-  if(ek&&ek.kartsiz) P.is=[]; const tb=sablonKonakSatir(p); const degisen=P.satirlar.map(s=>{ const t=otelGercek((tb.get(s.id)||{}).otelAd); return {id:s.id,eski:s.eski?s.eski.otelAd:t,yeni:s.hedef?s.hedef.otelAd:t}; });
-  const A=sablonAtamalar(p); const g=Object.assign({},A[P.kalkis]||{}); const z=new Date().toISOString();
-  P.satirlar.forEach(s=>{ if(s.hedef) g[s.id]={otelAd:s.hedef.otelAd,otelKod:s.hedef.otelKod,kim:String(kim||''),zaman:z}; else delete g[s.id]; });
-  if(Object.keys(g).length) A[P.kalkis]=g; else delete A[P.kalkis];
-  const sb=Object.assign({},p.sablon); if(Object.keys(A).length) sb.atamalar=A; else delete sb.atamalar;
-  pkgs[i]=Object.assign({},p,{sablon:sb,updatedAt:z}); setPackages(pkgs);
-  const geri=blkOtelDegisti(pkgId,P.kalkis,degisen,kim); // G-140: blokajın onayı eski otel içindi
+  if(ek&&ek.kartsiz) P.is=[];
+  const geri=blkOtelKayda(pkgId,P.kalkis,P.satirlar.map(s=>({id:s.id,sec:P.secim[s.id]||null,taban:!s.hedef})),kim); // onay eski otel içindi → "Değişiklik"
   if(P.is.length||geri){ const M=new Map(P.is.map(x=>[x.rid+'|'+x.kid,x])); const R=getRezv();
     R.forEach(r=>(r&&r.kartlar||[]).forEach(k=>{ const x=k&&M.get(r.id+'|'+k.id); if(x) k.otel=x.otel; })); rezvKomsuYaz(()=>setRezv(R)); } // G-113: otel ataması kendi yetkisinden (_saYazabilir) geçti
   return P; }
@@ -21065,10 +21071,10 @@ const URUN_BELGE_CSS='.blg-kagit{background:#fff;color:#111;font:12px/1.4 Calibr
   +'@media print{@page{size:A4 portrait;margin:14mm}.blg-kagit{padding:0;max-width:none}.blg-t tr{page-break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
 // ═══ G-140 (v1017) BLOKAJ — motor (DOM'suz): otelden ayrılan oda + otel konfirme takibi ═══
 // Satırlar ŞABLONDAN gelir (motor/211 sablonKartlar): aktif ürün × kalkış × otel satırı. Tekne, ulaşım ve harici blok satır üretmez.
-// TEK KAYNAK: otel seçimi yalnız pkg.sablon.atamalar (motor/212) · oda konfirmesi yalnız rezervasyonun otel satırı (rezvKonfDurum / rezvKonfYaz).
+// TEK KAYNAK: otel seçimi blokaj kaydında (kayıt.otel; okuma sırası motor/212 sablonAtamalar) · oda konfirmesi yalnız rezervasyonun otel satırı (rezvKonfDurum / rezvKonfYaz).
 // Yeni kayıt yalnız BLOKAJIN KENDİSİ (kv 'blokaj' — getBlokaj / setBlokaj; ürün kaydına yazılmaz):
 //   {id, baglar:[{pkgId,kalkis,satirId}], misafirOda, rehberOda, rehberUcret:'free'|'ucretli', rehberGece, onay:'bekliyor'|'onayli'|'degisiklik', onayTarih, onayKim,
-//    onayMisafir, onayRehber, onayOtel (onay hangi otel içindi — seçim DEĞİL, iz), odemeTarih, odendi, not, fiyatNot, gecmis:[…20], guncel}
+//    onayMisafir, onayRehber, onayOtel (onay hangi otel içindi — seçim DEĞİL, iz), otel?:{otelAd,otelKod,kim,zaman} (SEÇİM; otelAd boş = kaldırıldı), odemeTarih, odendi, not, fiyatNot, gecmis:[…20], guncel}
 //   id = ilk bağın anahtarı (pkgId|kalkis|satirId) → iki cihaz aynı satırı açarsa aynı kayıtta buluşur. İlk bağ "asıl satır"; ötekiler "ortak blokaj".
 // Sayı onayıyla konfirme (11b): k.sayiKonf=true. İsimler gitmemişse (gonderimTarih boş) "isimler henüz gitmedi". Otel isimle / numarayla konfirme edince işaret kalkar.
 const BLK_GUN_YOK=45, BLK_GUN_ISIM=7, BLK_GUN_ODEME=7, _BLK_GECMIS=20;
@@ -21224,13 +21230,23 @@ function blkAtaPlan(anahtar,hedefOtel,sinir){ const x=blkTum(true).satir.get(ana
 // YAZAR. ot: otel tanımı {ad,kod} | null (yalnız rezervasyon ata). sec: atanacak rezervasyon kimlikleri ([] = yalnız blokaja yaz). Rezervasyonda yalnız `otel` (ve otel değişince düşen sayı konfirmesi) yazılır.
 function blkOtelYaz(anahtar,ot,sec,kim){ if(!blkYazar()) return {hata:'Otel seçimini yalnız yönetici ya da rezervasyon rolü yazabilir'}; const T=blkTum(true); let x=T.satir.get(anahtar); if(!x) return {hata:'Satır bulunamadı'}; x=x.ana; const X=new Set(sec||[]);
   const ad=ot?ot.ad:x.otel; if(!ad) return {hata:'Önce otel seçin'}; const P=blkAtaPlan(x.anahtar,ad); const hedefler=P.L.filter(y=>!y.kilit&&X.has(y.o.r.id));
-  if(ot) for(const b of x.bag){ const d=sablonAtamaYaz(b.pkgId,b.kalkis,{[b.satirId]:{otelAd:ot.ad,otelKod:ot.kod}},kim,{kartsiz:true}); if(d.hata&&!d.ayni) return d; }
+  if(ot){ const d=sablonAtamaYaz(x.pkgId,x.kalkis,{[x.satirId]:{otelAd:ot.ad,otelKod:ot.kod}},kim,{kartsiz:true}); if(d.hata&&!d.ayni) return d; } // tek kayıt: bağlı kalkışlar da
   let n=0; hedefler.forEach(y=>{ y.o.K.forEach(k=>{ rezvSayiKonfGeri(k); k.otel=ad; delete k.blokajDisi; }); n+=y.o.n; }); const R=getRezv(); if(hedefler.length){ setRezv(R); } return {hata:'',oda:n,rez:hedefler.length,otel:ad}; }
-// Otel ataması hangi yoldan değişirse değişsin (Blokaj ya da ürün ekranı; motor/212 çağırır): onay "Değişiklik" olur, sayı onayı düşer, eski otelde sayı onayıyla konfirme olmuş satırlar geri döner. → geri dönen satır sayısı
-function blkOtelDegisti(pkgId,kalkis,degisen,kim){ const D=(degisen||[]).filter(d=>!blkAyniOtel(d.eski,d.yeni)); if(!D.length) return 0; const A=getBlokaj().slice(); let yaz=false, n=0; const p=(getPackages()||[]).find(q=>q&&q.id===pkgId); turSifirla(); const I=_blkRezIdx(getRezv());
-  D.forEach(d=>{ const a=blkAnahtar(pkgId,kalkis,d.id); const i=A.findIndex(b=>b&&(b.baglar||[]).some(x=>_blkBagA(x)===a)); if(i<0) return; const b=A[i]; if(!(+b.onayMisafir>0)&&b.onay==='bekliyor') return; const o=JSON.parse(JSON.stringify(b)); if(!blkAyniOtel(o.onayOtel,d.yeni)){ if(o.onay!=='degisiklik'||o.onayMisafir!=null){ o.onay='degisiklik'; o.onayMisafir=null; o.onayRehber=null; _blkIz(o,'otel değişti: '+(d.eski||'–')+' → '+(d.yeni||'–'),kim); o.guncel=Date.now(); A[i]=o; yaz=true; } }
-    if(p) blkOgeler(p,kalkis,d.id,I.get(pkgId+'|'+kalkis)).forEach(g=>{ if(blkAyniOtel(g.otel,d.eski)) g.K.forEach(k=>{ if(rezvSayiKonfGeri(k)) n++; }); }); });
-  if(yaz) setBlokaj(A); return n; }
+// SEÇİMİ YAZAN TEK YER (Blokaj ve ürün ekranı; motor/212 sablonAtamaYaz çağırır). satirlar: [{id, sec:{otelAd,otelKod}|null, taban: şablonun kendi oteline dönüş}]. Kayıt bağlıysa bütün kalkışlar için geçerlidir.
+// Otel gerçekten değişince: onay "Değişiklik" olur, sayı onayı düşer, eski otelde sayı onayıyla konfirme olmuş satırlar geri döner. → geri dönen satır sayısı (rezervasyonu çağıran kaydeder)
+function blkOtelKayda(pkgId,kalkis,satirlar,kim){ if(!(satirlar||[]).length) return 0; const A=getBlokaj().slice(), PK=getPackages()||[], I=_blkRezIdx(getRezv()), z=new Date().toISOString(); let n=0;
+  satirlar.forEach(s=>{ const a=blkAnahtar(pkgId,kalkis,s.id), kay=blkKayit(a); let i=A.findIndex(b=>b&&b.id===(kay?kay.id:a)); if(i<0){ A.push(_blkBosKayit(a)); i=A.length-1; }
+    const o=JSON.parse(JSON.stringify(A[i])); if(!(o.baglar||[]).length) o.baglar=[blkCoz3(a)];
+    const sec=(s.sec&&!(s.taban&&o.baglar.length<2))?s.sec:null; // tek kalkışta şablonun oteline dönüş = seçim kalkar; ortak blokajda ad açıkça yazılır (öteki kalkışın şablonu başka olabilir)
+    const D=o.baglar.map(b=>{ const p=PK.find(q=>q&&q.id===b.pkgId); if(!p) return null; const tb=otelGercek((sablonKonakSatir(p).get(b.satirId)||{}).otelAd); return {b,p,eski:sablonGecerliOtel(p,b.kalkis,b.satirId,tb),yeni:sec?sec.otelAd:tb}; }).filter(Boolean), DG=D.filter(d=>!blkAyniOtel(d.eski,d.yeni)&&(d.eski||d.yeni));
+    o.otel={otelAd:sec?sec.otelAd:'',otelKod:sec?sec.otelKod:'',kim:String(kim||''),zaman:z}; o.guncel=Date.now();
+    if(DG.length){ const d=DG.find(x=>_blkBagA(x.b)===a)||DG[0]; _blkIz(o,'otel: '+(d.eski||'–')+' → '+(d.yeni||'–'),kim);
+      if(+o.onayMisafir>0||o.onay!=='bekliyor'){ if(!blkAyniOtel(o.onayOtel,d.yeni)){ o.onay='degisiklik'; o.onayMisafir=null; o.onayRehber=null; }
+        DG.forEach(x=>{ if(sablonOnayli(x.p)) blkOgeler(x.p,x.b.kalkis,x.b.satirId,I.get(x.b.pkgId+'|'+x.b.kalkis)).forEach(g=>{ if(blkAyniOtel(g.otel,x.eski)) g.K.forEach(k=>{ if(rezvSayiKonfGeri(k)) n++; }); }); }); } }
+    A[i]=o; });
+  setBlokaj(A); return n; }
+// Ürünün kalkışları için blokajda yazılı seçimler: [{kalkis, satirId, otel}] (motor/212 sablonAtamalar okur; otel.otelAd boş = seçim kaldırıldı)
+function blkSecimler(pkgId){ return turBir('blkSecim',()=>{ const M=new Map(); _blkDizin().forEach((b,a)=>{ if(!b.otel||typeof b.otel!=='object') return; const x=blkCoz3(a); let L=M.get(x.pkgId); if(!L) M.set(x.pkgId,L=[]); L.push({kalkis:x.kalkis,satirId:x.satirId,otel:b.otel}); }); return M; }).get(pkgId)||[]; }
 
 // ── 7) ORTAK BLOKAJ (birleşen gruplar) ──
 function _blkSeferAd(x){ return _dolGA(x.kalkis)+' '+[x.K?x.K.kod||x.K.ad:x.kod||x.ad,x.K?x.K.op:x.op].filter(Boolean).join(' '); }
@@ -21238,14 +21254,15 @@ function _blkSeferAd(x){ return _dolGA(x.kalkis)+' '+[x.K?x.K.kod||x.K.ad:x.kod|
 function blkBagAdaylar(anahtar){ const T=blkTum(false), x=T.satir.get(anahtar); if(!x) return []; const L=[]; T.satir.forEach(y=>{ if(y.uzatma||y.K===x.K||x.ana.bag.includes(y)||x.ana.bag.some(b=>b.K===y.K)||y.bag.length>1||y.baslangic!==x.baslangic||y.bitis!==x.bitis) return; if(y.otel&&x.ana.otel&&!blkAyniOtel(y.otel,x.ana.otel)) return; L.push(y); }); return L; }
 // Operasyonda birleşik grup varsa ÖNERİR (kendiliğinden bağlamaz) → bağlanabilecek satırlar
 function blkBagOneri(anahtar){ const A=blkBagAdaylar(anahtar); if(!A.length) return []; const x=blkTum(false).satir.get(anahtar), S=new Set(); Object.values((getOpsGrup()||{}).gruplar||{}).forEach(g=>{ const K=new Set(((g&&g.uyeler)||[]).map(u=>u.pkgId+'|'+u.kalkis)); if(K.size>1&&x.ana.bag.some(b=>K.has(b.K.anahtar))) K.forEach(k=>S.add(k)); }); return A.filter(y=>S.has(y.K.anahtar)); }
-// YAZAR. ciftler: [[asıl satır, bağlanacak satır]…]. Bağlanan satırın kendi blokajı saklanır (bağ kalkınca geri gelir). Otel: asıl satırın oteli bağlanan kalkışa da yazılır.
-function blkBagla(ciftler,kim){ if(!blkYazar()) return {hata:'yetki'}; const T=blkTum(true); let A=getBlokaj().slice(); const z=Date.now(), otel=[]; (ciftler||[]).forEach(([a,b])=>{ const x=T.satir.get(a), y=T.satir.get(b); if(!x||!y||x===y) return; const ana=x.ana; let i=A.findIndex(k=>k&&(k.baglar||[]).some(q=>_blkBagA(q)===ana.anahtar)); if(i<0){ A.push(_blkBosKayit(ana.anahtar)); i=A.length-1; } if((A[i].baglar||[]).some(q=>_blkBagA(q)===b)) return;
-    A=A.map((k,j)=>(j!==i&&k&&(k.baglar||[]).some(q=>_blkBagA(q)===b))?Object.assign({},k,{baglar:k.baglar.filter(q=>_blkBagA(q)!==b),guncel:z}):k); const o=JSON.parse(JSON.stringify(A[i])); o.baglar.push(blkCoz3(b)); o.guncel=z; _blkIz(o,'ortak: '+_blkSeferAd(y),kim); A[i]=o; if(ana.otel&&!blkAyniOtel(ana.otel,y.otel)) otel.push([y,ana.otel]); });
-  setBlokaj(A); otel.forEach(([y,ad])=>{ const o=_sbOtelBul(ad,''); if(o) sablonAtamaYaz(y.pkgId,y.kalkis,{[y.satirId]:{otelAd:o.ad,otelKod:o.kod}},kim,{kartsiz:true}); }); const R=getRezv(); if(blkKonfEsle(R)) setRezv(R); return {hata:''}; }
-function blkBagKaldir(anahtar,kim){ if(!blkYazar()) return false; const x=blkTum(true).satir.get(anahtar); if(!x||x.bag.length<2||x.asil) return false; const z=Date.now(); setBlokaj(getBlokaj().map(k=>{ if(!k) return k; if((k.baglar||[]).some(q=>_blkBagA(q)===anahtar)){ const o=JSON.parse(JSON.stringify(k)); o.baglar=o.baglar.filter(q=>_blkBagA(q)!==anahtar); o.guncel=z; _blkIz(o,'ortaklık kalktı: '+_blkSeferAd(x),kim); return o; } return k.id===anahtar&&!(k.baglar||[]).length?Object.assign({},k,{baglar:[blkCoz3(anahtar)],guncel:z}):k; })); return true; }
+// YAZAR. ciftler: [[asıl satır, bağlanacak satır]…]. Bağlanan satırın kendi blokajı saklanır (bağ kalkınca geri gelir). Otel: tek kayıt = tek otel; asıl satırın oteli (yoksa bağlananınki) ortak kayda yazılır.
+function blkBagla(ciftler,kim){ if(!blkYazar()) return {hata:'yetki'}; const T=blkTum(true); let A=getBlokaj().slice(); const z=Date.now(); (ciftler||[]).forEach(([a,b])=>{ const x=T.satir.get(a), y=T.satir.get(b); if(!x||!y||x===y) return; const ana=x.ana; let i=A.findIndex(k=>k&&(k.baglar||[]).some(q=>_blkBagA(q)===ana.anahtar)); if(i<0){ A.push(_blkBosKayit(ana.anahtar)); i=A.length-1; } if((A[i].baglar||[]).some(q=>_blkBagA(q)===b)) return;
+    A=A.map((k,j)=>(j!==i&&k&&(k.baglar||[]).some(q=>_blkBagA(q)===b))?Object.assign({},k,{baglar:k.baglar.filter(q=>_blkBagA(q)!==b),guncel:z}):k); const o=JSON.parse(JSON.stringify(A[i])); o.baglar.push(blkCoz3(b)); o.guncel=z; _blkIz(o,'ortak: '+_blkSeferAd(y),kim); A[i]=o; if(!(o.otel&&o.otel.otelAd)){ const t=_sbOtelBul(ana.otel||y.otel,''); if(t) o.otel={otelAd:String(t.ad||''),otelKod:String(t.kod||''),kim:String(kim||''),zaman:new Date(z).toISOString()}; } });
+  setBlokaj(A); const R=getRezv(); if(blkKonfEsle(R)) setRezv(R); return {hata:''}; }
+function blkBagKaldir(anahtar,kim){ if(!blkYazar()) return false; const x=blkTum(true).satir.get(anahtar); if(!x||x.bag.length<2||x.asil) return false; const z=Date.now(), ort=blkKayit(anahtar), so=ort&&ort.otel?{otel:JSON.parse(JSON.stringify(ort.otel))}:{}; const L=getBlokaj().slice(); if(so.otel&&!L.some(k=>k&&k.id===anahtar)) L.push(Object.assign(_blkBosKayit(anahtar),{baglar:[]})); // ayrılan kalkış ortak oteli korur
+  setBlokaj(L.map(k=>{ if(!k) return k; if((k.baglar||[]).some(q=>_blkBagA(q)===anahtar)){ const o=JSON.parse(JSON.stringify(k)); o.baglar=o.baglar.filter(q=>_blkBagA(q)!==anahtar); o.guncel=z; _blkIz(o,'ortaklık kalktı: '+_blkSeferAd(x),kim); return o; } return k.id===anahtar&&!(k.baglar||[]).length?Object.assign({},k,{baglar:[blkCoz3(anahtar)],guncel:z},so):k; })); return true; }
 // SAF. İki cihaz aynı kaydı değiştirdi: değişen alanlar birlikte kalır; sayı + onay tek küme (sonra yazan), geçmiş birleşir.
 function _blkKayitBirlestir(t,a,b){ const J=x=>JSON.stringify(x), z=x=>+(x&&x.guncel)||0; const kaz=z(a)>=z(b)?a:b; t=t||{}; const o=JSON.parse(J(kaz)); const G=['misafirOda','rehberOda','onay','onayTarih','onayKim','onayMisafir','onayRehber','onayOtel']; const al=(F)=>{ const d=x=>J(F.map(f=>x[f])); const kay=d(a)===d(t)?b:d(b)===d(t)?a:kaz; F.forEach(f=>{ if(kay[f]===undefined) delete o[f]; else o[f]=JSON.parse(J(kay[f])); }); };
-  al(G); al(['odemeTarih','odendi']); ['baglar','rehberUcret','rehberGece','not','fiyatNot'].forEach(f=>al([f])); const gor=new Set(); o.gecmis=[].concat(a.gecmis||[],b.gecmis||[]).filter(g=>{ const j=J(g); if(!g||gor.has(j)) return false; gor.add(j); return true; }).sort((p,q)=>String(q.z||'').localeCompare(String(p.z||''))).slice(0,_BLK_GECMIS); return o; }
+  al(G); al(['otel']); al(['odemeTarih','odendi']); ['baglar','rehberUcret','rehberGece','not','fiyatNot'].forEach(f=>al([f])); const gor=new Set(); o.gecmis=[].concat(a.gecmis||[],b.gecmis||[]).filter(g=>{ const j=J(g); if(!g||gor.has(j)) return false; gor.add(j); return true; }).sort((p,q)=>String(q.z||'').localeCompare(String(p.z||''))).slice(0,_BLK_GECMIS); return o; }
 
 // ── 8) DEADLINE / BUGÜN: otel satırı başına TEK iş ──
 function blkIsler(gun,bugun){ bugun=bugun||_opsToday(); const son=_isoAdd(bugun,gun), out=[]; blkTum(false).satir.forEach(x=>{ if(!x.asil||x.uzatma||x.baslangic<_isoAdd(bugun,-1)) return; const kk=_isoDiff(bugun,x.kalkis), kg=_isoDiff(bugun,x.baslangic), yakin=kk<=BLK_GUN_YOK; const N=[];
@@ -23990,7 +24007,7 @@ function rezvUzatmaKartlar(r){ const pkg=getPackages().find(p=>p.id===r.pkgId);
   const ana=r.kartlar.filter(k=>k.tip!=='ulasim');
   // G-033: onaylı şablonda uzatma bölümü varsa uzatma kartları oradan (tarih kalkıştan hesaplanır); yoksa bugünkü yol
   if(pkg&&sablonOnayli(pkg)&&sablonAl(pkg).uzatma.length){
-    if(hf>0&&ana.length&&r.kalkis) sablonKartlar(pkg,r.kalkis,{uzatmaHafta:hf}).kartlar.filter(k=>k.uzatma).forEach(k=>r.kartlar.push({id:genId(),otel:k.otel,sehir:k.sehir,yildiz:k.yildiz,pansiyon:k.pansiyon,baslangic:k.baslangic,gece:k.gece,oda:_rzKompOzet(r)||'1×DBL',uyeler:(r.musteriler||[]).map(m=>m.id),konfirme:'Gönderilmedi',not:k.not||'',sablonSatirId:k.sablonSatirId,uzatma:true}));
+    if(hf>0&&ana.length&&r.kalkis) sablonKartlar(pkg,r.kalkis,{uzatmaHafta:hf}).kartlar.filter(k=>k.uzatma).forEach(k=>r.kartlar.push({id:genId(),otel:sablonGecerliOtel(pkg,r.kalkis,k.sablonSatirId,k.otel),sehir:k.sehir,yildiz:k.yildiz,pansiyon:k.pansiyon,baslangic:k.baslangic,gece:k.gece,oda:_rzKompOzet(r)||'1×DBL',uyeler:(r.musteriler||[]).map(m=>m.id),konfirme:'Gönderilmedi',not:k.not||'',sablonSatirId:k.sablonSatirId,uzatma:true}));
     if(hf>0&&!ana.length) return {mesaj:'Uzatma kaydedildi — açılım yapılınca uzatma satırları da eklenir',tur:'success'};
     return {mesaj:'',tur:''};
   }
@@ -26949,7 +26966,7 @@ async function _urunRedGeriAl(u,hata){
   _pkgCache[i]=row.data; _sigPkg.set(u.id,JSON.stringify(row.data)); _gidenUnut('packages',u.id);
   _hataKaydet('BULUT/packages','yetki reddi: '+kod+' · '+m);
   try{ _esitIz('yazilamadi','packages',u.id,[],{not:kod+': '+neden+' — ürün eski hâline döndü',bildir:true}); }catch(e){}
-  showToast('KAYDEDİLMEDİ — '+kod+': '+neden+'. Üründeki değişiklik (otel seçimi dahil) geri alındı; yöneticiye haber verin.','error',12000);
+  showToast('KAYDEDİLMEDİ — '+kod+': '+neden+'. Üründeki değişiklik geri alındı; yöneticiye haber verin.','error',12000);
   return true; }
 function _urunRedBitti(){ try{ idbSet('packages',_pkgCache); _paxMemoSifirla(); turSifirla(); }catch(e){} try{ if(typeof _rzBlkAcik==='function'&&_rzBlkAcik()) rzBlokajTazele(); renderDashboard(); }catch(e){} }
 // ═══ G-010b: toplu silme onayı ═══
