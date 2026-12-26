@@ -5836,7 +5836,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v1025 · 27.12.2026';
+const APP_VER='v1029 · 27.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -18816,6 +18816,11 @@ function vcSatirsizKisiler(r){ const K=_vcAyaklar(r).filter(k=>k.statu!=='iptal'
   (r.musteriler||[]).forEach(m=>{ if(!m||m.iptal||!String((m.ad||'')+(m.soyad||'')).trim()) return; const var2=new Set(); K.forEach(k=>{ if(k.uyeler.includes(m.id)) gun(k).forEach(g=>var2.add(g)); });
     const yok=new Set(), yer=[]; K.forEach(k=>{ if(k.uyeler.includes(m.id)) return; const E=gun(k).filter(g=>!var2.has(g)); if(E.length){ E.forEach(g=>yok.add(g)); yer.push((k.otel||k.sehir||'otel atanmadı')+' '+_vcKisaT(k.baslangic)); } });
     if(yok.size) out.push({mid:m.id,ad:[m.soyad,m.ad].filter(Boolean).join(', '),gece:yok.size,yer:[...new Set(yer)].join(' · ')}); }); return out; }
+// G-143 D, SAF: aynı kartta aynı kişinin aynı gece iki otel satırında olduğu yerler → [{a,b,bas,bit,gece,mids}]. Kişisi yazılı olmayan satır kartın bütün aktif kişilerini sayar; kişileri ayrı satırlar (bölünmüş grup) çakışma değildir.
+function vcGeceCakisma(r){ const aktif=((r&&r.musteriler)||[]).filter(m=>m&&!m.iptal).map(m=>m.id), ad=k=>String(k.otel||k.sehir||'').trim()||'otel atanmadı';
+  const K=_vcAyaklar(r).filter(k=>!/^iptal$/i.test(String(k.statu||''))&&_vcIso(k.baslangic)&&(parseInt(k.gece)||0)>0).map(k=>({ad:ad(k),kim:(k.uyeler||[]).length?aktif.filter(x=>k.uyeler.includes(x)):aktif,gun:new Set(Array.from({length:parseInt(k.gece)||0},(_,i)=>_isoAdd(_vcIso(k.baslangic),i)))}));
+  const C=new Map(); K.forEach((x,i)=>K.slice(i+1).forEach(y=>{ const mids=x.kim.filter(m=>y.kim.includes(m)); if(!mids.length) return; const G=[...x.gun].filter(g=>y.gun.has(g)); if(!G.length) return; const an=JSON.stringify([[x.ad,y.ad].sort(),mids]); const o=C.get(an)||{a:x.ad,b:y.ad,mids,G:new Set()}; G.forEach(g=>o.G.add(g)); C.set(an,o); }));
+  const out=[]; C.forEach(o=>{ let s=null; [...o.G].sort().forEach(g=>{ if(s&&_isoAdd(s.bit,1)===g){ s.bit=g; s.gece++; } else { s={a:o.a,b:o.b,mids:o.mids,bas:g,bit:g,gece:1}; out.push(s); } }); }); return out; }
 function _vcKontrol(kayitlar,kartlar,kisiler,serit,ucak,fy){
   const K=[]; const ekle=(tur,baslik,detay,nolar,gece,is)=>K.push(_vcGizli(_vcGizli({tur,baslik,detay:detay||'',kartlar:nolar||[]},'gece',+gece||0),'is',is||null)); // is (G-135): tek tıklık düğme {tur,ad,rid,kid,tip}
   const aktif=kartlar.filter(k=>!k.iptal);
@@ -18856,6 +18861,8 @@ function _vcKontrol(kayitlar,kartlar,kisiler,serit,ucak,fy){
   }
   // G-138: otel satırında kalmayan kişi — o geceler için başka satırda da yoksa
   aktif.forEach(k=>{ const r=kayitlar[k.no-1]; vcSatirsizKisiler(r).forEach(x=>ekle('uyari','Otel satırında olmayan kişi: '+x.ad,'Kart '+k.no+' · '+x.gece+' gece için satırı yok ('+x.yer+').',[k.no])); });
+  aktif.forEach(k=>{ const r=kayitlar[k.no-1]; vcGeceCakisma(r).forEach(x=>{ const kim=(r.musteriler||[]).filter(m=>m&&x.mids.includes(m.id)).map(m=>[m.soyad,m.ad].filter(Boolean).join(' ')).filter(Boolean);
+    ekle('uyari',(x.gece>1?_vcKisaT(x.bas)+' – '+_vcKisaT(x.bit)+' geceleri':_vcKisaT(x.bas)+' gecesi')+(x.a===x.b?' aynı otelde iki satır: '+x.a:' iki otelde: '+x.a+' ve '+x.b),'Kart '+k.no+' · '+x.mids.length+' kişi'+(kim.length?': '+kim.slice(0,4).join(', ')+(kim.length>4?' …':''):'')+'.',[k.no]); _vcGizli(K[K.length-1],'kirmizi',true); }); });
   // 4) eksik alan
   { const ak=kisiler.filter(p=>!p.iptal); const dy=kayitlar.every(rezvPersonelMi)?[]:ak.filter(p=>!p.dogum); /* RÖTUŞ (p): personelde doğum tarihi istenmez */
     aktif.filter(k=>!k.kisi).forEach(k=>ekle('uyari','Kişi girilmemiş','Kart '+k.no+' · '+k.kisaAd+'.',[k.no]));
@@ -25114,7 +25121,7 @@ function _vcKartHtml(k,M){
   let govde=_vcUrunSatirHtml(k); // G-124: Ürün · Kalkış · Uzatma · Şablondan yeniden aç
   if(k.tur!=='transfer'||k.ayaklar.length){
     govde+=G.length?`<div class="vc-tsar"><table class="vc-t"><thead><tr><th>Otel</th><th>Giriş</th><th>Gece</th><th>Oda</th><th>Pansiyon</th><th>Statü</th><th>Otel konfirmesi</th><th>Deadline</th>${M.fiyatGorur?'<th>Alış</th>':''}${DZ?'<th></th>':''}</tr></thead><tbody>${G.map(g=>`<tr class="vc-ayak${DZ?' vc-tikla':''}${acikAyak===k.id+'|'+g.no?' secili':''}" data-ayak="${esc(k.id)}|${g.no}"${DZ?` onclick="vcAyakAc('${esc(k.id)}',${g.no})" title="Düzenlemek için tıkla"`:''}>
-      <td>${g.otelYok?'<b>'+(esc([g.sehir,g.yildiz].filter(Boolean).join(' · '))||'—')+'</b> '+_vcChip('otel atanmadı','sor'):'<b>'+esc(g.otel)+'</b>'+(DZ&&!g.tanimsiz?` <button type="button" class="vc-mini" title="Otel tanımını aç (Oteller ekranı)" onclick="event.stopPropagation();vcOtelTanimAc(${JSON.stringify(g.otel).replace(/"/g,'&quot;')})">ⓘ</button>`:'')+(g.sehir?' <span class="vc-kucuk">'+esc(g.sehir)+'</span>':'')}${g.tanimsiz?' '+_vcChip(g.tekne?'tekne tanımlı değil':'tanımsız otel','sor'):''}${g.tekne?' '+_vcChip('tekne','gri'):''}${g.uzatma?' '+_vcChip('uzatma','sor'):''}</td>
+      <td>${g.otelYok?'<b>'+(esc([g.sehir,g.yildiz].filter(Boolean).join(' · '))||'—')+'</b> '+_vcChip('otel atanmadı','sor'):'<b>'+esc(g.otel)+'</b>'+(DZ&&!g.tanimsiz?` <button type="button" class="vc-mini" title="Otel tanımını aç (Oteller ekranı)" onclick="event.stopPropagation();vcOtelTanimAc(${JSON.stringify(g.otel).replace(/"/g,'&quot;')})">ⓘ</button>`:'')+(g.sehir?' <span class="vc-kucuk">'+esc(g.sehir)+'</span>':'')}${g.tanimsiz?' '+_vcChip(g.tekne?'tekne tanımlı değil':'tanımsız otel','sor'):''}${g.tekne?' '+_vcChip('tekne','gri'):''}${g.uzatma?' '+_vcChip('uzatma','sor'):''}${g.kopya?' <span data-ayak-kopya-not>'+_vcChip('kopya – tarihleri düzeltin','sor')+'</span>':''}</td>
       <td>${g.giris?_fmtDateTR(g.giris):'—'}</td><td>${g.gece||'—'}</td><td data-ayak-oda>${g.odaFark?`${esc(g.oda)} <span class="vc-kucuk" data-oda-fark>oda kartı: ${esc(g.odaFark)}</span>`:g.odaYok?'<span class="vc-eksik" data-oda-yok title="Oda kartı yok — Odalar bölümünden ekleyin">oda yok</span>':esc(g.odaGor||g.oda||'—')}</td><td>${esc(g.pansiyon||'—')}</td><td>${statuChip(g)}</td><td>${konfChip(g)}</td><td data-ayak-dl>${_vcDlH(g)}</td>${alisTd(g)}${DZ?`<td class="vc-og-td">${(g.konf===0&&!g.otelYok&&!k.iptal&&g.st!=='iptal')?`<button type="button" class="vc-btn vc-og-btn" data-og="${esc(k.id)}|${g.no}" title="Metni hazırla, kopyala; gönderince işaretle" onclick="event.stopPropagation();vcOteleGonder('${esc(k.id)}',${g.no})">Otele gönder</button>`:g.iptBil==='bekliyor'?`<button type="button" class="vc-btn vc-og-btn" data-og="${esc(k.id)}|${g.no}" title="İptal metnini hazırla, kopyala; otele yazınca işaretle" onclick="event.stopPropagation();vcOteleGonder('${esc(k.id)}',${g.no})">İptali bildir</button>`:''}</td>`:''}</tr>${acikAyak===k.id+'|'+g.no?_vcAyakDzHtml(k,g):''}`).join('')}</tbody></table></div>`
       :`<div class="vc-kucuk">${k.tur==='urun'?'Henüz açılım yapılmadı — otel satırı yok.'+(DZ?` <button type="button" class="vc-btn" data-ayak-ekle-bos onclick="vcAyakEkle('${esc(k.id)}')">+ Otel satırı</button>`:''):'Otel satırı yok.'}</div>`;
     // aynı uyarı tekrar etmez (G-027 §0c-2)
@@ -25154,7 +25161,7 @@ function vcCiz(){
   let nsRozet=''; try{ const kay=(getRezv()||[]).filter(r=>r&&M.kayitIds.includes(r.id)); const r=kay.find(x=>_nsRezvRozetIc(x)); if(r) nsRozet=_nsRezvRozet(r); }catch(e){}
   const kisiSatir=M.kisiler.map(p=>`<tr${p.iptal?' class="vc-iptal"':''}><th scope="row">${p.sira}</th><td>${esc(p.unvan)}</td><td>${esc(p.soyad)}</td><td>${esc(p.ad)}</td>
     <td>${p.dogum?_fmtDateTR(p.dogum):'<span class="vc-eksik">eksik</span>'}</td><td>${p.yas===''?'':p.yas}</td><td>${esc(p.milliyet)}</td><td>${_vcHavaSalt(p,'gelis')}</td><td>${_vcHavaSalt(p,'donus')}</td><td data-kisi-oda>${_vcKisiOdaH(p)}</td>
-    <td>${p.kartlar.map(x=>(x.iptal&&!p.iptal)?'<s title="bu kartta iptal">'+x.no+'</s>':x.no).join(' · ')}${p.iptal?' '+_vcChip('iptal'+(p.iptalTarihi?' '+_vcKisaT(p.iptalTarihi):''),'ipt'):''}${p.noShow?' <span class="ns-rozet">NO-SHOW</span>':''}${p.celiski?' '+_vcChip('doğum çelişiyor','sor'):''}${_vcKisiAyakH(p)}</td><td data-kisi-onc>${_vcOncH(M,p,_vcKisiKaynak(p),false)}</td></tr>`).join('');
+    <td>${p.kartlar.map(x=>(x.iptal&&!p.iptal)?'<s title="bu kartta iptal">'+x.no+'</s>':x.no).join(' · ')}${p.iptal?' '+_vcChip('iptal'+(p.iptalTarihi?' '+_vcKisaT(p.iptalTarihi):''),'ipt'):''}${p.noShow?' <span class="ns-rozet">NO-SHOW</span>':''}${p.celiski?' '+_vcChip('doğum çelişiyor','sor'):''}${_vcKisiAyakH(p)}${_nsRezvDugmeH(p)}</td><td data-kisi-onc>${_vcOncH(M,p,_vcKisiKaynak(p),false)}</td></tr>`).join('');
   // şerit
   const S=M.serit;
   const seritRozet=S.kiyasSay>1?(S.sorun.length?S.sorun.map(s=>_vcChip((s.tip==='bosluk'?s.gece+' gece boşluk':s.gece+' gece çakışma')+' · '+_vcKisaT(s.bas)+'–'+_vcKisaT(s.bit),'sor')).join(' '):_vcChip('Boşluk yok · çakışma yok','ok')):'';
@@ -25306,11 +25313,12 @@ function _vcKisiNorm(f,v){ v=String(v==null?'':v).trim();
   if(f==='gelis'||f==='donus'||f==='milliyet') return v.toUpperCase();
   return v; }
 // Aynı otel + oda + pansiyon ve tarihleri UÇ UCA gelen ayaklar tek satır (G-027 §0c-1). Veri değişmez; yalnız gösterim ve toplu düzenleme.
-function _vcAyakGruplar(ayaklar){
+// G-143 D: taslaktaki yeni kopya (_vcT.kopya: kart kimliği → kopya no) tarihi düzeltilene kadar aslıyla birleşmez, ayrı satırda durur.
+function _vcAyakGruplar(ayaklar){ const kop=a=>(_vcT&&_vcT.kopya&&_vcT.kopya[a.kid])||0;
   const G=[]; (ayaklar||[]).forEach(a=>{ const s=G[G.length-1]; const son=s&&s.ay[s.ay.length-1];
-    if(son&&a.otel&&son.otel===a.otel&&son.oda===a.oda&&son.pansiyon===a.pansiyon&&son.bitis&&son.bitis===a.giris&&!!son.uzatma===!!a.uzatma) s.ay.push(a); else G.push({ay:[a]}); });
+    if(son&&a.otel&&son.otel===a.otel&&son.oda===a.oda&&son.pansiyon===a.pansiyon&&son.bitis&&son.bitis===a.giris&&!!son.uzatma===!!a.uzatma&&kop(son)===kop(a)) s.ay.push(a); else G.push({ay:[a]}); });
   return G.map((g,i)=>{ const A=g.ay, a0=A[0]; const tek=f=>{ const S=[...new Set(A.map(f))]; return S.length===1?S[0]:null; };
-    return {no:i,ay:A,kids:A.map(a=>a.kid),otel:a0.otel,otelYok:a0.otelYok,tanimsiz:A.some(a=>a.tanimsiz),uzatma:a0.uzatma,sehir:tek(a=>a.sehir)||'',yildiz:tek(a=>a.yildiz)||'',
+    return {no:i,ay:A,kids:A.map(a=>a.kid),kopya:!!kop(a0),otel:a0.otel,otelYok:a0.otelYok,tanimsiz:A.some(a=>a.tanimsiz),uzatma:a0.uzatma,sehir:tek(a=>a.sehir)||'',yildiz:tek(a=>a.yildiz)||'',
       giris:a0.giris,gece:A.reduce((t,a)=>t+(+a.gece||0),0),oda:a0.oda,odaGor:a0.odaGor||'',odaFark:a0.odaFark||'',odaYok:!!a0.odaYok,pansiyon:a0.pansiyon,konf:tek(a=>a.konf),iptBil:tek(a=>a.iptBil||'')||'',iptBilTarih:tek(a=>a.iptBilTarih||'')||'',yeniden:A.every(a=>a.yeniden)?{konf:Math.max(...A.map(a=>a.yeniden.konf)),no:tek(a=>a.yeniden.no)||''}:null,konfNo:tek(a=>a.konfNo)||'',st:tek(a=>a.st||''),dl:A.map(a=>a.dl).filter(Boolean).sort((x,y)=>x.tarih.localeCompare(y.tarih))[0]||null,tekne:A.some(a=>a.tekne),
       alis:(function(){ if(!a0.alis) return null; const P=[...new Set(A.map(a=>a.alis.para))], K=[...new Set(A.map(a=>a.alis.kaynak))]; if(K.includes('yok')&&K.length===1) return {kaynak:'yok'}; if(P.length>1) return {kaynak:'karisik'};
         return {kaynak:K.length===1?K[0]:'karisik',tutar:Math.round(A.reduce((t,a)=>t+(a.alis.kaynak==='yok'?0:(+a.alis.tutar||0)),0)*100)/100,para:P[0],kilit:A.some(a=>a.alis.kilit),eksikN:A.filter(a=>a.alis.kaynak==='yok').length}; })()}; });
@@ -25411,13 +25419,15 @@ function vcKartSil(rid){ if(!_vcDz()) return; const r=_vcKayit(rid); if(!r) retu
 function _vcGrupIdsHam(rid){ const r=_vcKayit(rid); return r?_vcKayitlar(r).map(x=>x.id):[]; }
 // ── otel ayağı (birleşik satır) ──
 function vcAyakAc(rid,gno){ if(!_vcDz()) return; const T=_vcTBas(); const an=rid+'|'+gno; T.ayak=(T.ayak===an)?'':an; vcCiz(); }
+function _vcAyakAcKid(rid,kid){ const M=_vcModel(_vcCur), k=M&&M.kartlar.find(x=>x.id===rid), g=k&&_vcAyakGruplar(k.ayaklar).find(x=>x.kids.includes(kid)); if(g) _vcTBas().ayak=rid+'|'+g.no; }
 function _vcAyakKartlar(rid,gno,yaz){ const M=_vcModel(_vcCur); const k=M&&M.kartlar.find(x=>x.id===rid); const g=k&&_vcAyakGruplar(k.ayaklar)[gno]; if(!g) return null;
   const r=yaz?_vcTas(rid):_vcKayit(rid); if(!r) return null; return {r,g,K:(r.kartlar||[]).filter(x=>g.kids.includes(x.id))}; }
 function vcAyakSet(rid,gno,f,v){ if(!_vcDz()) return; const X=_vcAyakKartlar(rid,gno,true); if(!X||!X.K.length) return; const K=X.K, r=X.r; v=String(v==null?'':v).trim();
   if(f==='otel'){ const n=t=>String(t||'').toLocaleLowerCase('tr'); const ot=_rzOteller().find(o=>n(o.ad)===n(v));
     if(v&&_rzOteller().length&&!ot) showToast('"'+v+'" otel tanımlarında yok — Rezervasyon › Oteller listesine eklersen seçimlerde çıkar',null,4500);
     K.forEach(k=>{ if(!blkAyniOtel(k.otel,ot?ot.ad:v)){ rezvSayiKonfGeri(k); delete k.blokajDisi; } /* G-140: oda sayısı onayı eski otelindi */ k.otel=ot?ot.ad:v; if(ot&&!k.sehir) k.sehir=otelYer(ot).sehir; if(ot&&!k.yildiz) k.yildiz=ot.yildiz||''; }); }
-  else if(f==='giris'){ const t=_vcTarihCoz(v); if(!t){ showToast('Tarih anlaşılmadı: "'+v+'"','error'); vcCiz(); return; } let d=t; K.forEach(k=>{ k.baslangic=d; d=_rzGun(d,+k.gece||0); }); }
+  else if(f==='giris'){ const t=_vcTarihCoz(v); if(!t){ showToast('Tarih anlaşılmadı: "'+v+'"','error'); vcCiz(); return; } let d=t; K.forEach(k=>{ k.baslangic=d; d=_rzGun(d,+k.gece||0); });
+    if(X.g.kopya){ K.forEach(k=>delete _vcT.kopya[k.id]); _vcAyakAcKid(rid,K[0].id); } } // tarih düzeltildi: not kalkar, satır açık kalır
   else if(f==='gece'){ if(K.length!==1){ showToast('Birleşik satırda gece ayak ayak değişir — satırın altındaki ayak tablosundan',null,4000); vcCiz(); return; }
     _vcAyakGeceYaz(r,K[0],v); } // rzKGece ile aynı: sonraki kartların tarihi kayar (G-125: ortak — ayak ayak düzenleme de aynısını çağırır)
   else if(f==='pansiyon'){ K.forEach(k=>{ k.pansiyon=v; k.pansKaynak='elle'; }); }
@@ -25549,7 +25559,7 @@ function _vcKisiDzHtml(M){ const BL=_vcBolumL(); // G-134: bölünmüş seferde 
       <label class="vc-dzal"><span>Operatörün bildirdiği dönüş uçuşu</span><input class="vc-in" data-fk="k-${key}-opd" value="${esc(_vcUcusGor(P,'d'))}" ${_vcUcusBilgi(P,'d')} style="width:110px" maxlength="12" onchange="vcOpUcus(${P.sira},'d',this.value)"></label>
       ${d.opNot?`<div class="vc-dzal"><span>Not (kayıttaki beyan)</span><div class="vc-deger" data-kisi-not>${esc(d.opNot)}</div></div>`:''}
       <span class="vc-dz-btn"><button type="button" class="vc-btn" data-ayr-tamam onclick="vcKisiAyrKapat()">Tamam</button></span></div></td></tr>`:'';
-    return `<tr data-mk="${esc(mk)}"${P&&P.iptal?' class="vc-iptal vc-iptal-dz"':''}><th scope="row">${sira||'＋'}</th>${hucre}<td data-kisi-oda>${P?_vcKisiOdaH(P):''}</td><td>${kart}${pasH}</td>${bolTd}<td data-kisi-onc>${P?_vcOncH(M,P,d.kay,true):''}</td><td class="vc-kis-btn">${P?`<button type="button" class="vc-mini" title="${P.iptal?'İptali geri al':'Kişiyi iptal et'}" onclick="vcKisiIptal('${key}',${P.iptal?'false':'true'})">${P.iptal?'↺':'⊘'}</button><button type="button" class="vc-mini" data-kisi-menu="${P.sira}" title="Diğer işler: tek karttan çıkar · operatörün bildirdiği uçuş · gelişi / dönüşü kullanmıyor · sil" aria-label="${esc([P.soyad,P.ad].filter(Boolean).join(' '))} — diğer işler" onclick="vcKisiMenu(${P.sira})">⋯</button>`:`<button type="button" class="vc-mini" title="Kişiyi sil" onclick="vcKisiSil('${key}')">🗑</button>`}</td></tr>${ayr}`; };
+    return `<tr data-mk="${esc(mk)}"${P&&P.iptal?' class="vc-iptal vc-iptal-dz"':''}><th scope="row">${sira||'＋'}</th>${hucre}<td data-kisi-oda>${P?_vcKisiOdaH(P):''}</td><td>${kart}${pasH}</td>${bolTd}<td data-kisi-onc>${P?_vcOncH(M,P,d.kay,true):''}</td><td class="vc-kis-btn">${P?`<button type="button" class="vc-mini" title="${P.iptal?'İptali geri al':'Kişiyi iptal et'}" onclick="vcKisiIptal('${key}',${P.iptal?'false':'true'})">${P.iptal?'↺':'⊘'}</button><button type="button" class="vc-mini" data-kisi-menu="${P.sira}" title="Diğer işler: tek karttan çıkar · operatörün bildirdiği uçuş · gelmedi (no-show) · gelişi / dönüşü kullanmıyor · sil" aria-label="${esc([P.soyad,P.ad].filter(Boolean).join(' '))} — diğer işler" onclick="vcKisiMenu(${P.sira})">⋯</button>`:`<button type="button" class="vc-mini" title="Kişiyi sil" onclick="vcKisiSil('${key}')">🗑</button>`}</td></tr>${ayr}`; };
   const dolu=M.kisiler.map(P=>{ const K=_vcKisiKaynak(P); const m=K.length?_vcMusteri(K[0]):null; return satir(String(P.sira),{kay:K,unvan:P.unvan,soyad:P.soyad,ad:P.ad,dogum:P.dogum,milliyet:P.milliyet,gelis:(m&&m.gelis)||'',donus:(m&&m.donus)||'',pasaport:(m&&m.pasaport)||'',bolum:String((m&&m.grupBolum)||((_vcKayit(K[0]&&K[0].rid)||{}).grupBolum)||'01'),opNot:[...new Set(K.map(h=>String((_vcKayit(h.rid)||{}).opUcusNot||'').trim()).filter(t=>t&&t!=='Sejour aktarımı'))].join(' / ')},P.sira,P,K.length?K[0].rid+'|'+K[0].mid:'s'+P.sira); }).join('');
   const bos=_vcBosKisiler().map(b=>satir('b'+b.i,{unvan:b.m.unvan,soyad:'',ad:'',dogum:_vcIso(b.m.dogum),milliyet:b.m.milliyet,hm:b.m,hr:_vcKayit(b.b.kaynak[0].rid)},0,null,b.b.kaynak[0].rid+'|'+b.b.kaynak[0].mid)).join('');
   return {bolum:BL.length>0,govde:(dolu+bos)||'<tr><td colspan="13" class="vc-kucuk">Kişi girilmemiş — "+ Kişi" ile ekleyin.</td></tr>',
@@ -25953,6 +25963,7 @@ function vcKisiMenu(sira){ if(!_vcDz()) return; const M=_vcModel(_vcCur); const 
       <div class="vc-kucuk">Uçak listesindeki uçuşla çelişirse "Kayıt öncesi kontrol"de uyarı çıkar.${opNot?' Kayıttaki beyan: '+esc(opNot):''}</div></div>`
     +`<button type="button" class="msh-item" data-km="ayrinti" onclick="mSheetKapat();vcKisiAyrAc(${P.sira})">Ayrıntı: pasaport · operatörün bildirdiği uçuş</button>`
     +(P.kartlar.some(x=>!x.iptal&&(M.kartlar[x.no-1]||{}).tur==='urun')?`<button type="button" class="msh-item" data-km="tr" onclick="mSheetKapat();vcTrAc(${P.sira})">Türkiye havalimanını değiştir</button>`:'')
+    +_nsRezvMenuH(P)
     +md('g','Gelişi kullanmıyor')+md('d','Dönüşü kullanmıyor')
     +`<div class="ayk-bilgi">${B?'Geliş / dönüş işareti uçak satırında tutulur ve HEMEN yazılır (Kaydet beklemez): yolcu havalimanı transferinden düşer.':'Bu yolcu uçak listesinde bulunamadı — geliş / dönüş işareti uçak satırında tutulur.'}</div>`
     +`<button type="button" class="msh-item" data-km="sil" onclick="mSheetKapat();vcKisiSil('${key}')">Kişiyi sil</button><button type="button" class="msh-item" onclick="mSheetKapat()">Kapat</button>`; }
@@ -26243,7 +26254,7 @@ function vcAyakMenu(rid,gno){ if(!_vcDz()) return; const X=_vcAyakKartlar(rid,gn
 function rezvOtelSatirKopya(k,kayma){ const y=JSON.parse(JSON.stringify(k)); y.id=genId(); y.konfirme='Gönderilmedi'; y.konfirmeNo=''; y.konfirmeTarih=''; y.gonderimTarih=''; y.baslangic=k.baslangic?_rzGun(k.baslangic,kayma):k.baslangic;
   ['sayiKonf','blokajDisi','gonderimKim','iptalBildirim','iptalBildirimGun','iptalBildirimTarih','iptalBildirimKim','yenidenRez','yenidenOtel','oncekiKonf','oncekiKonfNo','oncekiKonfTarih','oncekiGonderim'].forEach(a=>delete y[a]); return y; }
 function vcAyakKopyala(rid,gno){ if(!_vcDz()) return; const X=_vcAyakKartlar(rid,gno,true); if(!X||!X.K.length) return; const t=X.K.reduce((a,k)=>a+(parseInt(k.gece)||0),0); const yer=X.r.kartlar.indexOf(X.K[X.K.length-1])+1;
-  X.r.kartlar.splice(yer,0,...X.K.map(k=>rezvOtelSatirKopya(k,t))); vcCiz(); showToast('Otel satırı kopyalandı — konfirme bilgisi kopyalanmadı; Kaydet\'e basınca yazılır','success',4000); }
+  const Y=X.K.map(k=>rezvOtelSatirKopya(k,t)), T=_vcTBas(); X.r.kartlar.splice(yer,0,...Y); T.kopya=T.kopya||{}; const no=Math.max(0,...Object.values(T.kopya))+1; Y.forEach(k=>{ T.kopya[k.id]=no; }); _vcAcik[rid]=true; _vcAyakAcKid(rid,Y[0].id); vcCiz(); showToast('Otel satırı kopyalandı — tarihlerini düzeltin; konfirme bilgisi kopyalanmadı; Kaydet\'e basınca yazılır','success',4000); }
 
 // ── Listeden yapıştır (Excel / mail tablosu) ──
 const _VC_YAP=[['unvan','Unvan'],['soyad','Soyad'],['ad','Ad'],['dogum','Doğum tarihi'],['milliyet','Uyruk'],['gelis','Geliş'],['donus','Dönüş'],['','— alma —']];
@@ -26251,18 +26262,22 @@ const _VC_YAP_BASLIK=[['unvan',/^(unvan|anrede|title|mr\/?s|mr\/mrs)$/],['soyad'
 let _vcYap=null; // {metin, kolon:[alan], sec:{satır:bool}} — yalnız pencere açıkken
 function _vcYapHucre(txt){ const L=String(txt||'').replace(/\r/g,'').split('\n').filter(x=>x.trim()); const tab=L.some(x=>x.includes('\t')), ayr=tab?/\t/:(L.some(x=>/[;|]/.test(x))?/[;|]/:/\s{2,}/); return L.map(x=>(tab?x:x.trim()).split(ayr).map(v=>v.trim())); }
 function _vcYapUnvanMi(v){ return !!v&&RZ_UNVANLAR.includes(_rzUnvan(v)); }
-// Sütun tahmini: başlık satırı varsa ondan; yoksa eski kartın sırası (unvan · ad · soyad · doğum · uyruk · geliş · dönüş) tutuyorsa o; o da değilse içerikten. → {kolon, baslik}
-function _vcYapTahmin(H){ const n=Math.max(0,...H.map(s=>s.length)); const bas=(H[0]||[]).map(v=>{ const t=String(v||'').toLocaleLowerCase('tr').replace(/[.:*]/g,'').trim(); const x=_VC_YAP_BASLIK.find(z=>z[1].test(t)); return x?x[0]:''; });
+// Sütun tahmini: başlık satırı varsa ondan; yoksa eski kartın sırası (unvan · ad · soyad · doğum · uyruk · geliş · dönüş) tutuyorsa o; o da değilse içerikten. → {kolon, baslik, adBelli}
+// G-143 B: adBelli = Ad ve Soyad başlık satırından tanındı. Değilse uyarı çıkar; sütunlardan yalnız biri BÜYÜK HARF ise o Soyad sayılır (ikisi de büyükse sıra değişmez).
+function _vcYapTahmin(H){ const T=_vcYapTahminHam(H), a=T.kolon.indexOf('ad'), s=T.kolon.indexOf('soyad'); T.adBelli=T.baslik&&a>=0&&s>=0; if(T.baslik||a<0||s<0) return T;
+  const buyuk=i=>{ const V=H.map(r=>String(r[i]||'').trim()).filter(v=>v.toLowerCase()!==v.toUpperCase()); return V.length?V.filter(v=>v===v.toUpperCase()).length/V.length:null; }, ab=buyuk(a), sb=buyuk(s); if(ab!=null&&sb!=null&&ab>=0.7&&sb<=0.5){ T.kolon[a]='soyad'; T.kolon[s]='ad'; } return T; }
+function _vcYapTahminHam(H){ const n=Math.max(0,...H.map(s=>s.length)); const bas=(H[0]||[]).map(v=>{ const t=String(v||'').toLocaleLowerCase('tr').replace(/[.:*]/g,'').trim(); const x=_VC_YAP_BASLIK.find(z=>z[1].test(t)); return x?x[0]:''; });
   if(bas.filter(Boolean).length>=2) return {baslik:true,kolon:Array.from({length:n},(_,i)=>bas[i]&&bas.indexOf(bas[i])===i?bas[i]:'')};
   const cog=(i,fn)=>{ const V=H.map(s=>s[i]).filter(Boolean); return V.length>0&&V.filter(fn).length*2>V.length; }; const tar=v=>/\d/.test(v)&&!!_vcTarihCoz(v,true);
-  const eski=RZ_MCOLS.slice(0,7).map(c=>c[0]); if(cog(0,_vcYapUnvanMi)&&(n<4||cog(3,v=>/\d/.test(v)))) return {baslik:false,kolon:Array.from({length:n},(_,i)=>eski[i]||'')};
+  const eski=RZ_MCOLS.slice(0,7).map(c=>c[0]); if(cog(0,_vcYapUnvanMi)&&(n<4||cog(3,v=>/\d/.test(v)))&&!(n>2&&cog(2,tar))) return {baslik:false,kolon:Array.from({length:n},(_,i)=>eski[i]||'')};
   const kolon=Array(n).fill(''), koy=(i,f)=>{ if(!kolon.includes(f)) kolon[i]=f; }; for(let i=0;i<n;i++) if(cog(i,tar)) koy(i,'dogum'); else if(cog(i,_vcYapUnvanMi)) koy(i,'unvan'); else if(cog(i,v=>/^[A-Za-z]{2}$/.test(v))) koy(i,'milliyet');
   for(let i=0;i<n;i++) if(!kolon[i]&&cog(i,v=>/[^\d\s.,/-]/.test(v))) koy(i,!kolon.includes('ad')?'ad':!kolon.includes('soyad')?'soyad':!kolon.includes('gelis')?'gelis':'donus'); return {baslik:false,kolon}; }
 function _vcYapAd(ad,soyad){ return _norm(String(soyad||'').trim())+'|'+_norm(String(ad||'').trim()); }
 // metin + sütunlar → satırlar: {i, d:{alanlar}, hata:{dogum}, kayitli, bos, ekle}
 function _vcYapSatirlar(){ const Y=_vcYap; if(!Y) return []; const H=_vcYapHucre(Y.metin).slice(Y.baslik?1:0); const M=_vcModel(_vcCur); const var2=new Set(((M&&M.kisiler)||[]).map(P=>_vcYapAd(P.ad,P.soyad))); const hvL=_vcHavaKodlar(_vcHavaKay(_vcGrupIds().map(rid=>({rid}))));
   return H.map((s,i)=>{ const d={}, hata={}; Y.kolon.forEach((f,c)=>{ if(!f) return; let v=String(s[c]==null?'':s[c]).trim(); if(f==='unvan') v=_rzUnvan(v); else if(f==='dogum'){ const t=v?_vcTarihCoz(v,true):''; if(t===null) hata.dogum=v; v=t||''; } else if(f==='gelis'||f==='donus'){ const k=_vcHavaOkunur(v,f); if(k&&!hvL.includes(k)) (hata.hava=hata.hava||{})[f]=k; v=hvL.includes(k)?k:''; } d[f]=v; });
-    const bos=!(d.ad||d.soyad), kayitli=!bos&&var2.has(_vcYapAd(d.ad,d.soyad)); return {i,d,hata,bos,kayitli,ekle:!bos&&(Y.sec[i]!=null?Y.sec[i]:!kayitli)}; }); }
+    let bol=false; if(Y.kolon.includes('ad')!==Y.kolon.includes('soyad')){ const v=d.ad||d.soyad||'', x=v.indexOf(','); if(x>0){ bol=true; d.soyad=v.slice(0,x).trim(); d.ad=v.slice(x+1).trim(); } } // G-143 C: tek ad sütunu, "SOYAD, AD"
+    const bos=!(d.ad||d.soyad), kayitli=!bos&&var2.has(_vcYapAd(d.ad,d.soyad)); return {i,d,bol,hata,bos,kayitli,ekle:!bos&&(Y.sec[i]!=null?Y.sec[i]:!kayitli)}; }); }
 function vcYapistirAc(){ if(!_vcDz()) return; _vcYap={metin:'',kolon:[],baslik:false,sec:{}}; let m=document.getElementById('vcYapModal'); if(m) m.remove(); m=document.createElement('div'); m.id='vcYapModal'; m.className='rzmodal open'; m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); m.setAttribute('aria-labelledby','vcYapBas');
   m.addEventListener('keydown',e=>{ if(e.key==='Escape') vcYapistirKapat(); }); m.addEventListener('click',e=>{ if(e.target===m&&!(_vcYap&&_vcYap.metin.trim())) vcYapistirKapat(); });
   m.innerHTML=`<div class="rzbox vc-fark" style="max-width:980px"><h3 id="vcYapBas">Listeden yapıştır</h3>
@@ -26270,18 +26285,23 @@ function vcYapistirAc(){ if(!_vcDz()) return; _vcYap={metin:'',kolon:[],baslik:f
     <textarea id="vcYapMetin" class="vc-in" rows="4" style="width:100%;height:auto;margin-top:6px" oninput="vcYapMetin(this.value)"></textarea><div id="vcYapIc"></div></div>`;
   document.body.appendChild(m); _vcYapCiz(); try{ document.getElementById('vcYapMetin').focus(); }catch(e){} }
 function vcYapistirKapat(){ _vcYap=null; const m=document.getElementById('vcYapModal'); if(m) m.remove(); }
-function vcYapMetin(v){ if(!_vcYap) return; _vcYap.metin=String(v||''); const T=_vcYapTahmin(_vcYapHucre(v)); _vcYap.kolon=T.kolon; _vcYap.baslik=T.baslik; _vcYap.sec={}; _vcYapCiz(); }
+function vcYapMetin(v){ if(!_vcYap) return; _vcYap.metin=String(v||''); const T=_vcYapTahmin(_vcYapHucre(v)); _vcYap.kolon=T.kolon; _vcYap.baslik=T.baslik; _vcYap.adBelli=T.adBelli; _vcYap.sec={}; _vcYapCiz(); }
+function vcYapAdSoyad(){ if(!_vcYap) return; _vcYap.kolon=_vcYap.kolon.map(f=>f==='ad'?'soyad':(f==='soyad'?'ad':f)); _vcYap.sec={}; _vcYapCiz(); } // bütün satırlarda iki sütunun rolü; ikinci tık geri alır
 function vcYapKolon(c,f){ if(!_vcYap) return; _vcYap.kolon=_vcYap.kolon.map((x,i)=>i===c?f:(f&&x===f?'':x)); _vcYap.sec={}; _vcYapCiz(); } // bir alan tek sütunda
 function vcYapSec(i,on){ if(!_vcYap) return; _vcYap.sec[i]=!!on; _vcYapCiz(); }
 function _vcYapCiz(){ const el=document.getElementById('vcYapIc'); if(!el||!_vcYap) return; const Y=_vcYap, S=_vcYapSatirlar(), n=S.filter(s=>s.ekle).length, kN=S.filter(s=>s.kayitli).length, hN=S.filter(s=>s.hata.dogum!=null&&!s.bos).length, bN=S.filter(s=>s.bos).length; const H=_vcYapHucre(Y.metin).slice(Y.baslik?1:0);
-  const hucre=(s,f,c)=>{ if(!f) return `<td class="vc-kucuk">${esc((H[s.i]||[])[c]||'')}</td>`; if(f==='dogum'&&s.hata.dogum!=null) return `<td><input class="vc-in vc-in-kotu" readonly value="" aria-label="Doğum tarihi okunamadı: ${esc(s.hata.dogum)}" title="Okunamadı: ${esc(s.hata.dogum)} — boş eklenir" style="width:96px"></td>`; return `<td>${esc(f==='dogum'?(s.d.dogum?_fmtDateTR(s.d.dogum):''):(s.d[f]||''))}</td>`; };
-  const not=[kN?kN+' kişi zaten kayıtlı — eklemek için kutusunu işaretleyin':'',hN?hN+' doğum tarihi okunamadı — boş eklenir':'',bN?bN+' satırda ad / soyad yok — eklenmez':'',...[...new Set([].concat(...S.filter(s=>!s.bos&&s.hata.hava).map(s=>Object.values(s.hata.hava))))].sort().map(k=>k+' üründe tanımlı değil — havalimanı boş eklenir'),S.length&&!Y.kolon.includes('soyad')?'Soyad sütunu seçilmedi':''].filter(Boolean);
-  el.innerHTML=(S.length?`<div class="vc-tsar" style="max-height:44vh;overflow:auto;margin-top:10px"><table class="vc-t" id="vcYapTbl"><thead><tr><th style="width:34px"></th>${Y.kolon.map((f,c)=>`<th><select class="vc-in" data-yap-kol="${c}" aria-label="${c+1}. sütun nedir" onchange="vcYapKolon(${c},this.value)">${_VC_YAP.map(x=>`<option value="${x[0]}"${x[0]===f?' selected':''}>${x[1]}</option>`).join('')}</select></th>`).join('')}<th></th></tr></thead><tbody>
+  const hucre=(s,f,c)=>{ if(!f) return `<td class="vc-kucuk">${esc((H[s.i]||[])[c]||'')}</td>`; if(f==='dogum'&&s.hata.dogum!=null) return `<td><input class="vc-in vc-in-kotu" readonly value="" aria-label="Doğum tarihi okunamadı: ${esc(s.hata.dogum)}" title="Okunamadı: ${esc(s.hata.dogum)} — boş eklenir" style="width:96px"></td>`; if(s.bol&&(f==='ad'||f==='soyad')) return `<td data-yap-bol title="Virgülden önce soyad, sonra ad">${esc(s.d.soyad)} / ${esc(s.d.ad)}</td>`; return `<td>${esc(f==='dogum'?(s.d.dogum?_fmtDateTR(s.d.dogum):''):(s.d[f]||''))}</td>`; };
+  const not=[kN?kN+' kişi zaten kayıtlı — eklemek için kutusunu işaretleyin':'',hN?hN+' doğum tarihi okunamadı — boş eklenir':'',bN?bN+' satırda ad / soyad yok — eklenmez':'',...[...new Set([].concat(...S.filter(s=>!s.bos&&s.hata.hava).map(s=>Object.values(s.hata.hava))))].sort().map(k=>k+' üründe tanımlı değil — havalimanı boş eklenir'),S.some(s=>!s.bos&&!s.bol)&&!Y.kolon.includes('soyad')?'Soyad sütunu seçilmedi':''].filter(Boolean);
+  const adUyari=S.some(s=>!s.bos&&!s.bol)&&!Y.adBelli&&Y.kolon.some(f=>f==='ad'||f==='soyad');
+  el.innerHTML=(adUyari?`<div class="vc-uyl" id="vcYapAdUyari" style="margin-top:10px">⚠ Ad ve soyad sırasını kontrol edin <button type="button" class="vc-btn" id="vcYapDegis" style="margin-left:8px" onclick="vcYapAdSoyad()">Ad ⇄ Soyad değiştir</button></div>`:'')
+    +(S.length?`<div class="vc-tsar" style="max-height:44vh;overflow:auto;margin-top:10px"><table class="vc-t" id="vcYapTbl"><thead><tr><th style="width:34px"></th>${Y.kolon.map((f,c)=>`<th><select class="vc-in" data-yap-kol="${c}" aria-label="${c+1}. sütun nedir" onchange="vcYapKolon(${c},this.value)">${_VC_YAP.map(x=>`<option value="${x[0]}"${x[0]===f?' selected':''}>${x[1]}</option>`).join('')}</select></th>`).join('')}<th></th></tr></thead><tbody>
       ${S.map(s=>`<tr data-yap="${s.i}"${s.ekle?'':' style="color:var(--muted)"'}><td><input type="checkbox" aria-label="${s.i+1}. satırı ekle" ${s.ekle?'checked':''} ${s.bos?'disabled':''} onchange="vcYapSec(${s.i},this.checked)"></td>${Y.kolon.map((f,c)=>hucre(s,f,c)).join('')}<td>${s.kayitli?_vcChip('kayıtlı','mavi'):''}</td></tr>`).join('')}</tbody></table></div>`:'')
     +(not.length?`<div class="vc-uyl" id="vcYapNot" style="margin-top:10px">${not.map(x=>'<div>⚠ '+esc(x)+'</div>').join('')}</div>`:'')
     +`<div class="vc-fark-alt"><span class="vc-kucuk">${S.length?'Sütunun ne olduğu yanlışsa başlığından değiştirin. Kişiler taslağa eklenir; Kaydet\'e basınca yazılır.':''}</span><span><button type="button" class="vc-btn" onclick="vcYapistirKapat()">Vazgeç</button> <button type="button" class="vc-btn vc-btn-ana" id="vcYapEkle" onclick="vcYapEkle()"${n?'':' disabled'}>${n} kişiyi ekle</button></span></div>`; }
 // Kişi her aktif karta ve o kartların bütün satırlarına girer ("+ Kişi" ile aynı kural)
-function vcYapEkle(){ if(!_vcDz()||!_vcYap) return; const S=_vcYapSatirlar().filter(s=>s.ekle); if(!S.length) return; let ids=_vcGrupIds().filter(id=>{ const r=_vcKayit(id); return r&&r.durum!=='iptal'; }); if(!ids.length) ids=_vcGrupIds();
+function vcYapEkle(onayli){ if(!_vcDz()||!_vcYap) return; const S=_vcYapSatirlar().filter(s=>s.ekle); if(!S.length) return;
+  if(onayli!==true&&S.every(s=>!s.d.soyad)){ showConfirm('⚠️','Soyad sütunu yok','Soyad sütunu yok – yine de eklensin mi? '+S.length+' kişinin yazısı Ad alanına girer, Soyad boş kalır.','Yine de ekle',()=>vcYapEkle(true)); return; }
+  let ids=_vcGrupIds().filter(id=>{ const r=_vcKayit(id); return r&&r.durum!=='iptal'; }); if(!ids.length) ids=_vcGrupIds();
   ids.forEach(id=>{ const r=_vcTas(id); if(!r) return; S.forEach(s=>{ const m=Object.assign(_rzYeniM(),s.d), pkH=_havaPkg(r), hL=havaListe(pkH); ['gelis','donus'].forEach(f=>{ const k=m[f]; m[f]=''; if(k&&hL.includes(k)) kisiHavaSec(m,f,k,pkH); }); (r.musteriler=r.musteriler||[]).push(m); (r.kartlar||[]).forEach(k=>(k.uyeler=k.uyeler||[]).push(m.id)); }); });
   vcYapistirKapat(); vcCiz(); showToast(S.length+' kişi eklendi — Kaydet\'e basınca yazılır','success',4000); }
 // ── C-11 (alan sayımı): otel satırının ALIŞ DÖKÜMÜ — eski kartın alış bloğu, SALT OKUNUR (hesap _rzKartAlis / _rzKartAlisHesap / _sjAlisKarsilastir; burada hesap yok).
@@ -26391,6 +26411,45 @@ function sjOnizExcel(){ if(!_sjOn) return; const wb=XLSX.utils.book_new(), n=_sj
 function _sjOnizEskidi(){ const P=_sjOn.PL, L=getRezv()||[]; return L.length!==P.once.size||L.some(r=>!P.once.has(r.id)||(P.eslesen.has(r.id)&&JSON.stringify(r)!==P.once.get(r.id))); }
 function sjOnizUygula(){ if(!_sjOn) return; const {f,sec}=_sjOn; if(_sjOnizEskidi()){ sjOnizKapat(); showToast('Kayıtlar bu arada değişti — ön izleme yenileniyor, tekrar bakın','error',6000); sjOnizBasla(f); return; }
   const KR=_sjKararYeni(); sec.forEach(id=>KR.satis.add(id)); sjOnizKapat(); _rzSejourOku(f,null,KR); }
+// ═══ G-143 A: REZERVASYON EKRANINDAN NO-SHOW — Kişiler › ⋯ › "Gelmedi (no-show)" / "No-show'u geri al" ═══
+// Rehberin yazdığı AYNI deftere yazılır (rehber/262 _nsOlustur, rehbildirim tur:'noshow'); ikinci alan yok. Rezervasyon kaydına, taslağa, pax'a DOKUNMAZ; hemen yazılır (Kaydet beklemez).
+let _nsRz=null; // {ana:{rid,mid}, hepsi, yer, not} — yalnız pencere açıkken; kişi kimlikle tutulur
+function _nsRezvYetki(){ return ['yonetici','rezervasyon','operasyon'].includes(_nsRol()); }
+// KAYITLI (taslak değil) rezervasyondaki aktif yolcu → {r,m} | null: no-show voucher + ad ile eşleşir, kaydedilmemiş ada bildirim açılmaz
+function _nsRezvKisi(rid,mid){ const r=(getRezv()||[]).find(x=>x&&x.id===rid); if(!r||r.durum==='iptal'||!String(r.voucher||'').trim()) return null; const m=(r.musteriler||[]).find(x=>x&&x.id===mid); return (m&&!m.iptal&&!m.noname&&String((m.ad||'')+(m.soyad||'')).trim())?{r,m}:null; }
+// ekrandaki kişi → kayıttaki yeri: ürün kartı önce, sonra en erken kalkış. Taslakta adı ya da voucher'ı değişmişse kayıtlı karşılığı yok sayılır.
+function _nsRezvYer(P){ if(!P||P.iptal) return null; const v=String((_vcKayit(_vcCur)||{}).voucher||'').trim();
+  const L=_vcKisiKaynak(P).map(h=>_nsRezvKisi(h.rid,h.mid)).filter(x=>x&&String(x.r.voucher).trim()===v&&_tdAdTok(x.m.soyad,x.m.ad)===_tdAdTok(P.soyad,P.ad));
+  return L.sort((a,b)=>((a.r.tip==='urun'?0:1)-(b.r.tip==='urun'?0:1))||String(a.r.kalkis||'').localeCompare(String(b.r.kalkis||'')))[0]||null; }
+// GERİ ALINMAMIŞ bildirim (açık ya da işlendi); rehberin listesi asıl voucher'ı kullanmış olabilir
+function _nsRezvKayit(x){ let b=null; [...new Set([x.r.voucher,x.r.asilVoucher].map(v=>String(v||'').trim()).filter(Boolean))].forEach(v=>{ const k=_nsYolcuKayit(v,x.m.soyad,x.m.ad,x.r.kalkis||''); if(k&&(!b||(_nsAcik(k)&&!_nsAcik(b)))) b=k; }); return b; }
+function _nsRezvMenuH(P){ if(!_nsRezvYetki()||!P||P.iptal) return ''; const x=_nsRezvYer(P);
+  if(!x) return `<button type="button" class="msh-item" data-km="noshow" disabled>Gelmedi (no-show) <span class="vc-kucuk">· önce rezervasyonu kaydedin (ad ve voucher kayıtlı olmalı)</span></button>`;
+  const k=_nsRezvKayit(x); if(!k) return `<button type="button" class="msh-item" data-km="noshow" onclick="nsRezvAcPencere(${P.sira})">Gelmedi (no-show)</button>`;
+  const kim=_nsBildirenAd(k), ne=[kim+' bildirdi',_nsSaat(k.zaman),_nsYerAd(k.yer),k.not].filter(Boolean).join(' · ');
+  if(_nsGeriAlYetki(k)) return `<button type="button" class="msh-item" data-km="noshowGeri" onclick="mSheetKapat();nsGeriAl('${esc(k.id)}')">No-show'u geri al <span class="vc-kucuk">· ${esc(ne)}${(k.yolcular||[]).length>1?' · '+k.yolcular.length+' yolcunun bildirimi birlikte geri alınır':''}</span></button>`;
+  return `<div class="msh-item" data-km="noshowVar">No-show bildirilmiş <span class="vc-kucuk">· ${esc(ne)} · ${_nsAcik(k)?esc(kim)+' bildirdi – operasyon / yönetici geri alır':'işlendi olarak kapatıldı – geri alınamaz'}</span></div>`; }
+// Rezervasyonu yalnız görüntüleyen operasyon rolü: ⋯ yalnız no-show işini açar
+function _nsRezvDugmeH(P){ return (!_vcDz()&&_nsRezvYetki()&&!P.iptal)?` <button type="button" class="vc-mini" data-ns-menu="${P.sira}" title="Gelmedi (no-show)" aria-label="${esc([P.soyad,P.ad].filter(Boolean).join(' '))} — no-show" onclick="nsRezvMenu(${P.sira})">⋯</button>`:''; }
+function nsRezvMenu(sira){ if(!_nsRezvYetki()) return; const M=_vcModel(_vcCur), P=M&&M.kisiler[sira-1]; if(!P||P.iptal) return; _mSheetKur([P.soyad,P.ad].filter(Boolean).join(' ')||'Kişi').innerHTML=_nsRezvMenuH(P)+'<button type="button" class="msh-item" onclick="mSheetKapat()">Kapat</button>'; }
+function nsRezvAcPencere(sira){ if(!_nsRezvYetki()) return; const M=_vcModel(_vcCur), P=M&&M.kisiler[sira-1], x=P&&_nsRezvYer(P); if(!x||_nsRezvKayit(x)) return;
+  _nsRz={ana:{rid:x.r.id,mid:x.m.id},hepsi:false,yer:'varis',not:''}; _mSheetKur('Gelmedi (no-show) – '+[x.m.soyad,x.m.ad].filter(Boolean).join(' ')); _nsRezvCiz(); }
+// bildirilecek yolcular (kayıttan, bildirimi olmayanlar): tek kişi ya da voucher'ın iptal olmayan bütün yolcuları; aynı ad bir kez
+function _nsRezvSecilen(hepsi){ if(!_nsRz) return []; const a=_nsRezvKisi(_nsRz.ana.rid,_nsRz.ana.mid); if(!a) return []; if(!hepsi) return _nsRezvKayit(a)?[]:[a];
+  const gor=new Set(), L=[]; _vcKayitlar(a.r).map(y=>(getRezv()||[]).find(z=>z&&z.id===y.id)).filter(y=>y&&String(y.voucher||'').trim()===String(a.r.voucher).trim())
+    .sort((p,q)=>((p.tip==='urun'?0:1)-(q.tip==='urun'?0:1))||String(p.kalkis||'').localeCompare(String(q.kalkis||''))).forEach(r=>(r.musteriler||[]).forEach(m=>{ const x=m&&_nsRezvKisi(r.id,m.id); if(!x) return; const t=_tdAdTok(m.soyad,m.ad); if(gor.has(t)) return; gor.add(t); if(!_nsRezvKayit(x)) L.push(x); }));
+  return L; }
+function _nsRezvCiz(){ const g=document.getElementById('mshGovde'); if(!g||!_nsRz) return; const ni=document.getElementById('nsRzNot'); if(ni) _nsRz.not=ni.value; const T=_nsRezvSecilen(true), n=_nsRezvSecilen(_nsRz.hepsi).length;
+  g.innerHTML=`<div class="msh-baslik">Nerede?</div><div style="display:flex;gap:8px">${[['varis','Varış'],['otel','Otel'],['tur','Tur günü']].map(y=>`<button type="button" class="ns-yer${_nsRz.yer===y[0]?' on':''}" data-ns-yer="${y[0]}" aria-pressed="${_nsRz.yer===y[0]}" onclick="nsRezvAyar('yer','${y[0]}')">${y[1]}</button>`).join('')}</div>
+    ${T.length>1?`<label class="msh-item" style="cursor:pointer;margin-top:10px"><input type="checkbox" id="nsRzHepsi"${_nsRz.hepsi?' checked':''} onchange="nsRezvAyar('hepsi',this.checked)"> Voucher'ın tamamı <span class="vc-kucuk">· ${T.length} yolcu</span></label>`:''}
+    <input id="nsRzNot" class="vc-in" placeholder="Not (isteğe bağlı)" aria-label="Not" maxlength="300" value="${esc(_nsRz.not)}" style="width:100%;height:42px;margin-top:10px;box-sizing:border-box">
+    <div class="vc-kucuk" style="margin:8px 4px">Hemen yazılır (Kaydet beklemez); operasyon ve uçak ekibine düşer. Rezervasyon iptal olmaz, kişi sayısı, transfer ve uçak listesi değişmez.</div>
+    <button type="button" class="vc-btn vc-btn-ana" id="nsRzKaydet" style="width:100%;height:44px" onclick="nsRezvKaydet()"${n?'':' disabled'}>Gelmedi olarak bildir (${n} yolcu)</button><button type="button" class="msh-item" onclick="mSheetKapat()">Vazgeç</button>`; }
+function nsRezvAyar(f,v){ if(!_nsRz) return; _nsRz[f]=v; _nsRezvCiz(); }
+function nsRezvKaydet(){ if(!_nsRezvYetki()||!_nsRz) return; const ni=document.getElementById('nsRzNot'); if(ni) _nsRz.not=ni.value; const L=_nsRezvSecilen(_nsRz.hepsi); if(!L.length){ mSheetKapat(); _nsRz=null; showToast('Bu yolcu için zaten bildirim var ya da kayıt değişti','error',4500); return; }
+  const G=new Map(); L.forEach(x=>{ const b=String(x.m.grupBolum||x.r.grupBolum||'01'), a=(x.r.pkgId||'')+'|'+(x.r.kalkis||'')+'|'+b; const g=G.get(a)||{r:x.r,b,K:[]}; g.K.push(x.m); G.set(a,g); }); // sefer + bölüm başına bir kayıt (rehber kendi bölümünü görür)
+  let n=0, hata=''; G.forEach(g=>{ const pk=getPackages().find(p=>p.id===g.r.pkgId)||{}; const s=_nsOlustur({pkgId:g.r.pkgId||'',kalkis:g.r.kalkis||'',bolum:g.b,voucher:g.r.voucher,kod:pk.paketKodu||g.r.urunKod||'',yer:_nsRz.yer,not:_nsRz.not,yolcular:g.K.map(m=>({ad:m.ad||'',soyad:m.soyad||'',musteriId:m.id}))}); if(s.hata) hata=s.hata; else n+=s.kayit.yolcular.length; });
+  mSheetKapat(); _nsRz=null; _nsYenile(); showToast(n?n+' yolcu için no-show bildirildi — operasyon ve uçak ekibine düştü':hata,n?'success':'error',5000); }
 // ═══ G-113: REZERVASYON YAZMA YETKİSİ — düğmelerin arkasındaki tek kapı ═══
 // Rezervasyon verisini değiştiren HER kullanıcı işi burada adıyla durur ve aynı sorudan geçer: rezvYazabilir() (cekirdek/170 — _acl('rezervasyon')==='e').
 // Yetkisiz rolde iş doğrudan çağrılsa da çalışmaz, "bu işi yapmaya yetkin yok" der. Listeye yeni iş eklemek = adını buraya yazmak.
@@ -28814,10 +28873,10 @@ function _nsYeniSay(){ if(!_nsGorebilir()) return 0; return _nsListe().filter(k=
 // G-021 (Telegram / giden kutusu) için TEK kanca: no-show kaydı oluştuğunda çağrılır. Şimdilik BOŞ.
 function _bildirimOlay(tur,kayit){ /* G-021: giden kutusuna yazacak */ }
 
-// ── yetki: bildirimi yalnız rehber (kendi turunun yolcusu) ve yönetici oluşturur ──
+// ── yetki: rehber (kendi turunun yolcusu), yönetici; G-143: rezervasyon ve operasyon da rezervasyon ekranından (rezervasyon/255) ──
 function _nsBildirYetki(pkgId,kalkis,bolum){
   const rol=_nsRol();
-  if(rol==='yonetici') return true;
+  if(rol==='yonetici'||rol==='rezervasyon'||rol==='operasyon') return true;
   if(rol!=='rehber') return false;
   try{
     const T=_rehbTurlar().filter(t=>{ const S=(t.uyeSeferler&&t.uyeSeferler.length)?t.uyeSeferler:[{pkgId:t.pkgId,kalkis:t.kalkis}]; return S.some(s=>s.pkgId===pkgId&&s.kalkis===kalkis); });
@@ -28830,10 +28889,11 @@ function _nsBildirYetki(pkgId,kalkis,bolum){
 }
 function _nsGeriAlYetki(k){
   if(!k||!_nsAcik(k)) return false; // operasyon işleme koyduysa (işlendi) geri alınamaz
-  const rol=_nsRol();
-  if(rol==='yonetici') return true;
+  const rol=_nsRol(), em=(sbUser&&sbUser.email)||'';
+  if(rol==='yonetici'||rol==='operasyon') return true;
+  if(rol==='rezervasyon') return (k.bildiren||{}).rol==='rezervasyon'&&!!em&&_rehbNrm(k.email)===_rehbNrm(em); // G-143: yalnız kendi açtığını
   if(rol!=='rehber') return false;
-  const em=(sbUser&&sbUser.email)||''; const ad=_rehbBen();
+  const ad=_rehbBen();
   return !!((k.email&&em&&_rehbNrm(k.email)===_rehbNrm(em))||(ad&&_rehbNrm(k.rehberAd)===_rehbNrm(ad)));
 }
 // ── kayıt işlemleri (yalnız rehbildirim defterine yazar) ──
@@ -28932,7 +28992,7 @@ function _nsRezvBul(k){
 }
 // ── gösterim ──
 function _nsSaat(iso){ try{ const d=new Date(iso); if(isNaN(d)) return ''; const p=n=>('0'+n).slice(-2); const gun=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); const s=p(d.getHours())+':'+p(d.getMinutes()); return gun===_opsToday()?s:(_fmtDateTR(gun).slice(0,5)+' '+s); }catch(e){ return ''; } }
-function _nsBildirenAd(k){ return ((k.bildiren||{}).rol&&(k.bildiren||{}).rol!=='rehber')?'yönetici':'rehber'; }
+function _nsBildirenAd(k){ const r=(k.bildiren||{}).rol; return (!r||r==='rehber')?'rehber':({rezervasyon:'rezervasyon',operasyon:'operasyon'})[r]||'yönetici'; }
 function _nsRozet(k,kisa){ // kisa: dar hücre (uçak listesi satırı) — ayrıntı ipucunda
   const acik=_nsAcik(k);
   const tip='No-show bildirimi · '+_nsBildirenAd(k)+(k.rehberAd?' ('+k.rehberAd+')':'')+' · '+_nsSaat(k.zaman)+(_nsYerAd(k.yer)?' · '+_nsYerAd(k.yer):'')+(k.not?' · '+k.not:'')+(acik?'':' · işlendi'+((k.islem&&k.islem.not)?': '+k.islem.not:''));
@@ -28998,7 +29058,7 @@ function _nsBantIc(ekran,mod){ // mod 'veri': Operasyon › Bugün "Benim günü
   if(mod==='veri') return {acik:acik.length,yeni,kapali:kapali.length,acikHtml:acik.map(satir).join(''),kapaliHtml:kapali.map(satir).join('')};
   return `<div class="ns-kart${acik.length?'':' sakin'}">
     <div class="ns-baslik">🚫 No-show bildirimleri${acik.length?` (${yeni} yeni${acik.length!==yeni?' · '+acik.length+' açık':''})`:' — açık bildirim yok'}
-      <span style="font-weight:500;font-size:.7rem;color:var(--muted)">rehber "gelmedi" dedi · sayılar / rezervasyon kendiliğinden değişmez</span>
+      <span style="font-weight:500;font-size:.7rem;color:var(--muted)">"gelmedi" bildirildi · sayılar / rezervasyon kendiliğinden değişmez</span>
       ${kapali.length?`<a href="javascript:void 0" onclick="window._nsKapaliGoster=!window._nsKapaliGoster;_nsYenile()" style="margin-left:auto;font-size:.7rem;font-weight:600">${kGoster?'kapananları gizle':'son 7 günde kapanan: '+kapali.length}</a>`:''}</div>
     ${acik.map(satir).join('')}${kGoster?kapali.map(satir).join(''):''}</div>`;
 }
@@ -29019,6 +29079,7 @@ function _nsYenile(hafif){ // hafif: yalnız rozet + bantlar (çekim ortasında 
   try{ const bg=document.getElementById('benimGunum'), ae0=document.activeElement; if(bg&&typeof benimGunumHtml==='function'&&!(ae0&&bg.contains(ae0)&&/INPUT|SELECT|TEXTAREA/.test(ae0.tagName))){ const t=document.createElement('div'); t.innerHTML=benimGunumHtml(); bg.replaceWith(t.firstElementChild); } }catch(e){}
   try{ document.querySelectorAll('.ns-rzrozet').forEach(el=>{ const r=(getRezv()||[]).find(x=>x.id===el.getAttribute('data-rid')); el.innerHTML=r?_nsRezvRozetIc(r):''; }); }catch(e){}
   try{ const gor=_nsGorebilir(); document.querySelectorAll('.ns-satir').forEach(el=>{ const k=gor?_nsYolcuKayit(el.getAttribute('data-v'),el.getAttribute('data-s'),el.getAttribute('data-a'),el.getAttribute('data-k')):null; el.innerHTML=k?_nsRozet(k,true)+' ':''; }); }catch(e){}
+  try{ if(!hafif) vcHavaTazele(); }catch(e){} // G-143: açık rezervasyon ekranı (rozet + fiyat özeti); kutuya yazılırken çizilmez
   try{
     const ae=document.activeElement; const yaziyor=!!(ae&&ae!==document.body&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName));
     const ap=(document.querySelector('.page.active')||{}).id;
@@ -29032,7 +29093,7 @@ function _nsYenile(hafif){ // hafif: yalnız rozet + bantlar (çekim ortasında 
 function _nsYeniUyari(y){
   try{ if(!_nsMi(y)||_nsDurum(y)!=='yeni'||!_nsGorduYetki()) return;
     const pk=getPackages().find(p=>p.id===y.pkgId)||{};
-    showToast('🚫 No-show bildirimi: '+(y.rehberAd||'rehber')+' — '+(pk.paketKodu||y.kod||'')+' · '+(y.voucher||'')+' · '+(y.yolcular||[]).length+' yolcu','error',8000);
+    showToast('🚫 No-show bildirimi: '+(y.rehberAd||_nsBildirenAd(y))+' — '+(pk.paketKodu||y.kod||'')+' · '+(y.voucher||'')+' · '+(y.yolcular||[]).length+' yolcu','error',8000);
   }catch(e){}
 }
 // ── kısayollar (bildirim rezervasyonu / listeyi değiştirmez; yalnız ilgili kaydı açar) ──
@@ -29955,7 +30016,7 @@ function benimGunumHtml(){
   const L=benimGunum(); const A=window._bgAcik||{};
   // Rötuş (21:20): no-show bildirimleri ayrı kutu değil — açık bildirim varsa İŞ SATIRI (ayrıntıda bugünkü düğmeler aynen); kapananlar kartın altında küçük gri satır
   let NS=null; try{ NS=_nsBantIc('ops','veri'); }catch(e){} const nsAcik=!!(NS&&NS.acik), nsDet=nsAcik&&A.noshow!==false;
-  const nsSatir=nsAcik?'<div class="tk" data-bg="noshow"><div class="n l">'+NS.acik+'</div><div><b>No-show bildirimi</b><span>Rehber "gelmedi" dedi'+(NS.yeni?' · '+NS.yeni+' yeni':'')+' · sayılar ve rezervasyon kendiliğinden değişmez <a class="bg-ayr" role="button" tabindex="0" aria-expanded="'+(nsDet?'true':'false')+'" onclick="bgNsTog()">'+(nsDet?'Ayrıntıyı gizle':'Ayrıntı')+'</a></span></div>'
+  const nsSatir=nsAcik?'<div class="tk" data-bg="noshow"><div class="n l">'+NS.acik+'</div><div><b>No-show bildirimi</b><span>"Gelmedi" bildirildi'+(NS.yeni?' · '+NS.yeni+' yeni':'')+' · sayılar ve rezervasyon kendiliğinden değişmez <a class="bg-ayr" role="button" tabindex="0" aria-expanded="'+(nsDet?'true':'false')+'" onclick="bgNsTog()">'+(nsDet?'Ayrıntıyı gizle':'Ayrıntı')+'</a></span></div>'
     +'<button type="button" class="btn btn-outline btn-sm" onclick="bgNsTog()">'+(nsDet?'Kapat':'Aç')+'</button></div>'+(nsDet?'<div class="bg-det bg-ns" data-bg-det="noshow">'+NS.acikHtml+'</div>':''):'';
   const nsKapali=(NS&&NS.kapali)?'<div class="bg-nsk"><a role="button" tabindex="0" onclick="window._nsKapaliGoster=!window._nsKapaliGoster;_nsYenile()">'+(window._nsKapaliGoster?'Kapanan no-show bildirimlerini gizle':'Son 7 günde kapanan no-show: '+NS.kapali)+'</a></div>'+(window._nsKapaliGoster?'<div class="bg-det bg-ns" data-bg-det="noshowKapali">'+NS.kapaliHtml+'</div>':''):'';
   return '<div class="card bg-kart" id="benimGunum"><div class="bg-bas"><h3>Benim günüm'+((L.length+(nsAcik?1:0))?' · '+(L.length+(nsAcik?1:0)):'')+'</h3><span>Operasyonun zamanı gelen işleri.</span></div>'
