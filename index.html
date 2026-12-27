@@ -2420,6 +2420,23 @@ body.dark table.opt th{background:#26354a;color:#cbd5e1} body.dark table.opt td{
 .eks-t .eks-s{text-align:right;white-space:nowrap}
 .eks-tikla{cursor:pointer}
 .eks-tikla:hover{background:var(--light)}
+.eks-kay{overflow-x:auto}
+#card-aktivite:has([data-pk-liste]){grid-column:1/-1!important}
+.eks-y{font-size:.72rem;color:var(--muted);font-weight:500}
+.eks-c{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:8px;background:var(--light);color:var(--navy);margin:1px 4px 1px 0;white-space:nowrap}
+.eks-c.op{background:#fff3e8;color:#9a3412}
+.eks-c.sari{background:#fef3c7;color:#92400e}
+.pk-sira{display:flex;gap:10px 14px;align-items:flex-end;flex-wrap:wrap;margin-top:8px}
+.pk-kutu{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;cursor:pointer;margin:0}
+.pk-kutu input{width:15px;height:15px;accent-color:var(--primary)}
+.pk-onay{align-self:center}
+.pkb-g{display:grid;grid-template-columns:minmax(0,1.2fr) 150px minmax(0,1.2fr);gap:12px;align-items:start;padding:9px 4px;border-top:1px solid var(--border)}
+.pkb-h{font-size:.72rem;font-weight:700;color:var(--muted)}
+.pkb-g select{width:100%;padding:6px 8px;border:1.5px solid var(--border);border-radius:8px;font:inherit;background:var(--card,#fff);color:inherit}
+.pkb-c{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;align-items:center;margin-top:6px;font-size:.74rem}
+.pkb-engel{margin:10px 0;padding:8px 12px;border-radius:9px;background:#fef2f2;color:#991b1b;font-size:.78rem}
+.pkb-engel ul{margin:4px 0 0 18px}
+@media(max-width:760px){.pkb-g{grid-template-columns:1fr}}
 .eks-bos{font-size:.78rem;color:var(--muted);padding:4px 2px 10px}
 @media(min-width:981px){
   #page-paket.ub-sekmeli .gun-ozet{display:grid;grid-template-columns:30px minmax(0,1fr) 110px minmax(120px,190px) 16px;gap:10px;align-items:center;cursor:pointer;font-size:.82rem}
@@ -4265,8 +4282,6 @@ tr.vc-kisi-ayr>td{background:var(--light);padding:10px 12px}
 .vc-trfnot .vc-in{max-width:520px}
 .vc-ayaktek{margin-top:6px}
 .vc-ayaktek table{max-width:560px;margin-top:6px}
-.vc-paket{font-size:12px;color:var(--muted)}
-.vc-paket summary{cursor:pointer}
 .vc-km-ucus,.vc-tk{display:flex;flex-direction:column;align-items:stretch;gap:6px;cursor:default}
 .vc-km-ikili{display:flex;gap:10px;flex-wrap:wrap}
 .vc-km-ikili label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
@@ -4791,6 +4806,11 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
   <!-- PAGE: ÜRÜN — operatör, yıl ve ürünler tek sayfada (G-090; urun/070 renderUrunPage çizer) -->
   <div id="page-urun" class="page">
+    <!-- G-144 rötuş i: bir kerelik kart; birleşecek ürün kalmayınca ve yetkisiz rolde gizli (yonetim/193 renderYnPaket) -->
+    <div class="card" id="ynPaketKart" style="display:none">
+      <div class="card-title"><svg class="ic"><use href="#i-ticket"/></svg> Paket listelerini birleştir <span style="font-weight:500;color:var(--muted);font-size:.7rem;margin-left:10px">Bir kerelik: ürün kartındaki ve Satış Paketleri'ndeki iki liste tek listeye iner</span></div>
+      <div id="ynPaket" style="font-size:.8rem"></div>
+    </div>
     <div id="urlKap"></div>
   </div>
 
@@ -5016,11 +5036,11 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
       </div>
     </div>
     <div class="card" id="card-aktivite">
-      <div class="card-title"><svg class="ic"><use href="#i-ticket"/></svg> Ekstra Paketler ve Aktiviteler</div>
-      <!-- v929 (G-061): tek liste (aktiviteler + satış paketleri; veri yapıları ayrı). Aktivite satırı altındaki formu açar. -->
+      <div class="card-title"><svg class="ic"><use href="#i-ticket"/></svg> Paketler</div>
+      <!-- G-144: birleşmiş / yeni üründe tek paket listesi (urun/091); birleşmemişte v929 görünümü (urun/090) -->
       <div id="ekstraListe"></div>
       <div id="aktiviteler"></div>
-      <button class="add-btn" onclick="addAktivite()">+ Aktivite Ekle</button>
+      <button class="add-btn" id="aktEkleBtn" onclick="addAktivite()">+ Aktivite Ekle</button>
     </div>
     <div class="card" id="card-oren">
       <div class="card-title"><svg class="ic"><use href="#i-map"/></svg> Ören Yerleri (Müzekart)</div>
@@ -5836,7 +5856,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v1029 · 27.12.2026';
+const APP_VER='v1039 · 27.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -6775,7 +6795,7 @@ function showPage(id, tabEl) {
     // yenilemede (sidebar tıkı değilse) son açık sefer geri yüklenir
     if(!tabEl){ try{ const lu=localStorage.getItem('dmc_lastUcak');
       if(lu){ const p=lu.split('|'); if(p[0]&&p[1]&&getPackages().some(x=>x.id===p[0])) setTimeout(()=>{ try{ucakOpen(p[0],p[1]);}catch(e){} },60); } }catch(e){} } }
-  if(id==='urun'){ if(_cloudOn&&sbRol==='rezervasyon'){ try{ _uoUrunSayfasinaCiz(); }catch(e){} } else { try{ _uoUrunSayfasiGeri(); }catch(e){} renderUrunPage(); } }
+  if(id==='urun'){ if(_cloudOn&&sbRol==='rezervasyon'){ try{ _uoUrunSayfasinaCiz(); }catch(e){} } else { try{ _uoUrunSayfasiGeri(); }catch(e){} renderUrunPage(); try{ renderYnPaket(); }catch(e){} } }
   if(id==='operasyon') opsTab(_opsTab||'anasayfa');
   if(id==='cikti') renderBackupList();
   if(id==='rezervasyon') renderRezvPage();
@@ -8807,6 +8827,7 @@ function saveCurrentPackage(auto,durumSecim){
     return false;
   }
   _urunKimlikIsaret(false);
+  { const pk=pkFormKayit(data); if(pk.dur){ if(auto!==true){ try{ urunSekmeKartGoster('card-aktivite'); }catch(e){} showToast(pk.dur,'error',7000); } return false; } if(pk.bilgi) showToast(pk.bilgi,'error',8000); } // G-144
   if(_usbTaslak){ if(auto===true) delete data.sablon; else _usbTaslak=false; } // G-033: programdan çıkan öneri otomatik kayıtla YAZILMAZ (kayıtlı şablon olduğu gibi kalır)
   // v901: yeni ürünün ilk ELLE kaydında durum sorulur (otomatik kayıt sormaz; ürün o zamana kadar bugünkü gibi durumsuz = taslak)
   if(auto!==true&&(!currentId||currentId===_urunOtoYeniId)&&!PKG_DURUMLAR[durumSecim]){ _urunDurumSor(dd=>saveCurrentPackage(false,dd)); return false; }
@@ -8919,7 +8940,7 @@ function _pkgKopyaYaz(pkg,ek){
   const pkgs=getPackages(); const now=new Date().toISOString();
   const copy={...JSON.parse(JSON.stringify(pkg)),id:genId(),createdAt:now,updatedAt:now,...(ek||{})};
   if(!urunAktifeAlir(_urunRol())&&pkgDurum(copy)==='aktif') copy.durum='taslak'; // G-106: aktife alamayan rolün kopyası taslak açılır
-  delete copy.surumler; delete copy.gonderimKaydi; // G-100: sürümler ve gönderim kaydı kopyaya geçmez (kopya hiç gönderilmemiş üründür)
+  pkKimlikYenile(copy); delete copy.surumler; delete copy.gonderimKaydi; // G-100: sürümler ve gönderim kaydı kopyaya geçmez (kopya hiç gönderilmemiş üründür)
   if(copy.sablon&&typeof copy.sablon==='object'){ copy.sablon.onay=null; delete copy.sablon.atamalar; } // G-034 P2: otel atamaları kalkışa özeldir, kopyaya geçmez
   pkgs.push(copy); setPackages(pkgs); return copy;
 }
@@ -9019,7 +9040,7 @@ function clearForm(){
   document.getElementById('gece').value=''; // G-059 (S12): yeni üründe gece ve en az katılımcı BOŞ gelir
   document.getElementById('pax').value=''; try{ mtzFormYukle(null); }catch(e){}
   document.getElementById('marginPct').value=25;
-  ucuslar=[];oteller=[];ornekOteller={};transferler=[];gunler=[];_gunAcik.clear();_aktAcik.clear();aktiviteler=[];ekstraMaliyetler=[];havalimanSuppleri=[];orenPlani=[];if(document.getElementById('orenPlani'))renderOrenPlani();
+  ucuslar=[];oteller=[];ornekOteller={};transferler=[];gunler=[];_gunAcik.clear();_aktAcik.clear();aktiviteler=[];pkFormKur({});ekstraMaliyetler=[];havalimanSuppleri=[];orenPlani=[];if(document.getElementById('orenPlani'))renderOrenPlani();
   fiyatlandirma=[];sezonlar=[];tekGiris='fark';cocukFiyatiAktif=false;_airportCalStates={};_havAcik=new Set();uzatma=_uzatmaBos(); _usbFormYukle(null);
   try{ sunumBolumler={}; gonderimKaydi=[]; sunumDili=''; }catch(e){} // G-066: Gönder kutusu burada ÇİZİLMEZ (çizim formu okur; yarı temizlenmiş formda eski tarihleri geri yazardı) — adım açılınca çizilir
   otelUrun=false; otelBebekUst=2; otelCocukUst=13; otelMaxCocuk=2; { const _oc=document.getElementById('otelUrunChk'); if(_oc)_oc.checked=false; }
@@ -9386,7 +9407,7 @@ function collectData(){
     oteller:JSON.parse(JSON.stringify(oteller)),
     transferler:JSON.parse(JSON.stringify(transferler)),
     gunler:(_gunNoDuzelt(),gunPansiyonDuzelt(JSON.parse(JSON.stringify(gunler)))), // G-123: dönüş günü pansiyonu boş
-    aktiviteler:JSON.parse(JSON.stringify(aktiviteler)),
+    aktiviteler:JSON.parse(JSON.stringify(aktiviteler)), ...pkFormOku(), // G-144
     ekstraMaliyetler:JSON.parse(JSON.stringify(ekstraMaliyetler)),
     havalimanSuppleri:JSON.parse(JSON.stringify(havalimanSuppleri)),
     orenPlani:orenPlaniDuz(orenPlani),
@@ -10265,16 +10286,17 @@ function renderOzelKalemler(){
   if(oz) oz.textContent='Hesap: kişi başı × yolcu · kişi/gece × yolcu × '+BG.not+' · oda/gece × oda × '+(BG.harici?BG.not:'gece')+' · günlük × gün (boşsa '+(g+1)+' gün) · grup sabit. Otel kaleminde her oda tipi ayrı hesaplanır.';
   el.querySelectorAll('[data-ozel-gece]').forEach(x=>{ x.textContent=BG.harici?BG.not:''; });
 }
-function addAktivite(){_aktAcik.add(aktiviteler.length);aktiviteler.push({ad:'',sure:'',fiyat:0,dahilMi:false,komTip:'',komDeg:'',aciklamaAcik:false,aciklama:'',operatoreGoster:false,operatorSatabilir:false,operatorFiyat:''});renderAktiviteler();markDirty();}
+function addAktivite(){if(_pkFormTek) return pkFormEkle(); /* G-144 */ _aktAcik.add(aktiviteler.length);aktiviteler.push({ad:'',sure:'',fiyat:0,dahilMi:false,komTip:'',komDeg:'',aciklamaAcik:false,aciklama:'',operatoreGoster:false,operatorSatabilir:false,operatorFiyat:''});renderAktiviteler();markDirty();}
 // ═══ G-061 (v929): "Ekstra paketler ve aktiviteler" tek liste — ad · tür · kim satar · fiyat (yetkiye göre). Veri yapıları AYRI kalır. ═══
 //   aktivite satırı → bugünkü aktivite formunu (hemen altta) açar. Satış paketleri ürün formunda DÜZENLENMEZ (bugün de öyle: Operasyon › Tanımlamalar › Satış Paketleri) → satırı salt okunur.
 const _aktAcik=new Set();
 function urunEkstraSatirlar(){
-  const L=(aktiviteler||[]).map((a,i)=>({tur:'aktivite',i,ad:String(a.ad||'').trim(),kim:a.dahilMi?'Fiyata dahil':(a.operatorSatabilir?'Operatör · önceden':'Rehber · yerinde'),fiyat:a.dahilMi?'':a.fiyat}));
-  const k0=currentId?getPackages().find(p=>p.id===currentId):null; const SP=(k0&&Array.isArray(k0.satisPaketleri))?k0.satisPaketleri:[]; // _spMigrate ÇAĞRILMAZ (o yazar)
-  SP.forEach((p,i)=>{ if(p&&String(p.ad||'').trim()) L.push({tur:'paket',i,ad:String(p.ad).trim(),kim:p.dahilMi?'Fiyata dahil':'Rehber · yerinde',fiyat:(p.dahilMi||p.fiyatGizli)?'':p.fiyat,para:urunSatisPara(k0),icerik:String(p.icerik||'').split(/[,;\n]/).map(x=>x.trim()).filter(Boolean).length}); });
+  const k0=currentId?getPackages().find(p=>p.id===currentId):null; const P=urunPaketleri(Object.assign({},k0||{},{aktiviteler:aktiviteler||[]})); // G-144: formdaki liste + (birleşmemişse) kayıttaki satış listesi
+  const L=P.filter(a=>a.kaynak==='urun').map(a=>({tur:'aktivite',i:a.i,ad:String(a.ad||'').trim(),kim:a.dahilMi?'Fiyata dahil':(a.operator.satar?'Operatör · önceden':'Rehber · yerinde'),fiyat:a.dahilMi?'':a.yerinde.fiyat}));
+  P.filter(a=>a.kaynak==='satis').forEach(p=>{ if(String(p.ad||'').trim()) L.push({tur:'paket',i:p.i,ad:String(p.ad).trim(),kim:p.dahilMi?'Fiyata dahil':'Rehber · yerinde',fiyat:(p.dahilMi||p.fiyatGizli)?'':p.yerinde.fiyat,para:urunSatisPara(k0),icerik:String(p.icerik||'').split(/[,;\n]/).map(x=>x.trim()).filter(Boolean).length}); });
   return L; }
 function renderEkstraListe(){
+  if(_pkFormTek&&(aktiviteler||[]).length) return pkFormListe(); // G-144: tek liste
   const el=document.getElementById('ekstraListe'); if(!el) return; const L=urunEkstraSatirlar(); let fg=true; try{ fg=_ubFiyatGorur(); }catch(e){}
   if(!L.length){ el.innerHTML='<div class="eks-bos">Ekstra paket ya da aktivite yok.</div>'; return; }
   const para=(v,p)=>{ const t=String(v==null?'':v).trim(); return (t&&t!=='0')?esc(t)+' '+tdParaIm(p):'—'; };
@@ -10286,6 +10308,8 @@ function aktiviteAcKapa(i,ac){ if(!aktiviteler[i]) return false; const a=(ac===u
   const el=document.getElementById('aktForm'+i); if(el){ el.classList.toggle('akt-kapali',!a); if(a){ try{ el.scrollIntoView({behavior:'smooth',block:'nearest'}); }catch(e){} } } return a; }
 function renderAktiviteler(){
   [..._aktAcik].forEach(i=>{ if(i>=aktiviteler.length) _aktAcik.delete(i); });
+  { const b=document.getElementById('aktEkleBtn'); if(b) b.textContent=_pkFormTek?'+ Paket ekle':'+ Aktivite Ekle'; }
+  if(_pkFormTek) return pkFormCiz(); // G-144: tek liste
   try{ renderEkstraListe(); }catch(e){}
   document.getElementById('aktiviteler').innerHTML=aktiviteler.map((a,i)=>`
     <div class="row-item akt-form${_aktAcik.has(i)?'':' akt-kapali'}" id="aktForm${i}">
@@ -10556,7 +10580,8 @@ function updateCalc(){
   ucuslar.forEach(u=>{const varis=u.varisHavalimani||u.varisHavalimaniTR||'';const donus=u.donusHavalimani||u.donusHavalimaniTR||'';if(varis||donus)rows.push({k:`<svg class="ic"><use href="#i-plane"/></svg> ${[varis?'Varış:'+varis:'',donus?'Dönüş:'+donus:''].filter(Boolean).join(' / ')}`,b:0,a:'—',t:0});});
   oteller.forEach(o=>{const r=Math.ceil(pax/2);const t=(+o.fiyatOdaGece)*(+o.gece)*r;rows.push({k:`<svg class="ic"><use href="#i-bed"/></svg> ${o.ad||'Otel'} (${o.kategori}⭐ ${o.pansiyon||o.oda||'BB'} ${o.gece}G)`,b:+o.fiyatOdaGece,a:`${r} oda×${o.gece}g`,t});total+=t;});
   transferler.forEach(t=>{rows.push({k:`<svg class="ic"><use href="#i-bus"/></svg> ${t.tip} (${t.arac})`,b:+t.birimFiyat,a:'1 araç',t:+t.birimFiyat});total+=+t.birimFiyat;});
-  aktiviteler.filter(a=>a.dahilMi).forEach(a=>{const f=_aktFiyatNum(a.fiyat);const t=f*pax;rows.push({k:`<svg class="ic"><use href="#i-ticket"/></svg> ${a.ad||'Aktivite'} (${a.sure})`,b:f,a:pax+' kişi',t});total+=t;});
+  const dahilP=paketUrunL({aktiviteler,paketBirlesti:_pkFormTek}).filter(a=>a.dahilMi); // G-144
+  dahilP.forEach(a=>{const f=_aktFiyatNum(a.yerinde.fiyat);const t=f*pax;rows.push({k:`<svg class="ic"><use href="#i-ticket"/></svg> ${a.ad||'Aktivite'} (${a.sure})`,b:f,a:pax+' kişi',t});total+=t;});
   gunler.forEach(g=>{const opts=Array.isArray(g.opsiyonelTurlar)?g.opsiyonelTurlar:[];opts.filter(o=>+o.fiyat>0).forEach(o=>{const t=+o.fiyat*pax;rows.push({k:`<svg class="ic"><use href="#i-target"/></svg> ${esc(o.ad||'Opsiyonel')} (${esc(g.baslik)}) — opsiyonel`,b:+o.fiyat,a:pax+' kişi',t,optional:true});});});
   ekstraMaliyetler.forEach(e=>{const t=+e.birim*(+e.adet||1);rows.push({k:`<svg class="ic"><use href="#i-pin"/></svg> ${e.ad||'Ekstra'}`,b:+e.birim,a:e.adet,t});total+=t;});
   const cost=total/pax, sell=cost*(1+margin/100), rev=sell*pax, profit=rev-total;
@@ -10568,7 +10593,7 @@ function updateCalc(){
     const ut=ucuslar.filter(u=>u.dahilMi).reduce((s,u)=>s+(+u.fiyat)*pax,0);
     const ot=oteller.reduce((s,o)=>s+(+o.fiyatOdaGece)*(+o.gece)*Math.ceil(pax/2),0);
     const tt=transferler.reduce((s,t)=>s+(+t.birimFiyat),0);
-    const at=aktiviteler.filter(a=>a.dahilMi).reduce((s,a)=>s+_aktFiyatNum(a.fiyat)*pax,0);
+    const at=dahilP.reduce((s,a)=>s+_aktFiyatNum(a.yerinde.fiyat)*pax,0);
     const et=ekstraMaliyetler.reduce((s,e)=>s+(+e.birim)*(+e.adet||1),0);
     if(ut>0)cats.push({l:'Uçuşlar',v:ut});
     if(tt>0)cats.push({l:'Transferler',v:tt});if(at>0)cats.push({l:'Aktiviteler',v:at});if(et>0)cats.push({l:'Ekstralar',v:et});
@@ -10589,6 +10614,61 @@ function confirmRemove(title, msg, label, fn){
 
 // ═══ G-009: operasyon/340-operasyon-oren-yeri dosyasından taşındı ═══
 function _orenYeriListe(){ return _orenTanim().orenYerleri; }
+// ═══ G-144 B: ÜRÜN KARTI › PAKETLER — TEK LİSTE, ÜÇ FİYAT (çizim ui-22 bölüm 1) ═══
+// Birleşmiş ürün ve henüz paketi olmayan (yeni) ürün bu listeyi kullanır; birleşmemiş ürün eski formu gösterir (urun/090). Veri: aktiviteler[] (motor/299 pkBosSatir).
+// Form hangi biçimde açıldıysa o biçimde kalır (_pkFormTek); kayıt sırasında ürün başka yerde birleştirilmişse eski biçimli form listenin ÜSTÜNE YAZMAZ (pkFormKayit).
+let _pkFormTek=true, _pkDamga=null;
+function pkFormKur(d){ const k=currentId?getPackages().find(p=>p.id===currentId):null; const p=Object.assign({},k||{},d||{}); _pkDamga=null;
+  _pkFormTek=!!p.paketBirlesti||(!(p.aktiviteler||[]).length&&!(p.satisPaketleri||[]).length); }
+function _pkKim(){ let kim=''; try{ kim=_rzTasiKim()||''; }catch(e){} return {kim,zaman:new Date().toISOString()}; }
+// collectData'ya eklenir: tek listede paket varsa ürün "birleşmiş" sayılır. Paketi olmayan üründe alan YAZILMAZ.
+function pkFormOku(){ if(!_pkFormTek||!(aktiviteler||[]).length) return {}; const k=currentId?getPackages().find(p=>p.id===currentId):null; return {paketBirlesti:(k&&k.paketBirlesti)||_pkDamga||(_pkDamga=_pkKim())}; }
+// saveCurrentPackage çağırır. Dönen: {dur:metin} = kaydetme · {bilgi:metin} = kaydet, haber ver
+function pkFormKayit(data){ const k=currentId?getPackages().find(p=>p.id===currentId):null;
+  if(!_pkFormTek){ if(!(k&&k.paketBirlesti)) return {}; data.aktiviteler=JSON.parse(JSON.stringify(k.aktiviteler||[])); aktiviteler=JSON.parse(JSON.stringify(k.aktiviteler||[])); _pkFormTek=true; _aktAcik.clear(); renderAktiviteler();
+    return {bilgi:'Bu ürünün paketleri bu arada tek listede birleştirildi — paket listesi oradaki hâliyle kaldı, öteki alanlar kaydedildi'}; }
+  const c=pkAyniAd(data.aktiviteler); if(c.length) return {dur:'Kaydedilmedi — aynı adlı iki paket var: '+c.join(', ')};
+  if(data.paketBirlesti&&k&&!k.paketBirlesti&&(k.satisPaketleri||[]).length){ const S=new Set(data.aktiviteler.map(a=>oncAnahtar(a.ad))); // form açıkken Tanımlamalar'dan eklenmiş satırlar kaybolmaz
+    k.satisPaketleri.forEach(s=>{ const an=oncAnahtar(s&&s.ad); if(an&&!S.has(an)){ S.add(an); data.aktiviteler.push(pkTekSatir(null,s)); } }); aktiviteler=JSON.parse(JSON.stringify(data.aktiviteler)); renderAktiviteler(); }
+  return {}; }
+function pkFormEkle(){ _aktAcik.add(aktiviteler.length); aktiviteler.push(pkBosSatir()); renderAktiviteler(); markDirty(); }
+function _pkOpPara(){ return tdParaIm(((document.getElementById('para')||{}).value)||'EUR'); }
+function _pkYerPara(){ const o=(getOperators()||[]).find(x=>x&&x.id===currentOpId); return tdParaIm(operatorPara(o)); }
+function _pkDolu(v){ const t=String(v==null?'':v).trim(); return t!==''&&t!=='0'; }
+function pkRehberYazi(x,im){ const R=x.rehber, L=[]; if(x.dahilMi) return []; if(x.yerinde.satilir&&_pkDolu(R.komDeg)&&R.komTip) L.push('yerinde '+(R.komTip==='%'?'%'+R.komDeg:R.komDeg+' '+im)); if(_pkDolu(R.oncPay)) L.push('önceden alınanda '+(R.oncPayTip==='%'?'%'+R.oncPay:R.oncPay+' '+im)); return L; }
+// Liste (salt okunur satırlar; tıklayınca altındaki form açılır). Tanımlamalar'daki salt okunur görünüm de bunu kullanır (ac:false).
+function pkListeHtml(L,o){ const f=o.fiyat, y=t=>'<span class="eks-y">'+t+'</span>', para=(v,im)=>_pkDolu(v)?esc(String(v).trim())+' '+im:y('girilmedi'); if(!L.length) return '<div class="eks-bos">Paket yok.</div>';
+  return '<div class="eks-kay"><table class="eks-t" data-pk-liste><thead><tr><th scope="col">Paket</th><th scope="col">Kim satar</th>'+(f?'<th scope="col" class="eks-s">Yerinde<br>'+y('rehber misafire')+'</th><th scope="col" class="eks-s">Operatörün sattığı<br>'+y('operatör dosyasında')+'</th><th scope="col" class="eks-s">Operatörün bize ödediği<br>'+y('rezervasyon tutarına girer')+'</th><th scope="col">Rehber payı</th>':'')+'</tr></thead><tbody>'
+    +L.map(x=>{ const O=x.operator, R=pkRehberYazi(x,o.yerPara); const ic=String(x.icerik||'').replace(/\s*\n\s*/g,', ').trim();
+      return '<tr class="eks-r'+(o.ac?' eks-tikla':'')+'" data-pk="'+esc(x.id)+'"'+(o.ac?' onclick="aktiviteAcKapa('+x.i+')" title="Formu aç / kapat"':'')+'><td><b>'+esc(String(x.ad||'').trim()||'(adsız)')+'</b>'+(ic?'<div class="eks-y">'+esc(ic.length>90?ic.slice(0,90)+'…':ic)+'</div>':'')+'</td><td>'
+        +(x.dahilMi?'<span class="eks-c">Fiyata dahil</span>':((x.yerinde.satilir?'<span class="eks-c">Rehber yerinde</span>':'')+(O.satar?'<span class="eks-c op">Operatör önceden</span>':'')||y('seçilmedi')))+'</td>'
+        +(f?(x.dahilMi?'<td class="eks-s">'+y('dahil')+'</td><td class="eks-s">'+y('dahil')+'</td><td class="eks-s">'+y('dahil')+'</td>':'<td class="eks-s">'+(x.yerinde.satilir?para(x.yerinde.fiyat,o.yerPara):y('satılmaz'))+'</td><td class="eks-s">'+(O.satar?para(O.satisFiyat,o.opPara):y('satmaz'))+'</td><td class="eks-s">'+(O.satar?para(O.netFiyat,o.opPara)+(_pkDolu(O.netFiyat)&&!O.netOnayli?' <span class="eks-c sari">onaylanmadı</span>':''):y('—'))+'</td>')
+          +'<td>'+(R.length?R.map(esc).join('<br>'):y('yok'))+'</td>':'')+'</tr>'; }).join('')+'</tbody></table></div>'; }
+function pkFormListe(){ const el=document.getElementById('ekstraListe'); if(!el) return; let f=true; try{ f=_ubFiyatGorur(); }catch(e){} el.innerHTML=pkListeHtml(paketUrunL({aktiviteler,paketBirlesti:true}),{fiyat:f,ac:true,yerPara:_pkYerPara(),opPara:_pkOpPara()}); }
+// Kim satar: "Fiyata dahil" öteki ikisini kapatır; öteki ikisi birlikte seçilebilir
+function pkKim(i,k,v){ const a=aktiviteler[i]; if(!a) return; if(k==='dahilMi'){ a.dahilMi=!!v; if(v){ a.yerindeSatilir=false; a.operatorSatabilir=false; } else if(!a.operatorSatabilir) a.yerindeSatilir=true; } else { a[k]=!!v; if(v) a.dahilMi=false; } renderAktiviteler(); updateCalc(); markDirty(); }
+function pkYaz(i,k,v){ const a=aktiviteler[i]; if(!a) return; a[k]=v; if(k==='operatorNet'){ a.operatorNetOnayli=_pkDolu(v); const c=document.getElementById('pkOnay'+i); if(c) c.innerHTML=''; } pkFormListe(); if(k==='fiyat') updateCalc(); markDirty(); }
+function pkNetOnayla(i){ const a=aktiviteler[i]; if(!a||!_pkDolu(a.operatorNet)) return; a.operatorNetOnayli=true; renderAktiviteler(); markDirty(); }
+function pkSil(i){ const a=aktiviteler[i]; if(!a) return; const sil=()=>{ _aktAcik.clear(); removeRow(aktiviteler,i,renderAktiviteler); }; const n=a.id?pkIsaretli(a.id):0;
+  if(n) showConfirm('⚠️','Paketi sil','"'+(a.ad||'Paket')+'" '+n+' kişide "önceden alındı" işaretli. Silinirse işaret kişide "tanımda yok" diye kalır.','Paketi sil',sil); else sil(); }
+function pkIsaretli(id){ let n=0; (getRezv()||[]).forEach(r=>{ if(r&&r.durum!=='iptal') (r.musteriler||[]).forEach(m=>{ if(m&&!m.iptal&&Array.isArray(m.onceden)&&m.onceden.some(x=>String(x).split('|')[0]===id)) n++; }); }); return n; }
+function pkFormCiz(){ pkFormListe(); let f=true; try{ f=_ubFiyatGorur(); }catch(e){} const op=_pkOpPara(), yr=_pkYerPara();
+  const kutu=(i,k,et,on)=>`<label class="pk-kutu"><input type="checkbox" data-pk-kim="${k}" ${on?'checked':''} onchange="${['dahilMi','yerindeSatilir','operatorSatabilir'].includes(k)?`pkKim(${i},'${k}',this.checked)`:`pkYaz(${i},'${k}',this.checked)`}"> ${et}</label>`;
+  const alan=(i,k,et,v,w,ip)=>`<div class="field" style="width:${w}px;margin-bottom:0"><label>${et}</label><input inputmode="decimal" data-pk-alan="${k}" value="${esc(v==null||v===0?'':v)}" placeholder="${ip||''}" oninput="pkYaz(${i},'${k}',this.value)"></div>`;
+  const tip=(i,k,v,A)=>`<div class="field" style="width:120px;margin-bottom:0"><label>&nbsp;</label><select data-pk-alan="${k}" aria-label="Pay tipi" onchange="pkYaz(${i},'${k}',this.value)">${A.map(([d,t])=>`<option value="${d}" ${v===d?'selected':''}>${t}</option>`).join('')}</select></div>`;
+  document.getElementById('aktiviteler').innerHTML=aktiviteler.map((a,i)=>`
+    <div class="row-item akt-form${_aktAcik.has(i)?'':' akt-kapali'}" id="aktForm${i}" data-pk-form="${esc(a.id||'')}">
+      <div class="pk-sira">
+        <div class="field" style="flex:1;min-width:200px;margin-bottom:0"><label>Paket adı</label><input data-pk-alan="ad" value="${esc(a.ad)}" oninput="pkYaz(${i},'ad',this.value)" placeholder="Kültür Paketi, Türk Gecesi, Balon..."></div>
+        <div class="field" style="width:110px;margin-bottom:0"><label>Süre</label><input data-pk-alan="sure" value="${esc(a.sure||'')}" oninput="pkYaz(${i},'sure',this.value)" placeholder="2 saat"></div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="pkSil(${i})">Sil</button>
+      </div>
+      <div class="field field-full" style="margin:8px 0 0"><label>İçerik</label><textarea data-pk-alan="aciklama" rows="2" oninput="pkYaz(${i},'aciklama',this.value)" placeholder="Her satıra bir madde">${esc(a.aciklama||'')}</textarea></div>
+      <div class="pk-sira" role="group" aria-label="Kim satar"><b class="eks-y">Kim satar</b>${kutu(i,'dahilMi','Fiyata dahil',a.dahilMi)}${kutu(i,'yerindeSatilir','Rehber yerinde',!a.dahilMi&&a.yerindeSatilir)}${kutu(i,'operatorSatabilir','Operatör önceden',!a.dahilMi&&a.operatorSatabilir)}</div>
+      ${f?`<div class="pk-sira">${a.dahilMi?alan(i,'fiyat','Kişi başı maliyet '+op,a.fiyat,150,''):''}${!a.dahilMi&&(a.yerindeSatilir||_aktFiyatDisp(a.fiyat))?alan(i,'fiyat',(a.yerindeSatilir?'Yerinde fiyat ':'Yerinde fiyat (yalnız dosyada) ')+yr,a.fiyat,130,'200'):''}${!a.dahilMi&&a.operatorSatabilir?alan(i,'operatorFiyat','Operatörün sattığı '+op,a.operatorFiyat,150,'')+alan(i,'operatorNet','Operatörün bize ödediği '+op,a.operatorNet,180,'')+`<span id="pkOnay${i}" class="pk-onay">${_pkDolu(a.operatorNet)&&!a.operatorNetOnayli?`<span class="eks-c sari">onaylanmadı</span> <button type="button" class="btn btn-outline btn-sm" data-pk-onayla onclick="pkNetOnayla(${i})">Bu fiyatı onayla</button>`:''}</span>`:''}</div>
+      ${a.dahilMi||!(a.yerindeSatilir||a.operatorSatabilir)?'':`<div class="pk-sira">${a.yerindeSatilir?alan(i,'komDeg','Rehber payı · yerinde',a.komDeg,150,'yok')+tip(i,'komTip',a.komTip==='€'?'pax':(a.komTip||'%'),[['%','% (yüzde)'],['pax',yr+' (kişi başı)']]):''}${a.operatorSatabilir?alan(i,'oncPay','Rehber payı · önceden alınanda',a.oncPay,200,'yok')+tip(i,'oncPayTip',a.oncPayTip==='%'?'%':'€',[['€',yr+' (kişi başı)'],['%','% (yerinde fiyat)']]):''}</div>`}`:''}
+      <div class="pk-sira">${kutu(i,'operatoreGoster','Operatör dosyasında göster',a.operatoreGoster)}${a.dahilMi||!a.yerindeSatilir?'':kutu(i,'fiyatGizli','Yolcu satış tablosunda fiyatı gizle',a.fiyatGizli)}</div>
+    </div>`).join(''); }
 // ═══ G-033 (v895) ÜRÜN ŞABLONU — ürün ekranındaki "Şablon" bölümü (card-sablon) ═══
 // Hesap ve kurallar: motor/211-motor-urun-sablon. Bu dosya yalnız ekran: form durumu (urunSablon), satır tablosu, satır düzenleme, otel arama kutusu,
 // öneri, onay, ters sıra, kopyala → yeni kod, sağ kolon (önizleme + mevcut rezervasyonlar). Şablon ürünle birlikte kaydedilir (collectData → sablon).
@@ -11740,7 +11820,7 @@ function fillForm(d){
   const _vhEl=document.getElementById('varisHavalimani');if(_vhEl)_vhEl.value=varisHavalimani;
   const _dhEl=document.getElementById('donusHavalimani');if(_dhEl)_dhEl.value=donusHavalimani;
   oteller=d.oteller||[]; ornekOteller=d.ornekOteller||{}; transferler=d.transferler||[];
-  gunler=d.gunler||[]; _gunAcik.clear(); _aktAcik.clear(); aktiviteler=d.aktiviteler||[]; ekstraMaliyetler=d.ekstraMaliyetler||[];
+  gunler=d.gunler||[]; _gunAcik.clear(); _aktAcik.clear(); aktiviteler=JSON.parse(JSON.stringify(d.aktiviteler||[])); pkFormKur(d); /* G-144: kopya — form, Kaydet'ten önce kayıttaki listeyi değiştirmez */ ekstraMaliyetler=d.ekstraMaliyetler||[];
   orenPlani=Array.isArray(d.orenPlani)?d.orenPlani:[]; renderOrenPlani();
   cocukFiyatiAktif=d.cocukFiyatiAktif||false;
   const _chk=document.getElementById('cocukFiyatiCheckbox');if(_chk)_chk.checked=cocukFiyatiAktif;
@@ -12620,7 +12700,7 @@ function quickCalc(pkg){
   // uçuşlar artık fiyat içermiyor, supplement tablosundan gelecek
   (pkg.oteller||[]).forEach(o=>{const r=Math.ceil(pax/2);total+=(+o.fiyatOdaGece)*(+o.gece)*r;});
   (pkg.transferler||[]).forEach(t=>total+=+t.birimFiyat);
-  (pkg.aktiviteler||[]).filter(a=>a.dahilMi).forEach(a=>total+=_aktFiyatNum(a.fiyat)*pax);
+  paketUrunL(pkg).filter(a=>a.dahilMi).forEach(a=>total+=_aktFiyatNum(a.yerinde.fiyat)*pax);
   (pkg.ekstraMaliyetler||[]).forEach(e=>total+=(+e.birim)*(+e.adet||1));
   const cost=total/pax; const sell=cost*(1+margin/100);
   return{total,cost,sell};
@@ -12796,10 +12876,10 @@ function openSunum(lang){
       const card=(bas,arr,ok)=>`<div class="pres-cardc"><h3 data-notx>${ok?'✓ ':''}${bas}</h3><ul>${arr.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`;
       return `<div class="pres-section"><h2 data-notx>${L2.services}</h2><div class="pres-2col">${inc.length?card(L2.incTitle||L.included,inc,true):''}${ninc.length?card(L2.nincTitle||L.notIncluded,ninc,false):''}</div>${_bagNot?`<div class="pres-noteband" data-bagaj-not>${esc(_bagNot).replace(/\n/g,'<br>')}</div>`:''}</div>`;
     })()}
-    ${(()=>{ const ea=SB.ekstra?(d.aktiviteler||[]).filter(a=>a.operatoreGoster&&(a.ad||'').trim()):[]; if(!ea.length) return '';
-      return `<div class="pres-section"><h2 data-notx>${L2.extras}</h2><div class="pres-2col">${ea.map(a=>{
-        const acik=String(a.aciklama||'').split('\n').map(x=>x.replace(/^[-•]\s*/,'')).filter(Boolean);
-        return `<div class="pres-cardc"><div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;margin-bottom:6px"><span class="pres-pill" style="margin-bottom:0;white-space:normal;line-height:1.55;border-radius:9px;padding:5px 13px;text-align:left">${esc(a.ad)}</span><span style="flex-shrink:0;text-align:right">${_aktFiyatDisp(a.fiyat)?`<div class="pres-pprice" style="float:none" data-notx>${esc(_aktFiyatDisp(a.fiyat))} <span style="font-weight:400;font-size:.72rem">(${a.dahilMi?L2.inc:L2.opt})</span></div>`:''}${(a.operatorSatabilir&&_aktFiyatDisp(a.operatorFiyat))?`<div style="font-size:.78rem;color:#8c3a1d;margin-top:3px" data-notx>${L2.opPrice}: <b>${esc(_aktFiyatDisp(a.operatorFiyat))}</b></div>`:''}</span></div>${acik.length?`<ul style="margin-top:0">${acik.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>`;}).join('')}</div></div>`; })()}
+    ${(()=>{ const ea=SB.ekstra?paketUrunL(d).filter(a=>a.goster&&(a.ad||'').trim()):[]; if(!ea.length) return '';
+      return `<div class="pres-section"><h2 data-notx>${L2.extras}</h2><div class="pres-2col">${ea.map(a=>{ const F=paketBelgeFiyat(a,d);
+        const acik=String(a.icerik||'').split('\n').map(x=>x.replace(/^[-•]\s*/,'')).filter(Boolean);
+        return `<div class="pres-cardc"><div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;margin-bottom:6px"><span class="pres-pill" style="margin-bottom:0;white-space:normal;line-height:1.55;border-radius:9px;padding:5px 13px;text-align:left">${esc(a.ad)}</span><span style="flex-shrink:0;text-align:right">${F.yerinde?`<div class="pres-pprice" style="float:none" data-notx>${esc(F.yerinde)} <span style="font-weight:400;font-size:.72rem">(${a.dahilMi?L2.inc:L2.opt})</span></div>`:''}${(a.kaynak==='tek'&&a.dahilMi)?`<div style="font-size:.78rem;color:#8c3a1d" data-notx>${L2.inc}</div>`:''}${F.operator?`<div style="font-size:.78rem;color:#8c3a1d;margin-top:3px" data-notx>${L2.opPrice}: <b>${esc(F.operator)}</b></div>`:''}</span></div>${acik.length?`<ul style="margin-top:0">${acik.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>`;}).join('')}</div></div>`; })()}
     ${(()=>{const arr=Array.isArray(d.onemliNotlar)?d.onemliNotlar.filter(Boolean):(d.onemliNotlar||'').split('\n').map(s=>s.replace(/^[-•]\s*/,'')).filter(Boolean);return arr.length?`<div class="pres-noteband"><b data-notx>${L2.note}:</b> ${arr.map(esc).join(' &nbsp;·&nbsp; ')}</div>`:''})()}
     ${(()=>{ if(!SB.fiyat||!d.ozelGrupFiyat||!Array.isArray(d.ozelKalemler)||!d.ozelKalemler.length) return '';
       const thS='padding:7px 10px;border:1px solid #ecd9c4;font-weight:700;font-size:.7rem;background:#f5e7d6;color:#8c3a1d;text-transform:uppercase;letter-spacing:.06em;text-align:left';
@@ -16358,7 +16438,7 @@ function ynYedekIndir(){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download='dmc-yedek-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.json';
   document.body.appendChild(a); a.click(); a.remove();
-  showToast('Yedek indirildi: '+a.download,'success'); _ynYedekAlindi=true; try{ renderYnHava(); }catch(e){} // G-141 rötuş h: dönüşüm düğmesi yedekten sonra açılır
+  showToast('Yedek indirildi: '+a.download,'success'); _ynYedekAlindi=true; try{ renderYnHava(); }catch(e){} try{ renderYnPaket(); }catch(e){} // G-141 rötuş h: dönüşüm düğmesi yedekten sonra açılır
 }
 function ynYedekYukle(evt){
   const f=evt.target.files[0]; evt.target.value=''; if(!f) return;
@@ -17060,6 +17140,67 @@ function renderYnHava(){ const el=document.getElementById('ynHava'); if(!el) ret
   el.innerHTML=ust+'<div style="overflow-x:auto"><table class="rzmg" id="ynHavaTablo"><tr>'+T.B.map(b=>'<th>'+esc(b)+'</th>').join('')+'</tr>'+T.S.map(s=>'<tr>'+s.map(td).join('')+'</tr>').join('')+'<tr style="font-weight:700" data-hv-toplam>'+top.map(td).join('')+'</tr></table></div>'+(T.listesiz.length?'<p id="ynHavaListesiz" style="color:var(--muted)">havalimanı listesi yok: '+esc(T.listesiz.join(', '))+'</p>':''); }
 function _ynHavaAtlaSatir(A){ return [['Ürün','Voucher','Kalkış','Kişi','Neden','Şimdi  ⇒  dönüşseydi (geliş · dönüş)']].concat(A.map(a=>[a.kod,a.voucher,a.kalkis?_fmtDateTR(a.kalkis):'',a.n,a.neden==='uc'?'Türkiye ucu kaybolurdu':'tutar değişirdi',a.neden==='uc'||_rzFiyatGorur()?a.ornek:''])); }
 function ynHavaExcel(){ if(typeof XLSX==='undefined'){ showToast('Excel kütüphanesi yüklenemedi','error'); return; } const T=_ynHavaTablo(), wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet([T.B].concat(T.S)); ws['!cols']=T.B.map((b,i)=>({wch:i===1?40:16})); XLSX.utils.book_append_sheet(wb,ws,'Havalimanı dönüşümü'); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(_ynHavaAtlaSatir(T.A)),'Atlananlar'); const ad=_opsToday()+'_havalimani-donusumu.xlsx'; XLSX.writeFile(wb,ad); showToast('Excel indirildi: '+ad,'success'); }
+// ═══ G-144 C: ÜRÜNLER sayfasının üstünde (rötuş i; önce Yönetim'deydi) "Paket listelerini birleştir" kartı (çizim ui-22 bölüm 2) ═══
+// Üç grup: iş yok · kendiliğinden birleşir · elle bakılacak. Hesap ve kontrol motor/300 pkBirlesPlan; yazan TEK işlev pkBirlestir. Bütün ürünler birleşince kart görünmez.
+let _pkbEkran={ac:'',id:'',k:null}, _pkbSon=null; // ac: 'oto' = kendiliğinden birleşenlerin ön izlemesi · id: eşleştirme ekranındaki ürün · _pkbSon: son çalıştırma (oturum içi "Geri al")
+function pkbYetki(){ return !sbRol||sbRol==='yonetici'||sbRol==='urun'; }
+function pkbUrunler(){ const o={bitti:[],yok:[],oto:[],elle:[]}; getPackages().filter(p=>p&&!pkgArsivli(p)&&String((p.paketKodu||'')+(p.paketAdi||'')).trim()).sort((a,b)=>String(a.paketKodu||'').localeCompare(String(b.paketKodu||''),'tr')).forEach(p=>o[pkbGrup(p)].push(p)); return o; }
+// YAZAR: → {tamam:true, plan} | {neden, fark:[…]}. Kontrolde fark varsa hiçbir şey yazılmaz; yazdıktan sonra ikinci kontrolde fark çıkarsa önceki hâle döner.
+function pkBirlestir(id,karar){ if(!pkbYetki()) return {neden:'Bu işi yalnız yönetici ve ürün rolü yapabilir'}; if(!_ynYedekAlindi) return {neden:'Önce "Tam Yedek İndir" ile yedek alın'};
+  const p=getPackages().find(x=>x.id===id); if(!p||p.paketBirlesti) return {neden:'Bu ürün zaten birleşmiş'}; if(currentId===id&&isDirty) return {neden:'Ürün formunda kaydedilmemiş değişiklik var — önce kaydedin'};
+  const P=pkBirlesPlan(p,karar); if(P.hata.length) return {neden:P.hata[0],fark:P.hata}; if(P.fark.length) return {neden:'Rehber hesabı değişecekti — yazılmadı',fark:P.fark};
+  const T=_pkbTurlar(id).map(t=>t.id), oz=()=>JSON.stringify([..._pkbFoto(T)].map(([k,L])=>[k,L.map(o=>[o.b,o.ozet,o.satir.map(s=>[_tdN(s.satis),s.tip,_tdN(s.deg),s.odeme])])])); const once=oz(), zaman=new Date().toISOString(); let kim=''; try{ kim=_rzTasiKim()||''; }catch(e){}
+  const eskiPkg=getPackages(), eskiRez=getRezv(), G=getOpsGrup(), eskiG={}; Object.keys(P.gruplar).forEach(k=>{ eskiG[k]=G.gruplar[k]; });
+  const yaz=(pkg,rez,gr)=>{ urunIzKaynakla('paket listeleri birleştirildi',()=>setPackages(pkg)); if(P.rezv.size) rezvKomsuYaz(()=>setRezv(rez)); if(Object.keys(gr).length){ Object.assign(G.gruplar,gr); setOpsGrup(G); } _paxMemoSifirla(); };
+  const yeni=Object.assign({},P.yeni,{updatedAt:zaman,paketBirlesti:Object.assign({},P.yeni.paketBirlesti,{kim,zaman})});
+  yaz(eskiPkg.map(x=>x.id===id?yeni:x),eskiRez.map(r=>(r&&P.rezv.get(r.id))||r),P.gruplar);
+  if(oz()!==once||(P.rezv.size&&!eskiRez.every((r,i)=>!P.rezv.has(r&&r.id)||getRezv()[i]===P.rezv.get(r.id)))){ yaz(eskiPkg.map(x=>x.id===id?p:x),eskiRez,eskiG); try{ _hataKaydet('PAKET/birlestir',(p.paketKodu||id)+': yazdıktan sonra fark çıktı, geri alındı'); }catch(e){} return {neden:'Birleştirme geri alındı: yazdıktan sonra kontrol tutmadı. Kayıtlar önceki hâlinde.'}; }
+  if(currentId===id){ try{ fillForm(yeni); isDirty=false; clearTimeout(_autoSaveT); _setSaveUI(); }catch(e){} }
+  return {tamam:true,plan:P,geri:{id,p,zaman,rezv:[...P.rezv.keys()].map(k=>{ const e=eskiRez.find(r=>r&&r.id===k); return {id:k,eski:e,yeni:pkbSirali(P.rezv.get(k))}; }),gr:Object.keys(P.gruplar).map(k=>({id:k,eski:eskiG[k],yeni:pkbSirali(P.gruplar[k])}))}}; }
+// Son çalıştırmayı geri al (oturum içinde): birleştirmeden SONRA değişen ürüne dokunulmaz; kişi işareti ve hesap satırları da yalnız değişmemişse döner.
+function pkBirlesGeriAl(){ if(!pkbYetki()||!_pkbSon) return 0; let n=0, atla=[]; _pkbSon.slice().reverse().forEach(g=>{ const p=getPackages().find(x=>x.id===g.id), R=new Map((getRezv()||[]).map(r=>[r.id,r])), G=getOpsGrup();
+    if(!p||p.updatedAt!==g.zaman||g.rezv.some(r=>pkbSirali(R.get(r.id))!==r.yeni)||g.gr.some(x=>pkbSirali(G.gruplar[x.id])!==x.yeni)){ atla.push(g.p.paketKodu||g.p.paketAdi||g.id); return; }
+    urunIzKaynakla('paket birleştirmesi geri alındı',()=>setPackages(getPackages().map(x=>x.id===g.id?g.p:x))); if(g.rezv.length){ const E=new Map(g.rezv.map(r=>[r.id,r.eski])); rezvKomsuYaz(()=>setRezv(getRezv().map(r=>E.get(r.id)||r))); } if(g.gr.length){ g.gr.forEach(x=>{ G.gruplar[x.id]=x.eski; }); setOpsGrup(G); } n++; });
+  _pkbSon=null; _paxMemoSifirla(); showToast((n?n+' ürün önceki iki listesine döndü':'')+(atla.length?(n?' · ':'')+'bu arada değiştiği için dokunulmadı: '+atla.join(', '):''),n?'success':'error',8000); renderYnPaket(); return n; }
+function pkbOtoBirlestir(){ const L=pkbUrunler().oto, tamam=[], kalan=[]; L.forEach(p=>{ const s=pkBirlestir(p.id,pkbKararVarsayilan(p)); if(s.tamam) tamam.push(s.geri); else kalan.push((p.paketKodu||p.paketAdi)+': '+s.neden+(s.fark&&s.fark.length?' ('+s.fark[0]+')':'')); }); if(tamam.length) _pkbSon=tamam;
+  _pkbEkran={ac:'',id:'',k:null}; _pkbKalan=kalan; showToast(tamam.length+' ürün birleştirildi'+(kalan.length?' · '+kalan.length+' ürün yazılmadı (nedeni listede)':''),kalan.length?'error':'success',7000); renderYnPaket(); return {tamam:tamam.length,kalan}; }
+let _pkbKalan=[], _pkbElleAcik=false;
+function pkbOtoSor(){ const L=pkbUrunler().oto; if(!L.length||!_ynYedekAlindi) return; showConfirm('🔄','Paket listelerini birleştir',L.length+' ürünün paketleri tek listeye geçecek. Rehber hesabı değişecek ürün yazılmaz.','Birleştir',()=>pkbOtoBirlestir(),{okSinif:'btn-primary'}); }
+function pkbElleAc(id){ const p=getPackages().find(x=>x.id===id); if(!p) return; const k=pkbKararVarsayilan(p), {U,S}=pkbListeler(p); pkbBagsiz(p).forEach(b=>{ const A=S.map(x=>['s'+x.i,x.ad]).concat(U.map(x=>['u'+x.i,x.ad])).map(x=>({x,b:pkbBenzer(b.ad,x[1])})).sort((a,c)=>c.b-a.b)[0]; k.bag[b.k]=A&&A.b>=.45?A.x[0]:'ozel'; }); _pkbEkran={ac:'',id,k}; renderYnPaket(); }
+function pkbKapat(){ _pkbEkran={ac:'',id:'',k:null}; renderYnPaket(); }
+function pkbSec(tur,k,v,alan){ const K=_pkbEkran.k; if(!K) return; if(tur==='es'){ K.es[k]=v==='ayri'?'ayri':+v; K.oner=(K.oner||[]).filter(x=>x!==+k); delete K.sec[k]; } else if(tur==='sec'){ (K.sec[k]=K.sec[k]||{})[alan]=v; } else K.bag[k]=v; renderYnPaket(); }
+function pkbKarar(i,v){ const p=getPackages().find(x=>x.id===_pkbEkran.id), K=_pkbEkran.k; if(!p||!K) return; if(v==='ayri') return pkbSec('es',i,'ayri'); const kul=new Set(Object.keys(K.es).filter(x=>+x!==+i).map(x=>K.es[x]).filter(x=>x!=='ayri')), L=pkbListeler(p), s=L.S.find(x=>x.i===+i); const u=L.U.filter(x=>!kul.has(x.i)).map(x=>({i:x.i,b:pkbBenzer(s?s.ad:'',x.ad)})).sort((a,b)=>b.b-a.b)[0]; if(!u){ showToast('Ürün listesinde boşta paket yok','error'); renderYnPaket(); return; } pkbSec('es',i,u.i); }
+function pkbElleSor(){ const p=getPackages().find(x=>x.id===_pkbEkran.id); if(!p||!_ynYedekAlindi) return; const P=pkBirlesPlan(p,_pkbEkran.k); if(P.hata.length||P.fark.length){ renderYnPaket(); return; }
+  showConfirm('🔄','Paketleri birleştir',(p.paketKodu||p.paketAdi)+': '+_pkbOnizYazi(P)+(P.belge.length?'\n\nOperatör dosyasında değişecek: '+P.belge.join(' · '):''),'Birleştir',()=>{ const s=pkBirlestir(p.id,_pkbEkran.k); if(s.tamam){ _pkbSon=[s.geri]; showToast((p.paketKodu||p.paketAdi)+' birleştirildi','success',6000); pkbKapat(); } else { showToast(s.neden,'error',9000); renderYnPaket(); } },{okSinif:'btn-primary'}); }
+function _pkbOnizYazi(P){ return [P.liste.length+' paket',P.kisi?P.kisi+' kişinin işareti korunur':'',P.acikHesap?P.acikHesap+' açık rehber hesabının toplamı değişmez'+(P.donan.length?' ('+P.donan.length+' satırda bugünkü değer satıra yazılır)':''):'açık rehber hesabı yok','kapalı hesaplara dokunulmaz',P.onaysiz?P.onaysiz+' pakette "bize ödediği" fiyat onay bekler':''].filter(Boolean).join(' · '); }
+function _pkbElleH(p){ const K=_pkbEkran.k, {U,S}=pkbListeler(p); Object.keys(K.bag).forEach(k=>{ const m=/^u(\d+)$/.exec(K.bag[k]), s=m&&S.find(x=>K.es[x.i]===+m[1]); if(s) K.bag[k]='s'+s.i; }); // ürün paketi bir satış paketiyle eşleştiyse seçim o satırdan gösterilir
+  const is=pkbIsaret(p.id), B=pkbBagsiz(p), P=pkBirlesPlan(p,K), im=tdParaIm(urunSatisPara(p)), op=tdParaIm(p.para), y=t=>'<div class="eks-y">'+t+'</div>', kul=new Set(Object.values(K.es).filter(x=>x!=='ayri'));
+  const uy=u=>esc(u.ad)+(u.a.operatorSatabilir&&_pkDolu(u.a.operatorFiyat)?' · operatör '+esc(u.a.operatorFiyat)+' '+op:(_pkDolu(u.a.fiyat)?' · yerinde '+esc(u.a.fiyat)+' '+im:'')); const opt=(v,t,s)=>'<option value="'+esc(v)+'"'+(s?' selected':'')+'>'+t+'</option>';
+  let h='<div class="pkb-g pkb-h"><span>Rehberin satış listesindeki (Tanımlamalar)</span><span>Karar</span><span>Ürün listesindeki</span></div>';
+  S.forEach(s=>{ const e=K.es[s.i], ayni=e!=='ayri', u=ayni?U.find(x=>x.i===e):null, n=is.get(oncAnahtar(s.ad))||0, kom=_pkDolu(s.a.komDeg)?' · rehber '+(s.a.komTip==='€'?esc(s.a.komDeg)+' '+im:'%'+esc(s.a.komDeg)):'';
+    h+='<div class="pkb-g" data-pkb-s="'+s.i+'"><div><b>'+esc(s.ad)+'</b>'+(s.a.dahilMi?' · fiyata dahil':(_pkDolu(s.a.fiyat)?' · yerinde '+esc(s.a.fiyat)+' '+im:'')+kom)+(n?y(n+' kişide “önceden alındı” işaretli'):'')+'</div><div><select aria-label="Karar" onchange="pkbKarar('+s.i+',this.value)">'+opt('ayni','aynı paket',ayni)+opt('ayri','ayrı paket',!ayni)+'</select>'+((K.oner||[]).includes(s.i)?y('öneri — kontrol edin'):'')+'</div><div>'
+      +(ayni?'<select aria-label="Ürün listesindeki karşılığı" onchange="pkbSec(\'es\','+s.i+',this.value)">'+U.filter(x=>x.i===e||!kul.has(x.i)).map(x=>opt(x.i,uy(x),x.i===e)).join('')+'</select>':'<span class="eks-y">karşılığı yok → yeni satır olur</span>')
+      +(u?pkbCakisma(s,u).map(c=>{ const v=((K.sec[s.i]||{})[c.alan])||(c.alan==='ad'||c.alan==='icerik'?'u':'s'), kis=t=>esc(t.length>60?t.slice(0,60)+'…':t); return '<label class="pkb-c"><span>'+_PKB_ALAN[c.alan]+'</span><select data-pkb-cak="'+c.alan+'" onchange="pkbSec(\'sec\','+s.i+',this.value,\''+c.alan+'\')">'+opt('s','satış listesi: '+kis(c.s),v==='s')+opt('u','ürün kartı: '+kis(c.u),v==='u')+'</select></label>'; }).join(''):'')+'</div></div>'; });
+  U.filter(u=>!kul.has(u.i)).forEach(u=>{ h+='<div class="pkb-g" data-pkb-u="'+u.i+'"><span class="eks-y">karşılığı yok</span><span><span class="eks-c">kalır</span></span><div>'+uy(u)+'</div></div>'; });
+  B.forEach(b=>{ h+='<div class="pkb-g" data-pkb-bag="'+esc(b.k)+'"><div>Açık rehber hesaplarında adı tutmayan satır'+y('“'+esc(b.ad)+'” · '+b.n+' hesapta')+'</div><span><span class="eks-c sari">bağlı değil</span></span><select aria-label="Satırın paketi" data-k="'+esc(b.k)+'" onchange="pkbSec(\'bag\',this.dataset.k,this.value)">'+S.map(x=>opt('s'+x.i,esc(x.ad),K.bag[b.k]==='s'+x.i)).join('')+U.filter(x=>!kul.has(x.i)).map(x=>opt('u'+x.i,esc(x.ad),K.bag[b.k]==='u'+x.i)).join('')+opt('ozel','özel paket olarak kalsın',K.bag[b.k]==='ozel')+'</select></div>'; });
+  const engel=P.hata.concat(P.fark||[]); h+=engel.length?'<div class="pkb-engel" data-pkb-engel><b>Birleştirilemez — '+(P.hata.length?'kararı düzeltin':'rehber hesabı değişirdi')+':</b><ul>'+engel.slice(0,12).map(x=>'<li>'+esc(x)+'</li>').join('')+(engel.length>12?'<li>… '+(engel.length-12)+' satır daha</li>':'')+'</ul></div>':'<p class="eks-y" data-pkb-oniz>Ön izleme: '+esc(_pkbOnizYazi(P))+'</p>'+(P.belge.length?'<p class="eks-y" data-pkb-belge>Operatör dosyasında değişecek: '+P.belge.map(esc).join(' · ')+'</p>':'');
+  return '<div class="ynp-satir"><div class="ynp-m"><div class="ynp-ad">'+esc([p.paketKodu,p.paketAdi].filter(Boolean).join(' · '))+'</div></div><button type="button" class="btn btn-outline btn-sm" onclick="pkbKapat()">← Listeye dön</button></div>'+h
+    +'<div class="pk-sira"><button type="button" class="btn btn-primary btn-sm" id="pkbElleBtn"'+(engel.length||!_ynYedekAlindi?' disabled':'')+' onclick="pkbElleSor()">Ön izle ve birleştir</button>'+(_ynYedekAlindi?'':'<span class="eks-y">'+_pkbYedekYazi()+'</span>'+_pkbYedekBtn())+'</div>'; }
+// Yedek şartı: düğme kartta yalnız yöneticide (tam yedekte mağaza muhasebesi de var; ürün rolü onu görmez).
+function _pkbYedekYonetici(){ return !sbRol||sbRol==='yonetici'; }
+function _pkbYedekYazi(){ return _pkbYedekYonetici()?'Önce "Tam Yedek İndir" ile yedek alın.':'Birleştirmeden önce tam yedek gerekir; yedeği yalnız yönetici indirebilir.'; }
+function _pkbYedekBtn(){ return _ynYedekAlindi||!_pkbYedekYonetici()?'':'<button type="button" class="btn btn-outline btn-sm" id="pkbYedekBtn" onclick="ynYedekIndir()">Tam Yedek İndir</button>'; }
+function renderYnPaket(){ const el=document.getElementById('ynPaket'), kart=document.getElementById('ynPaketKart'); if(!el||!kart) return; const G=pkbUrunler(); const goster=pkbYetki()&&(G.oto.length+G.elle.length>0||!!_pkbSon); kart.style.display=goster?'':'none'; if(!goster){ el.innerHTML=''; return; }
+  const p=_pkbEkran.id?getPackages().find(x=>x.id===_pkbEkran.id):null; if(p&&!p.paketBirlesti){ el.innerHTML=_pkbElleH(p); return; }
+  const ad=x=>'<td><b>'+esc(x.paketKodu||'—')+'</b></td><td>'+esc(x.paketAdi||'')+(pkgDurum(x)!=='aktif'?' <span class="eks-c">'+esc((PKG_DURUMLAR[pkgDurum(x)]||{}).ad||'taslak')+'</span>':'')+'</td>', yedek=_ynYedekAlindi?'':' '+_pkbYedekYazi();
+  let h='<div class="ynp-satir"><div class="ynp-m"><div class="ynp-acik" id="pkbOzet">'+[G.bitti.length?G.bitti.length+' ürün birleşti':'',G.yok.length+' üründe iş yok (paketi yok)',G.oto.length+' ürün kendiliğinden birleşir',G.elle.length+' ürün elle bakılacak'].filter(Boolean).join(' · ')+'</div></div>'+(_pkbSon?'<button type="button" class="btn btn-outline btn-sm" onclick="pkBirlesGeriAl()">Son birleştirmeyi geri al</button>':'')+_pkbYedekBtn()+'</div>';
+  if(_pkbKalan.length) h+='<div class="pkb-engel"><b>Yazılmayan ürünler:</b><ul>'+_pkbKalan.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>';
+  if(G.oto.length){ const acik=_pkbEkran.ac==='oto'; h+='<div class="ynp-satir"><div class="ynp-m"><div class="ynp-ad">Kendiliğinden birleşir: '+G.oto.length+' ürün</div><div class="ynp-acik">Paketleri yalnız ürün kartında, ya da iki listede adlar ve değerler aynı.'+yedek+'</div></div><button type="button" class="btn btn-outline btn-sm" id="pkbOtoAc" onclick="_pkbEkran.ac=_pkbEkran.ac===\'oto\'?\'\':\'oto\';renderYnPaket()">'+(acik?'Ön izlemeyi gizle':'Ön izle')+'</button>'+(acik?'<button type="button" class="btn btn-primary btn-sm" id="pkbOtoBtn"'+(_ynYedekAlindi?'':' disabled')+' onclick="pkbOtoSor()">'+G.oto.length+' ürünü birleştir</button>':'')+'</div>';
+    if(acik) h+='<div class="eks-kay"><table class="eks-t" id="pkbOtoTablo"><thead><tr><th>Kod</th><th>Ürün</th><th class="eks-s">Paket</th><th>Operatör dosyasında değişecek</th></tr></thead><tbody>'+G.oto.map(x=>{ const P=pkBirlesPlan(x,pkbKararVarsayilan(x)), b=P.hata.concat(P.fark||[]).map(t=>'yazılmaz: '+t).concat(P.belge||[]); return '<tr>'+ad(x)+'<td class="eks-s">'+pkbListeler(x).U.length+'</td><td>'+(b.length?b.map(esc).join('<br>'):'—')+'</td></tr>'; }).join('')+'</tbody></table></div>'; }
+  if(G.elle.length) h+='<div class="ynp-satir"><div class="ynp-m"><div class="ynp-ad">Elle bakılacak: '+G.elle.length+' ürün</div><div class="ynp-acik">İki listede ad ya da değer tutmuyor.</div></div><button type="button" class="btn btn-outline btn-sm" id="pkbElleAcBtn" onclick="_pkbElleAcik=!_pkbElleAcik;renderYnPaket()">'+(_pkbElleAcik?'Listeyi gizle':'Listeyi aç')+'</button></div>'; // kapalı başlar: kart ürün listesini aşağı itmesin
+  if(G.elle.length&&_pkbElleAcik) h+='<div class="eks-kay"><table class="eks-t" id="pkbElleTablo"><thead><tr><th>Kod</th><th>Ürün</th><th class="eks-s">Satış listesinde</th><th class="eks-s">Ürün kartında</th><th></th></tr></thead><tbody>'
+    +G.elle.map(x=>{ const L=pkbListeler(x); return '<tr>'+ad(x)+'<td class="eks-s">'+L.S.length+'</td><td class="eks-s">'+L.U.length+'</td><td class="eks-s"><button type="button" class="btn btn-outline btn-sm" data-pkb-ac="'+esc(x.id)+'" onclick="pkbElleAc(this.dataset.pkbAc)">Eşleştir</button></td></tr>'; }).join('')+'</tbody></table></div>';
+  el.innerHTML=h; }
 // ═══════════════ REZERVASYON INTAKE ═══════════════
 const RZ_UNVANLAR=['','Mr.','Mrs.','Chd.','Inf.','Grp.'];
 const RZ_MCOLS=[['unvan','Mr/s',64],['ad','Ad',118],['soyad','Soyad',118],['dogum','Doğum',108],['milliyet','Uyruk',50],['gelis','Geliş Yeri',76],['donus','Dönüş Yeri',76],['paket','Paket',64]];
@@ -17395,6 +17536,7 @@ function _rzFiyatHesap(r,pkg){
         if(c.sezonBazli&&!sez&&T[sezAd]==null){ if(Object.keys(T).some(k=>+T[k])) uyar.push(ad+': sezon bulunamadı'); return; }
         const f=+(c.sezonBazli?T[sezAd]:c.tutar)||0; if(!f) return;
         ekle(n+' × '+ad+(gelmeyen?' ('+gelmeyen+' no-show düşüldü)':''),n*f); }); } }
+  { const O=oncTutarL(r,pkg); O.satir.forEach(s=>ekle(s.n+' × '+s.ad+' (operatörden)'+(s.noshow?' ('+s.noshow+' no-show dahil)':''),s.n*s.birim)); O.uyar.forEach(u=>uyar.push(u)); } // G-144 D
   if(iptalM.length){
     satir.push({ad:iptalM.length+' kişi İPTAL ('+iptalM.map(m=>(m.soyad||'')+(m.iptalTarihi?' '+m.iptalTarihi.split('-').reverse().join('.'):'')).join(', ')+') — iptal şartına göre cezası ayrıca hesaplanır',tutar:0});
   }
@@ -18694,7 +18836,6 @@ function _vcKart(r,no,fy){
   let sablonOlay=[];
   if(tur==='urun'&&pkg&&_vcIso(r.kalkis)&&sablonOnayli(pkg)){ try{ sablonOlay=sablonKartlar(pkg,r.kalkis,{uzatmaHafta:+r.uzatmaHafta||0}).olaylar.filter(o=>!(o.sablonSatirId&&(r.kartlar||[]).some(k=>k&&k.tip==='ulasim'&&k.sablonSatirId===o.sablonSatirId))).map(o=>_vcGizli({tur:o.tur,tarih:o.tarih,gece:o.gece,metin:o.metin},'yerAd',o.yerAd||'')); }catch(e){ sablonOlay=[]; } } // G-125: karta dönüşen satır (ulaşım / harici) burada yinelenmez
   const aktifM=(r.musteriler||[]).filter(m=>m&&!m.iptal&&(m.ad||m.soyad));
-  const paketler={}; aktifM.forEach(m=>{ const p=String(m.paket||'').trim(); if(p) paketler[p]=(paketler[p]||0)+1; });
   const odali=new Set([].concat(...odalar.map(o=>o.uyeler))); const uzAy=ayaklar.filter(a=>a.uzatma&&a.giris).sort((x,y)=>x.giris.localeCompare(y.giris))[0]||null;
   let geceUyum=''; try{ geceUyum=tur==='urun'?rzGeceUyumsuz(r):''; }catch(e){}
   const fkS=(pkg&&_vcIso(r.kalkis))?(pkg.fiyatlandirma||[]).find(x=>x&&_vcIso(x.tarih)===_vcIso(r.kalkis)):null;
@@ -18710,7 +18851,7 @@ function _vcKart(r,no,fy){
     kisi:aktifM.length,iptalKisi:(r.musteriler||[]).filter(m=>m&&m.iptal&&(m.ad||m.soyad)).length,
     otelSay:ay.length,konfN,gonN,ayaklar,ulasim,sablonOlay,
     transferler:trf.map(t=>({tarih:_vcIso(t.tarih),nereden:t.nereden||'',nereye:t.nereye||'',ucus:t.ucus||'',saat:t.saat||'',pax:t.pax||'',not:t.not||''})),
-    paketler:Object.keys(paketler).map(p=>({ad:p,n:paketler[p]})),uzatmaHafta:+r.uzatmaHafta||0,not:r.not||'',
+    uzatmaHafta:+r.uzatmaHafta||0,not:r.not||'',
     oprGerekli:!!_rzOprKonfGerekli(r),oprKonf:!!r.oprKonf,oprKonfTarih:r.oprKonfTarih||'',satisTarihi:_vcIso(r.satisTarihi),
     satis,fiyatUyar,uyarili:false,
     // G-124
@@ -20469,6 +20610,7 @@ function urunIceAktarUygula(plan,secilenler){
   S.forEach(s=>{ const pkg=JSON.parse(JSON.stringify(s.urun)); taslak+=_urunIceAktarDurum([pkg],all);
     if(!pkg.id) pkg.id=genId(); const i=all.findIndex(p=>p.id===pkg.id);
     if(!pkg.createdAt) pkg.createdAt=(i>=0&&all[i].createdAt)||now; pkg.updatedAt=now;
+    if(i>=0) pkIceAktarKoru(all[i],pkg); else pkKimlikYenile(pkg); // G-144
     if(i>=0){ geri.push({id:pkg.id,eski:all[i]}); all[i]=pkg; guncel++; } else { geri.push({id:pkg.id,eski:null}); all.push(pkg); yeni++; } });
   urunIzKaynakla('içe aktarma',()=>setPackages(all)); window._urunIceAktarSon={zaman:now,geri}; // G-057: iz "içe aktarma" adıyla
   return {yeni,guncel,taslak,yazilan:geri.map(g=>g.id)}; }
@@ -20712,7 +20854,7 @@ const _URUN_IZ_AD={paketKodu:'Paket kodu',paketAdi:'Ürün adı',durum:'Durum',b
   gunler:'program',fiyatlandirma:'kalkışlar',sezonlar:'sezon fiyatları',havalimanSuppleri:'havalimanı zamları',uzatma:'uzatma',oteller:'oteller',ornekOteller:'örnek oteller',transferler:'transferler',
   aktiviteler:'aktiviteler',ekstraMaliyetler:'ek maliyetler',sablon:'şablon',dahil:'dahil olanlar',dahilDegil:'dahil olmayanlar',paketAciklama:'açıklama',onemliNotlar:'önemli notlar',iptalKademeler:'iptal kademeleri',sunumBolumler:'sunum bölümleri',gonderimKaydi:'gönderim kaydı',sunumDili:'sunum dili',iptalSartlari:'iptal şartları',
   odemeKosullari:'ödeme koşulları',marginPct:'marj',maliyetNot:'maliyet notu',ucuslar:'uçuşlar',araUcuslar:'ara uçuşlar',varisHavalimani:'varış havalimanı',donusHavalimani:'dönüş havalimanı',bagajlar:'bagajlar',
-  ozelGrupFiyat:'özel grup fiyatı',ozelKalemler:'özel kalemler',satisPaketleri:'satış paketleri',kurTax:'konaklama vergisi',orenPlani:'ören yerleri',destinasyon:'destinasyon',destinasyonSehir:'şehir',pax:'kişi sayısı',
+  ozelGrupFiyat:'özel grup fiyatı',ozelKalemler:'özel kalemler',satisPaketleri:'satış paketleri',paketBirlesti:'tek paket listesi',kurTax:'konaklama vergisi',orenPlani:'ören yerleri',destinasyon:'destinasyon',destinasyonSehir:'şehir',pax:'kişi sayısı',
   paxBirim:'kişi birimi',mtzUygula:'MTZ uygulanır',mtzKararGun:'MTZ karar günü',mtzUyariGun:'MTZ uyarı günü',isimListeGun:'isim listesi günü',para:'para birimi',kontratTarihi:'kontrat tarihi',durumGecmisi:'durum geçmişi',surumler:'sürümler',gonderimKaydi:'gönderim kaydı',ucakOperatorde:'uçak operatörde',opsDisAcente:'dış acente',rehbersiz:'rehbersiz',turTransferYok:'transfer yok',cocukFiyatiAktif:'çocuk fiyatı'};
 function urunIzAlanAd(f){ return _URUN_IZ_AD[f]||f; }
 // Ürünün "iz dışı" özü: karşılaştırma bununla yapılır (iz alanları ve updatedAt sayılmaz).
@@ -25135,7 +25277,6 @@ function _vcKartHtml(k,M){
   if(k.iptal) altS.push('<span class="vc-eksik">İptal'+(k.iptalTarihi?' · '+_fmtDateTR(k.iptalTarihi):'')+'</span>');
   altS.push('<span>Kişiler: '+(kisiNo||'—')+'</span>');
   if(k.tur!=='transfer'&&(k.transferler.length||k.tur!=='urun')) altS.push('<span>Transfer talebi: '+(k.transferler.length?k.transferler.length+' kayıt (yukarıda)':'kayıt yok')+'</span>'); // G-125: ürün kartında transferler "Transfer ve ulaşım" bölümünde
-  if(k.tur==='urun') altS.push('<span>Satış paketi: '+(k.paketler.length?k.paketler.map(p=>esc(p.ad)+' ('+p.n+' kişi)').join(', '):'—')+'</span>');
   if(k.uzatmaHafta) altS.push('<span>Uzatma: '+k.uzatmaHafta+' hafta</span>');
   (k.sablonOlay||[]).forEach(o=>altS.push('<span>'+esc(o.metin)+(o.tarih?' · '+_vcKisaT(o.tarih):'')+'</span>')); // G-033: şablondaki harici blok / ulaşım (kart açmaz)
   if(k.not&&!DZ) altS.push('<span>Not: '+esc(k.not)+'</span>');
@@ -26022,16 +26163,13 @@ function vcYazdir(){ const M=_vcModel(_vcCur); const box=document.getElementById
       ${k.transferler.length?tablo(['Transfer','Nereden','Nereye','Uçuş','Saat','Pax'],k.transferler.map(t=>[t.tarih?_fmtDateTR(t.tarih):'',esc(t.nereden),esc(t.nereye),esc(t.ucus),esc(t.saat),esc(t.pax)])):''}`).join('')}
     <div style="font-size:10px;color:#64748b">Diogenes Travel · ${_fmtDateTR(_opsToday())}</div></div>`;
   doPrint('rzPrintBox'); }
-// ── 10) Ürünsüz otel kartı: satış modu / marj · ürün kartı: satış paketi (kişi başı) — YALNIZ fiyat yetkisi olan görür ──
-function vcPaketSet(rid,mid,v){ if(!_vcDz()||!_rzFiyatGorur()) return; const r=_vcTas(rid); const m=r&&(r.musteriler||[]).find(x=>x&&x.id===mid); if(!m) return; m.paket=String(v||'').trim(); vcCiz(); }
+// ── 10) Ürünsüz otel kartı: satış modu / marj — YALNIZ fiyat yetkisi olan görür ──
 function _vcSatisDzHtml(k,r){ if(!_rzFiyatGorur()) return ''; const rid=esc(k.id); const al=(l,ic)=>`<label class="vc-dzal"><span>${l}</span>${ic}</label>`; const fk=f=>'c-'+k.id+'-'+f;
-  const L=(r.musteriler||[]).filter(m=>m&&!m.iptal&&(m.ad||m.soyad));
-  const paket=(k.tur!=='transfer'&&L.length)?`<details class="vc-paket" data-paket="${rid}" style="flex-basis:100%"${L.some(m=>String(m.paket||'').trim())?' open':''}><summary>Satış paketi (kişi başı)</summary><div class="vc-diger-ic">${L.map(m=>`<label class="vc-dzal"><span>${esc([m.soyad,m.ad].filter(Boolean).join(' '))}</span>${_vcIn('pk-'+k.id+'-'+m.id,m.paket||'',`vcPaketSet('${rid}','${esc(m.id)}',this.value)`,'style="width:110px" placeholder="paket kodu"')}</label>`).join('')}</div></details>`:'';
   if(k.tur==='otel'&&_rzKaynak(r)==='operator'){ const mod=r.satisMod||'elle'; const S=_vcOtelSatis(r)||{tutar:0,para:''};
     return `<div class="vc-satis" data-satis="${rid}" style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">${al('Satış modu',`<select class="vc-in" data-fk="${esc(fk('satisMod'))}" onchange="vcKartSet('${rid}','satisMod',this.value)"><option value="elle"${mod==='elle'?' selected':''}>Elle (toplam)</option><option value="marj"${mod==='marj'?' selected':''}>% marj (alış üstüne)</option></select>`)}
       ${mod==='marj'?al('Marj %',_vcIn(fk('satisMarj'),r.satisMarj||'',`vcKartSet('${rid}','satisMarj',this.value)`,'inputmode="decimal" style="width:64px" placeholder="%"')):al('Satış (toplam)',_vcIn(fk('satis'),r.satis||'',`vcKartSet('${rid}','satis',this.value)`,'inputmode="decimal" style="width:90px" placeholder="toplam"'))}
-      <span class="vc-kucuk" data-satis-sonuc>Satış: <b>${S.tutar?_rzPara(S.tutar,S.para):'—'}</b></span></div>`+paket; }
-  return paket; }
+      <span class="vc-kucuk" data-satis-sonuc>Satış: <b>${S.tutar?_rzPara(S.tutar,S.para):'—'}</b></span></div>`; }
+  return ''; }
 // ═══ G-126: TEK "YENİ REZERVASYON" PENCERESİ (çizim ui-18 · A bölümü) + rezervasyonu açan her yol yeni ekrana ═══
 // Emre kararı (18.12): yeni rezervasyon HER ZAMAN operatör + voucher ile başlar — varsa o voucher açılır, yoksa yeni açılır.
 // Voucher'sız kayıt yalnız personel odası için, ayrı bağlantıyla ("Personel kaydı aç" → bugünkü personel adımı).
@@ -26179,14 +26317,18 @@ function _ryCiz(){ if(!_ryP) return; const el=_ryEl(); const P=_ryP; const D=rez
 // Çipler ürünün Satış Paketleri'nden (motor/297 oncPaketler); taslağa yazar, Kaydet ile kayda geçer. Fiyat HİÇBİR rolde gösterilmez.
 // Kişi birden çok ürün kartındaysa her kartın paketleri kart numarasıyla ayrı durur (paket o ürünün yolcusuna yazılır).
 function _vcOncKayit(K){ return (K||[]).map(h=>{ const r=_vcKayit(h.rid); const m=r&&(r.musteriler||[]).find(x=>x&&x.id===h.mid); return (r&&m)?{rid:h.rid,mid:h.mid,r,m}:null; }).filter(Boolean); }
-function _vcOncH(M,P,K,dz){ const U=_vcOncKayit(K).filter(x=>x.r.tip==='urun'); const bos=t=>`<span class="vc-kucuk" data-onc-bos>${t}</span>`; if(!U.length) return bos('ürün seçilmedi');
+// Eski serbest "satış paketi" yazısı (kişide `paket`): artık düzenlenmez, kayıtta durur, gri not olarak okunur
+function _vcEskiPaketH(K){ const L=[...new Set(_vcOncKayit(K).map(x=>String(x.m.paket||'').trim()).filter(Boolean))]; return L.length?`<div class="vc-kucuk" data-eski-paket>eski not — paket: ${L.map(esc).join(', ')}</div>`:''; }
+function _vcOncH(M,P,K,dz){ return _vcOncCipH(M,P,K,dz)+_vcEskiPaketH(K); }
+function _vcOncCipH(M,P,K,dz){ const U=_vcOncKayit(K).filter(x=>x.r.tip==='urun'); const bos=t=>`<span class="vc-kucuk" data-onc-bos>${t}</span>`; if(!U.length) return bos('ürün seçilmedi');
   return U.map(x=>{ const pkg=x.r.pkgId?getPackages().find(p=>p.id===x.r.pkgId):null; const no=U.length>1?`<span class="vc-kno">${M.kayitIds.indexOf(x.rid)+1}</span>`:''; const sec=oncListe(x.m), S=new Set(sec.map(oncAnahtar)); const pasif=!!x.m.iptal||x.r.durum==='iptal';
     if(!pkg&&!sec.length) return `<div class="vc-oncs">${no}${bos('ürün seçilmedi')}</div>`;
     const T=pkg?oncPaketler(pkg):[], TS=new Set(T.map(oncAnahtar)); const yok=sec.filter(a=>!TS.has(oncAnahtar(a)));
     const cip=(ad,tanimsiz)=>{ const on=S.has(oncAnahtar(ad)); if(!dz||pasif) return on?`<span class="vc-onc on">✓ ${esc(ad)}</span>`:'';
-      return `<button type="button" class="vc-onc ${on?'on':'off'}" aria-pressed="${on}" data-onc="${esc(x.mid)}" data-onc-ad="${esc(ad)}" title="${tanimsiz?'Ürünün Satış Paketleri\'nde yok — tıklayınca kaldırılır':(on?'Önceden alındı — kaldırmak için tıklayın':'Operatörden önceden aldıysa tıklayın')}" onclick="vcOncTog('${esc(x.rid)}','${esc(x.mid)}',this.dataset.oncAd)">${on?'✓ ':''}${esc(ad)}${tanimsiz?' · tanımda yok':''}</button>`; };
+      return `<button type="button" class="vc-onc ${on?'on':'off'}" aria-pressed="${on}" data-onc="${esc(x.mid)}" data-onc-ad="${esc(ad)}" title="${tanimsiz?'Ürünün Satış Paketleri\'nde yok — tıklayınca kaldırılır':(on?'Önceden alındı — kaldırmak için tıklayın':'Operatörden önceden aldıysa tıklayın')}" onclick="vcOncTog('${esc(x.rid)}','${esc(x.mid)}',this.dataset.oncAd)">${on?'✓ ':''}${esc(ad)}${tanimsiz?(pkg&&pkg.paketBirlesti?' · operatörden satılmıyor':' · tanımda yok'):''}</button>`; };
     const h=T.map(a=>cip(a)).join('')+yok.map(a=>cip(a,true)).join(''); return `<div class="vc-oncs">${no}${h||bos(T.length?'—':'paket tanımlı değil')}</div>`; }).join(''); }
-function _vcOncYaz(rid,m,L){ if(L.length){ m.onceden=L; return; } // boşalınca: açılışta alan yoksa iz bırakmaz
+function _vcOncPkg(rid){ const r=_vcKayit(rid); return r?getPackages().find(p=>p.id===r.pkgId):null; }
+function _vcOncYaz(rid,m,L){ if(L.length){ m.onceden=oncHam(m,L,_vcOncPkg(rid)); return; } // boşalınca: açılışta alan yoksa iz bırakmaz
   let v=false; try{ const tb=JSON.parse(((_vcT&&_vcT.taban)||{})[rid]||'null'); const m0=tb&&(tb.musteriler||[]).find(x=>x&&x.id===m.id); v=!!(m0&&('onceden' in m0)); }catch(e){} if(v) m.onceden=[]; else delete m.onceden; }
 function vcOncTog(rid,mid,ad){ if(!_vcDz()) return; const r0=_vcKayit(rid); const m0=r0&&(r0.musteriler||[]).find(x=>x&&x.id===mid); const a=oncAnahtar(ad); if(!m0||!a||m0.iptal||r0.durum==='iptal') return;
   const pkg=getPackages().find(p=>p.id===r0.pkgId); const tanim=pkg&&oncPaketler(pkg).find(x=>oncAnahtar(x)===a); const L=oncListe(m0), var_=L.some(x=>oncAnahtar(x)===a); if(!var_&&!tanim) return; // yalnız tanımdaki ad eklenir
@@ -26200,7 +26342,7 @@ function vcOncHepsi(){ if(!_vcDz()) return; const M=_vcModel(_vcCur); const S=M&
   S.K.forEach(x=>{ const L=oncListe(x.m); if(!L.length) return; x.r.musteriler.forEach(m=>{ if(!m||m.id===x.mid||m.iptal||!(m.ad||m.soyad)||J(oncListe(m))===J(L)) return; is.push({rid:x.rid,mid:m.id,L});
       const f=oncListe(m).filter(a=>!L.some(b=>oncAnahtar(a)===oncAnahtar(b))); if(f.length) kayip.push([m.soyad,m.ad].filter(Boolean).join(' ')+': '+f.join(', ')); }); });
   if(!is.length){ showToast('Herkeste aynı paketler zaten işaretli'); return; }
-  const yap=()=>{ is.forEach(z=>{ const r=_vcTas(z.rid), m=r&&(r.musteriler||[]).find(y=>y&&y.id===z.mid); if(m) m.onceden=z.L.slice(); }); vcCiz(); showToast(is.length+' kişiye uygulandı — Kaydet\'e basınca yazılır','success'); };
+  const yap=()=>{ is.forEach(z=>{ const r=_vcTas(z.rid), m=r&&(r.musteriler||[]).find(y=>y&&y.id===z.mid); if(m) m.onceden=oncHam(m,z.L,_vcOncPkg(z.rid)); }); vcCiz(); showToast(is.length+' kişiye uygulandı — Kaydet\'e basınca yazılır','success'); };
   if(kayip.length) showConfirm('⚠️','Tüm kişilere uygula','Şu kişilerin farklı işaretleri kalkacak — '+kayip.join(' · '),'Uygula',yap); else yap(); }
 // ═══ REZERVASYON — TEK EKRAN (G-138): eski kart ve Monitör kartından taşınan işler ═══
 // Listeden yapıştır · otel satırında kalanlar · otel satırını kopyala · ürün değişikliği geçmişi · önceki / sonraki · geldiği listeye dönüş.
@@ -26846,6 +26988,7 @@ function _pullDususKontrol(etiket,onceki){
   }catch(e){}
 }
 async function _cloudPullFull(){
+  const _t0=Date.now(); // G-144 k
   const _rezvOnce=(getRezv()||[]).length;
   const _oc=_acilisCekimBas('tam'); // G-020: ölçüm (sorgular aynı)
   const [pk,op,kv,dr]=await Promise.all([
@@ -26861,7 +27004,7 @@ async function _cloudPullFull(){
     // G-010: bu cihazda buluta gitmemiş değişiklik (kirli) varsa: yerelde silinenler geri getirilmez, bulutta olmayan yerel kayıtlar korunur (gönderilir)
     const pkB=_kirliSuz('packages',pk.data), opB=_kirliSuz('operators',op.data);
     { const _esk=new Map((_pkgCache||[]).filter(p=>p&&p.id).map(p=>[p.id,p])); // G-057: yereldeki, bulutta olmayan geçmiş satırları korunur (başka alan birleşmez)
-      _pkgCache=pkB.map(r=>urunIzUzakAl(_esk.get(r.id),r.data)).concat(_kirliYerelEk('packages',_pkgCache,pkB)); }
+      _pkgCache=pkB.map(r=>_urunYerelKorunur(r.id,r.data,_t0)?_esk.get(r.id):urunIzUzakAl(_esk.get(r.id),r.data)).concat(_kirliYerelEk('packages',_pkgCache,pkB)); }
     _opCache=opB.map(r=>r.data).concat(_kirliYerelEk('operators',_opCache,opB));
     idbSet('packages',_pkgCache); idbSet('operators',_opCache);
     const kvMap={}; (kv.data||[]).forEach(r=>{ kvMap[r.key]=r.data; });
@@ -26963,6 +27106,7 @@ async function _cloudPullFull(){
 }
 
 async function _cloudPullIncre(last){
+  const _t0=Date.now(); // G-144 k
   // saat kaymalarına karşı 10 dk tolerans
   const since=new Date(Date.parse(last)-10*60*1000).toISOString();
   const _rezvOnce=(getRezv()||[]).length;
@@ -26982,7 +27126,7 @@ async function _cloudPullIncre(last){
   let degisti=0;
   // paketler: merge + uzak id diff ile silme
   const _silP=_kirliSilinecek('packages'), _silO=_kirliSilinecek('operators'); // G-010
-  (pk.data||[]).forEach(r=>{ if(!r.data||_silP.has(r.id))return; const i=_pkgCache.findIndex(p=>p&&p.id===r.id); if(i>=0)_pkgCache[i]=urunIzUzakAl(_pkgCache[i],r.data); else _pkgCache.push(urunIzUzakAl(null,r.data)); _sigPkg.set(r.id,JSON.stringify(r.data)); degisti++; }); // G-057: yalnız gecmis listesi birleşir
+  (pk.data||[]).forEach(r=>{ if(!r.data||_silP.has(r.id)||_urunYerelKorunur(r.id,r.data,_t0))return; const i=_pkgCache.findIndex(p=>p&&p.id===r.id); if(i>=0)_pkgCache[i]=urunIzUzakAl(_pkgCache[i],r.data); else _pkgCache.push(urunIzUzakAl(null,r.data)); _sigPkg.set(r.id,JSON.stringify(r.data)); degisti++; }); // G-057: yalnız gecmis listesi birleşir
   if(_kimlikMutabakat('packages',(pkIds.data||[]).map(r=>r.id))>0) degisti++; // G-010: eşikli, bekleyen değişikliği koruyan kimlik mutabakatı
   idbSet('packages',_pkgCache);
   (op.data||[]).forEach(r=>{ if(!r.data||_silO.has(r.id))return; const i=_opCache.findIndex(o=>o&&o.id===r.id); if(i>=0)_opCache[i]=r.data; else _opCache.push(r.data); _sigOp.set(r.id,JSON.stringify(r.data)); degisti++; });
@@ -27178,6 +27322,14 @@ function _kayitBekliyor(kind,id){
   const x=_syncCache(kind).find(o=>o&&o.id===id); if(!x) return false;
   const s=_syncSig(kind).get(id); return s==null||s!==JSON.stringify(x);
 }
+// G-144 rötuş (k): çekim yanıtı yoldayken bu cihazda değişen ürün, yanıttaki ESKİ hâlle ezilmez (yoksa hem değişiklik hem "bekliyor" izi kayboluyordu).
+// true → yerel kalır: (1) gönderilmemiş değişiklik var (imza bilinir ve içerik farklı; yalnız gecmis farkı sayılmaz) ya da (2) çekim başladıktan sonra gönderildi (yanıt ondan eski olabilir).
+// (1)'de bulut da bilinen hâlden farklıysa başkası da değiştirmiştir → günlüğe yazılır; yerel hâl sıradaki gönderimde gider.
+function _urunYerelKorunur(id,uzak,t0){ try{
+    const x=_pkgCache.find(p=>p&&p.id===id); if(!x) return false; const oz=o=>_canon(JSON.parse(JSON.stringify(Object.assign({},o,{gecmis:0})))), yerel=oz(x); if(yerel===oz(uzak)) return false;
+    const s=_sigPkg.get(id); if(s!=null&&_kirliMi('packages')){ const bilinen=oz(JSON.parse(s)); if(bilinen!==yerel){ if(bilinen!==oz(uzak)) _hataKaydet('BULUT/koruma','ürün '+_syncKod('packages',x)+': bulutta da yeni değişiklik var, bu cihazdaki gönderilmemiş değişiklik korundu'); return true; } }
+    return (_gidenIz.get('packages|'+id)||[]).some(g=>g.t>=t0);
+  }catch(e){ console.warn('ürün koruma',id,e); return false; } }
 // (A) bekleyen değişiklik yoksa yerel = bulut: imzası olmayan her kayıt imzalanır
 function _syncTohumla(kind){
   if(_kirliMi(kind)) return 0;
@@ -30384,13 +30536,13 @@ function tdKomGecerli(satir,tanim){ const s=satir||{}; if(!tanim) return {tip:s.
 // SAF: rehberin esnafa ödediği (sayı). "kişi başı" seçiliyse kişi başı tutar × pax; değilse yazılan toplam. Kapanış bunu toplar (tek kaynak).
 function tdOdemeGecerli(satir){ const s=satir||{}; if(s.odemeTur==='kisi') return Math.round(_tdN(s.odemeKisiBasi)*(+s.pax||0)*100)/100; return _tdN(s.odeme); }
 // grubun tanımlı paketleri: AD (büyük harf) → tanım. "Fiyata dahil" olanlar hesaplaşmaya girmez (tdSatisPaketleriGetir ile aynı ölçüt).
-function _tdTanimHarita(g){ const kur=()=>{ const M=new Map(); try{ let E=null; try{ E=_ogResolve().find(x=>x.id===g.id)||null; }catch(e){} (_tdAktList(E||g)||[]).forEach(a=>{ if(!a||a.dahil) return; const an=String(a.ad||'').trim().toLocaleUpperCase('tr'); if(an&&!M.has(an)) M.set(an,a); }); }catch(e){} return M; };
+function _tdTanimHarita(g){ const kur=()=>{ const M=new Map(); try{ let E=null; try{ E=_ogResolve().find(x=>x.id===g.id)||null; }catch(e){} (_tdAktList(E||g)||[]).forEach(a=>{ if(!a||a.dahil) return; const an=String(a.ad||'').trim().toLocaleUpperCase('tr'); if(an&&!M.has(an)) M.set(an,a); (a.idler||[]).forEach(id=>M.set('id:'+id,a)); }); }catch(e){} return M; };
   return (g&&g.id)?turBir('tdTanim|'+g.id,kur):kur(); }
 // Satırların GEÇERLİ hâli (kopya; g.satislar ile aynı sıra ve aynı id): satis · komTip · komDeg · odeme geçerli değerlerle; ham = kayıttaki satır; tanim = eşleşen tanım | null.
 // Aynı adlı birden çok satır (eski kayıtlarda çift satır) AYNI tanımlı pakettir: tanım HEPSİNE uygulanır (rötuş i — ikinci satır "tanımsız" görünüyordu: ad kutusu açık, ipucu yok).
 // Para etkisi: satıra yazılmış fiyat / komisyon değeri tanımdan farklıysa "elle" sayılır ve korunur; yalnız BOŞ kutular tanımı gösterir.
 function _tdSatL(g){ const H=(g&&!g.hesapKapali)?_tdTanimHarita(g):null;
-  return ((g&&g.satislar)||[]).map(x=>{ let a=null; if(H&&x&&!x.ozel){ const an=String(x.ad||'').trim().toLocaleUpperCase('tr'); if(an) a=H.get(an)||null; }
+  return ((g&&g.satislar)||[]).map(x=>{ let a=null; if(H&&x&&!x.ozel){ const an=String(x.ad||'').trim().toLocaleUpperCase('tr'); a=(x.paketId&&H.get('id:'+x.paketId))||(an&&H.get(an))||null; }
     const K=tdKomGecerli(x,a); return Object.assign({},x,{satis:tdSatisGecerli(x,a),komTip:K.tip,komDeg:K.deg,odeme:(x&&x.odemeTur==='kisi')?String(tdOdemeGecerli(x)):(x?x.odeme:''),ham:x,tanim:a,satisElle:tdSatisElle(x,a),komDegElle:K.elle}); }); }
 // Tur dosyasının kişi sayısı yazısı (rötuş h): E.pax yalnız UÇAK LİSTESİNDE adı olan, bileti iptal olmamış rezervasyon yolcularını sayar;
 // uçak listesi yok / isimler gelmemişse 0 çıkar → "0 kişi" yerine isim sayısı, o da yoksa "yolcu listesi yok".
@@ -30978,12 +31130,21 @@ function tdHesapMasrafSay(g){ return _tdHesapHerAlan(g,'masraflar').reduce((n,L)
 function tdHesapKapaliVar(g){ return _tdHesapHerAlan(g,'hesapKapali').some(Boolean); }
 function tdHesapSatisGercekVar(g){ return _tdHesapHerAlan(g,'satislar').some(L=>_ogSatisGercek({satislar:L})); }
 // ═══ G-136: ÖNCEDEN ALINAN PAKETLER (operatöre fatura edilen ekstralar) — TEK KAYNAK ═══
-// Kayıt: musteri.onceden = [paket adı, tanımdaki yazımıyla]; yok / boş = hiç. Seçenekler ürünün Satış Paketleri tanımından (_spOku), serbest yazı yok. Bu dosya kayda YAZMAZ.
+// Kayıt: musteri.onceden = [paket adı, tanımdaki yazımıyla]; yok / boş = hiç. G-144: birleşmiş üründe öğe "pk_kimlik|Ad" — bağ kimlikle kurulur, ad değişse de kopmaz (sondaki ad yalnız yedek). Seçenekler ürünün paket tanımından (motor/299 paketSatisL), serbest yazı yok. Bu dosya kayda YAZMAZ.
 // Eşleşme tdSatisPaketleriGetir ile aynı: kırpılmış + Türkçe büyük harf ad.
 function oncAnahtar(ad){ return String(ad==null?'':ad).trim().toLocaleUpperCase('tr'); }
-function oncListe(m){ return (m&&Array.isArray(m.onceden))?m.onceden.map(x=>String(x==null?'':x).trim()).filter(Boolean):[]; }
-// ürünün işaretlenebilir paketleri (yalnız ad — FİYAT YOK): fiyata dahil olanlar satılmaz, seçenek olmaz
-function oncPaketler(pkg){ const S=new Set(), out=[]; _spOku(pkg).forEach(a=>{ if(!a||a.dahilMi) return; const ad=String(a.ad||'').trim(), k=oncAnahtar(ad); if(!k||S.has(k)) return; S.add(k); out.push(ad); }); return out; }
+function oncCoz(x){ const t=String(x==null?'':x).trim(), i=t.indexOf('|'); if(i<4||t.slice(0,3)!=='pk_') return {id:'',ad:t}; const id=t.slice(0,i); return {id,ad:pkAdHarita().get(id)||t.slice(i+1).trim()}; }
+// Kişinin paketleri — GÜNCEL adlarıyla (kimlikli öğenin adı üründen okunur)
+function oncListe(m){ return (m&&Array.isArray(m.onceden))?m.onceden.map(x=>oncCoz(x).ad).filter(Boolean):[]; }
+// Ad listesinden kayıt biçimi: kişide zaten duran öğe olduğu gibi kalır; birleşmiş ürünün paketi kimliğiyle, öteki adıyla yazılır
+function oncHam(m,L,pkg){ const E=new Map(); ((m&&Array.isArray(m.onceden))?m.onceden:[]).forEach(x=>{ const o=oncCoz(x), k=oncAnahtar(o.ad); if(k&&!E.has(k)) E.set(k,x); }); const T=new Map(); if(pkg&&pkg.paketBirlesti) paketSatisL(pkg).forEach(a=>{ if(a.id&&!T.has(oncAnahtar(a.ad))) T.set(oncAnahtar(a.ad),a.id+'|'+String(a.ad).trim()); });
+  return (L||[]).map(ad=>{ const k=oncAnahtar(ad), e=E.get(k); if(e&&oncCoz(e).id) return e; return T.get(k)||e||ad; }); }
+// ürünün işaretlenebilir paketleri (yalnız ad — FİYAT YOK): fiyata dahil olanlar satılmaz, seçenek olmaz; birleşmiş üründe yalnız "Operatör önceden" satılanlar
+function oncPaketler(pkg){ const S=new Set(), out=[]; paketSatisL(pkg).forEach(a=>{ if(a.dahilMi||(a.kaynak==='tek'&&!a.operator.satar)) return; const ad=String(a.ad||'').trim(), k=oncAnahtar(ad); if(!k||S.has(k)) return; S.add(k); out.push(ad); }); return out; }
+// G-144 D: birleşmiş üründe rezervasyon tutarına giren satırlar → {satir:[{ad,n,birim,noshow}], uyar:[metin]}. Tutar = işaretli kişi × operatörün bize ödediği (yalnız ONAYLI fiyat). İptal kişi sayılmaz; gelmeyen (no-show) DÜŞÜLMEZ, satırda yazılır. Birleşmemiş üründe boş döner. SAF.
+function oncTutarL(r,pkg){ const out={satir:[],uyar:[]}; if(!r||!pkg||!pkg.paketBirlesti) return out; const N=new Map(); (r.musteriler||[]).forEach(m=>{ if(!m||m.iptal||!(m.ad||m.soyad)) return; const G=new Set(); oncListe(m).forEach(ad=>{ const k=oncAnahtar(ad); if(!k||G.has(k)) return; G.add(k); const o=N.get(k); if(o) o.M.push(m); else N.set(k,{ad,M:[m]}); }); }); if(!N.size) return out;
+  const T=new Map(paketSatisL(pkg).map(a=>[oncAnahtar(a.ad),a])), NS=_nsKayitTok(r); N.forEach((o,k)=>{ const a=T.get(k), f=a&&a.operator.satar&&a.operator.netOnayli?_aktFiyatNum(a.operator.netFiyat):0; if(!(f>0)){ out.uyar.push(o.ad+': operatörün ödediği fiyat tanımlı / onaylı değil'); return; }
+    out.satir.push({ad:o.ad,n:o.M.length,birim:f,noshow:NS.size?o.M.filter(m=>NS.has(_tdAdTok(m.soyad,m.ad))).length:0}); }); return out; }
 // kısa çip yazısı (tur dosyası › Yolcular): "Ausflugpaket" → "Ausflug" · "Halbpension / Halfpension" → "HP"
 function oncKisa(ad){ const t=String(ad||'').trim(); if(/^hal[bf][\s-]?pension$/i.test(t)) return 'HP'; if(/^vollpension$/i.test(t)) return 'VP'; return t.replace(/s?[\s-]*paket$/i,'').trim()||t; }
 // Tur dosyasındaki yolcuların (_tdKisiler satırları) önceden aldıkları → {var, L:[[ad…] kisiler ile aynı sırada]}
@@ -31006,11 +31167,14 @@ function tdOncSay(O,kisiler,ad,suz){ const a=oncAnahtar(ad); const M=new Map(); 
 // Satış tablosunun satırları için: → null (turda önceden alan yok) | {satir:[{n,v,yolcu,sat,kalan,eksi,ilk} …g.satislar sırasıyla], artik:[{ad,n}]}
 // kalan = yolcu − önceden − rehberin sattığı (aynı adlı satırların pax'ı birlikte). "Tüm grup" görünümünde her satır kendi bölümünün yolcusuna bakar.
 function tdOncTablo(g,E,kisiler){ const K=kisiler||_tdKisiler(E); const O=tdOncVeri(E,K); if(!O.var) return null; const top=!!g._tdToplam; const B=top?K.map(k=>_tdKisiBolumu(k)):null;
-  const L=(g.satislar||[]); const bol=x=>top?((/^b(\d+):/.exec(String(x.id||''))||[])[1]||'01'):''; const an=x=>bol(x)+'|'+(x.ozel?'ozel:'+x.id:oncAnahtar(x.ad)); const pax={}, ilk={}; L.forEach((x,i)=>{ const a=an(x); pax[a]=(pax[a]||0)+(+x.pax||0); if(!(a in ilk)) ilk[a]=i; });
-  const satir=L.map((x,i)=>{ const b=bol(x), suz=top?((k,j)=>B[j]===b):null; const S=x.ozel?{n:0,v:[]}:tdOncSay(O,K,x.ad,suz); const yolcu=top?B.filter(z=>z===b).length:K.length; const f=yolcu-S.n-pax[an(x)];
+  const L=(g.satislar||[]); const bol=x=>top?((/^b(\d+):/.exec(String(x.id||''))||[])[1]||'01'):''; const EA=new Map(); _tdAktList(E).forEach(a=>(a.eskiAdlar||[]).forEach(e=>{ if(!EA.has(oncAnahtar(e))) EA.set(oncAnahtar(e),oncAnahtar(a.ad)); })); // G-144: birleştirmede adı değişen paketin kapalı hesaptaki satırı
+  const adi=x=>{ const k=oncAnahtar(tdSatirAd(x)); return EA.get(k)||k; }; const an=x=>bol(x)+'|'+(x.ozel?'ozel:'+x.id:adi(x)); const pax={}, ilk={}; L.forEach((x,i)=>{ const a=an(x); pax[a]=(pax[a]||0)+(+x.pax||0); if(!(a in ilk)) ilk[a]=i; });
+  const satir=L.map((x,i)=>{ const b=bol(x), suz=top?((k,j)=>B[j]===b):null; const S=x.ozel?{n:0,v:[]}:tdOncSay(O,K,adi(x),suz); const yolcu=top?B.filter(z=>z===b).length:K.length; const f=yolcu-S.n-pax[an(x)];
     return {n:S.n,v:S.v,yolcu,sat:pax[an(x)],kalan:Math.max(0,f),eksi:f<0?-f:0,ilk:ilk[an(x)]===i}; });
-  const satirda=new Set(L.filter(x=>!x.ozel).map(x=>oncAnahtar(x.ad))); const AR=new Map(); O.L.forEach(l=>new Set(l.map(oncAnahtar)).forEach(a=>{ if(!satirda.has(a)) AR.set(a,{ad:l.find(z=>oncAnahtar(z)===a),n:((AR.get(a)||{}).n||0)+1}); }));
+  const satirda=new Set(L.filter(x=>!x.ozel).map(adi)); const AR=new Map(); O.L.forEach(l=>new Set(l.map(oncAnahtar)).forEach(a=>{ if(!satirda.has(a)) AR.set(a,{ad:l.find(z=>oncAnahtar(z)===a),n:((AR.get(a)||{}).n||0)+1}); }));
   return {satir,artik:[...AR.values()]}; }
+// Rehber satırının paketi: kimliği varsa üründeki güncel ad, yoksa satırdaki ad (kapalı hesapta satırın yazısı değişmez, sayım yine tutar)
+function tdSatirAd(x){ return (x&&x.paketId&&pkAdHarita().get(x.paketId))||String((x&&x.ad)||''); }
 // ── Rehber payı ── tanımda isteğe bağlı: oncPay (sayı) + oncPayTip ('€' kişi başı | '%' tanımdaki satış fiyatının yüzdesi). BOŞ = 0 → hiçbir hesap değişmez.
 function oncPayBirim(t){ const d=_tdN(t&&t.oncPay); if(!(d>0)) return 0; return t.oncPayTip==='%'?Math.round(_tdN(t.fiyat)*d)/100:d; }
 // → {toplam, satirlar:[{ad,n,birim,tutar,gizli}]} · kapalı hesapta kapanışta sabitlenen (g.oncedenPay; önceden kapanmışsa 0) · "Tüm grup"ta bölümlerin toplamı
@@ -31080,6 +31244,119 @@ function _tdParaSatirHtml(g,E,V){ const dv=(getOperators()||[]).some(o=>operator
   return `<div class="l" data-td-para><span>Satış para birimi</span><select class="tds-in" aria-label="Satış para birimi" onchange="tdParaSec(this.value)"><option value="">${oto}</option>${TD_PARALAR.map(p=>`<option value="${p}"${(V.elle&&V.para===p)?' selected':''}>${p}</option>`).join('')}</select></div>`; }
 function _tdParaUyariHtml(g,V){ if(V.kapali||!(V.liste||[]).length||V.liste.length<2||V.cok) return ''; const ek=V.secilmedi?'Para birimi seçilmeden hesap kapatılamaz; tutarlar şimdilik € yazıyor.':('Seçilen para birimi: '+V.para+'.');
   return `<div role="alert" data-td-para-uyari style="background:#fee2e2;border:1px solid #fca5a5;border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:.8rem;color:#b91c1c"><b>Bu grupta ${V.liste.length===2?'iki':V.liste.length} para birimi var (${V.liste.join(', ')}) – satışlar bölüm bölüm girilmeli.</b> ${ek}</div>`; }
+// ═══ G-144: ÜRÜNÜN PAKETLERİ — TEK OKUMA İŞLEVİ ═══
+// urunPaketleri(pkg) → [{id, ad, icerik, dahilMi, yerinde:{satilir,fiyat}, operator:{satar,satisFiyat,netFiyat,netOnayli}, rehber:{komTip,komDeg,oncPay,oncPayTip}, fiyatGizli, goster, sure, kaynak, i, ham}]
+//   Üç fiyat: yerinde.fiyat = rehberin turda misafire sattığı · operator.satisFiyat = operatörün kendi müşterisine sattığı · operator.netFiyat = operatörün bize ödediği.
+//   kaynak: 'tek'    birleşmiş ürün (p.paketBirlesti) — tek liste p.aktiviteler; satisPaketleri donuk durur, OKUNMAZ
+//           'urun'   birleşmemiş üründe ürün kartındaki satır (p.aktiviteler)
+//           'satis'  birleşmemiş üründe Tanımlamalar › Satış Paketleri satırı (p.satisPaketleri)
+//           'turetme' satisPaketleri hiç yoksa ürün kartındaki satırdan türeyen satış satırı (G-105)
+// Operatör dosyası, çipler, tur dosyası, ürün formu, maliyet ve belgeler YALNIZ buradan okur. Ham listeye bakan tek öteki yer, listeyi DÜZENLEYEN ekrandır (operasyon/345).
+// Birleşmemiş üründe iki liste ayrı döner; tüketici kendi listesini aşağıdaki iki süzgeçle alır, birleşmişte ikisi aynı listedir.
+function _spTuret(p){ return (p.aktiviteler||[]).filter(a=>a&&String(a.ad||'').trim()&&((a.komTip==='%'||a.komTip==='€')||a.fiyatGizli||String(a.icerik||'').trim()))
+      .map(a=>({ad:String(a.ad).trim(),fiyat:a.fiyat!=null?a.fiyat:'',komTip:a.komTip||'%',komDeg:a.komDeg!=null?a.komDeg:'',dahilMi:!!a.dahilMi,fiyatGizli:!!a.fiyatGizli,icerik:String(a.icerik||'').trim()})); }
+function _spOku(p){ if(!p) return []; return Array.isArray(p.satisPaketleri)?p.satisPaketleri:_spTuret(p); }
+function _pkSatir(a,i,kaynak){ const satis=kaynak==='satis'||kaynak==='turetme', tek=kaynak==='tek', dahil=!!a.dahilMi;
+  return {id:tek?String(a.id||''):'', ad:a.ad==null?'':a.ad, icerik:satis?a.icerik:a.aciklama, dahilMi:dahil,
+    yerinde:{satilir:tek?(!dahil&&!!a.yerindeSatilir):!dahil, fiyat:a.fiyat},
+    operator:{satar:satis?false:(tek?(!dahil&&!!a.operatorSatabilir):!!a.operatorSatabilir), satisFiyat:satis?'':a.operatorFiyat, netFiyat:tek?a.operatorNet:'', netOnayli:tek&&!!a.operatorNetOnayli},
+    rehber:{komTip:a.komTip,komDeg:a.komDeg,oncPay:a.oncPay,oncPayTip:a.oncPayTip}, fiyatGizli:!!a.fiyatGizli, goster:!satis&&!!a.operatoreGoster, sure:a.sure, eskiAdlar:(tek&&a.eskiAdlar)||[], kaynak, i, ham:a}; }
+function urunPaketleri(p){ if(!p) return []; const cevir=(L,k)=>(L||[]).map((a,i)=>a?_pkSatir(a,i,k):null).filter(Boolean);
+  if(p.paketBirlesti) return cevir(p.aktiviteler,'tek');
+  return cevir(p.aktiviteler,'urun').concat(cevir(_spOku(p),Array.isArray(p.satisPaketleri)?'satis':'turetme')); }
+// Ürün kartındaki paketler: operatör dosyası, sözleşme, maliyet, ürün formu
+function paketUrunL(p){ return urunPaketleri(p).filter(x=>x.kaynak==='urun'||x.kaynak==='tek'); }
+// Operatör dosyasındaki fiyatlar (G-144 rötuş j; dosya ve birleştirme ön izlemesi buradan): {yerinde, dahil, operator}. Yerinde fiyat yazılıysa rehber satmasa da görünür.
+// Birleşmiş üründe dahil paketin fiyat kutusu MALİYETTİR → yalnız "dahil" yazılır, tutar yazılmaz. Operatörün bize ödediği (operatorNet) burada HİÇ okunmaz.
+function paketBelgeFiyat(a,p){ const tek=a.kaynak==='tek', im=(v,k)=>_aktFiyatDisp(v).replace('€',tek?tdParaIm(k):'€'); return {dahil:a.dahilMi, yerinde:tek&&a.dahilMi?'':im(a.yerinde.fiyat,urunSatisPara(p)), operator:a.operator.satar?im(a.operator.satisFiyat,p.para):''}; }
+// Satış tanımı: tur dosyası, rehber hesabı, "önceden alınan" çipleri
+function paketSatisL(p){ return urunPaketleri(p).filter(x=>x.kaynak!=='urun'); }
+// ── Tek listenin satırı (birleşmiş ürün, p.aktiviteler) ──
+// Alanlar: id (kalıcı) · ad · aciklama (içerik) · sure · dahilMi | yerindeSatilir + operatorSatabilir (ikisi birlikte olabilir) · fiyat (yerinde) · komTip ('%'|'pax') / komDeg · oncPay / oncPayTip · fiyatGizli
+//          · operatorFiyat (operatörün sattığı) · operatorNet (operatörün bize ödediği) + operatorNetOnayli · operatoreGoster
+function pkKimlik(){ return 'pk_'+R_GID()+Math.random().toString(36).slice(2,5); }
+function pkBosSatir(ek){ return Object.assign({id:pkKimlik(),ad:'',sure:'',aciklama:'',dahilMi:false,yerindeSatilir:true,fiyat:'',fiyatGizli:false,komTip:'%',komDeg:'',oncPay:'',oncPayTip:'€',operatorSatabilir:false,operatorFiyat:'',operatorNet:'',operatorNetOnayli:false,operatoreGoster:false},ek||{}); }
+// Eski iki listenin satırından tek satır: a = ürün kartındaki, s = satış listesindeki (biri boş olabilir). Yerinde fiyat ve rehber payı satış listesinden, operatör fiyatı ürün listesinden gelir.
+// Eski operatorFiyat iki kutuya da yazılır; "bize ödediği" ONAYSIZ gelir.
+function pkTekSatir(a,s,ek){ const A=a||{}, S=s||{}, kom=t=>t==='€'?'pax':t; const dahil=s?!!S.dahilMi:!!A.dahilMi, op=!dahil&&!!A.operatorSatabilir, net=dahil?'':String(A.operatorFiyat==null?'':A.operatorFiyat).trim();
+  return Object.assign({},a?JSON.parse(JSON.stringify(A)):{},pkBosSatir({ad:String((s?S.ad:A.ad)||'').trim(),sure:A.sure||'',aciklama:String(A.aciklama||'').trim()?A.aciklama:String(S.icerik||A.icerik||'').trim(),dahilMi:dahil,yerindeSatilir:!dahil&&(!!s||!op),
+    fiyat:s?(S.fiyat!=null?S.fiyat:''):(A.fiyat!=null&&A.fiyat!==0?A.fiyat:''),fiyatGizli:!!(s?S.fiyatGizli:A.fiyatGizli),komTip:s?(kom(S.komTip)||'%'):(kom(A.komTip)||''),komDeg:s?(S.komDeg!=null?S.komDeg:''):(A.komDeg!=null?A.komDeg:''),
+    oncPay:S.oncPay!=null?S.oncPay:'',oncPayTip:S.oncPayTip==='%'?'%':'€',operatorSatabilir:op,operatorFiyat:net,operatorNet:net,operatorNetOnayli:false,operatoreGoster:!!A.operatoreGoster}),ek||{}); }
+// Aynı adlı iki paket (kırpılmış, büyük / küçük harf farksız) → adları; yoksa []
+function pkAyniAd(L){ const S=new Set(), T=new Map(); (L||[]).forEach(a=>{ const k=oncAnahtar(a&&a.ad); if(!k) return; if(S.has(k)) T.set(k,String(a.ad).trim()); S.add(k); }); return [...T.values()]; }
+// Bütün birleşmiş ürünlerin kimlik → güncel ad haritası (ad değişince kişi işareti ve rehber satırı kopmaz)
+function pkAdHarita(){ return turBir('pkAd',()=>{ const M=new Map(); (getPackages()||[]).forEach(p=>{ if(p&&p.paketBirlesti) (p.aktiviteler||[]).forEach(a=>{ if(a&&a.id&&!M.has(a.id)&&String(a.ad||'').trim()) M.set(a.id,String(a.ad).trim()); }); }); return M; }); }
+// Kopyalanan / yeni ürün olarak içe aktarılan ürünün paketleri yeni kimlik alır (iki üründe aynı kimlik olmaz)
+function pkKimlikYenile(p){ if(p&&p.paketBirlesti) (p.aktiviteler||[]).forEach(a=>{ if(a) a.id=pkKimlik(); }); return p; }
+// İçe aktarma birleşmiş ürünün üstüne yazarken: dosya eski biçimdeyse (paketBirlesti yok) tek liste KORUNUR, dosyadaki yeni adlı satırlar eklenir; aynı adlı satırın yalnız ürün belgesi alanları (açıklama, süre) tazelenir.
+function pkIceAktarKoru(eski,yeni){ if(!eski||!eski.paketBirlesti||!yeni||yeni.paketBirlesti) return yeni; const L=JSON.parse(JSON.stringify(eski.aktiviteler||[])), M=new Map(L.map(a=>[oncAnahtar(a.ad),a]));
+  (yeni.aktiviteler||[]).forEach(a=>{ const k=oncAnahtar(a&&a.ad); if(!k) return; const v=M.get(k); if(v){ ['aciklama','sure'].forEach(f=>{ if(String(a[f]||'').trim()) v[f]=a[f]; }); } else { const y=pkTekSatir(a,null); L.push(y); M.set(k,y); } });
+  yeni.aktiviteler=L; yeni.paketBirlesti=eski.paketBirlesti; if(eski.satisPaketleri) yeni.satisPaketleri=eski.satisPaketleri; return yeni; }
+// ═══ G-144 C: İKİ PAKET LİSTESİNİ BİRLEŞTİRME — PLAN VE KONTROL (bir kerelik, ürün bazında) ═══
+// pkBirlesPlan(urun, karar) hiçbir şey YAZMAZ: sonucu kopya üzerinde kurar, açık rehber hesaplarını önce / sonra karşılaştırır. Yazan tek yer yonetim/193 pkBirlestir.
+// karar: {es:{<satış satırı i>: <ürün satırı j> | 'ayri'}, sec:{<i>:{ad|fiyat|rehber|icerik|dahil:'s'|'u'}}, bag:{<satır adı anahtarı>:'s<i>'|'u<j>'|'ozel'}}
+// Alan sırasından bağımsız yazı: kayıt buluttan dönünce alan sırası değişir, içerik aynıdır
+function pkbSirali(o){ return JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(x=>[x,v[x]])):v); }
+const _PKB_ALAN={ad:'Ad',fiyat:'Yerinde fiyat',rehber:'Rehber payı',icerik:'İçerik',dahil:'Fiyata dahil'};
+function pkbListeler(p){ const ad=x=>String((x&&x.ad)||'').trim(); return {U:(p.aktiviteler||[]).map((a,i)=>({i,a,ad:ad(a)})).filter(x=>x.ad), S:(Array.isArray(p.satisPaketleri)?p.satisPaketleri:[]).map((a,i)=>({i,a,ad:ad(a)})).filter(x=>x.ad)}; }
+// Aynı paket denen iki satırda çakışan değerler → [{alan, s, u}] (yazı). Yalnız iki tarafta da dolu ve farklı olan.
+function pkbCakisma(s,u){ const out=[], t=v=>String(v==null?'':v).trim(), sayi=(a,b)=>/^[\d.,]+$/.test(a)&&/^[\d.,]+$/.test(b)&&_tdN(a)===_tdN(b), A=u.a, S=s.a; if(!s||!u) return out;
+  if(s.ad!==u.ad) out.push({alan:'ad',s:s.ad,u:u.ad}); if(!!S.dahilMi!==!!A.dahilMi) out.push({alan:'dahil',s:S.dahilMi?'fiyata dahil':'satılır',u:A.dahilMi?'fiyata dahil':'satılır'});
+  { const x=t(S.fiyat), y=t(A.fiyat); if(x&&y&&x!=='0'&&y!=='0'&&x!==y&&!sayi(x,y)) out.push({alan:'fiyat',s:x,u:y}); }
+  { const f=a=>{ const d=t(a.komDeg); return (!d||_tdN(d)===0||!a.komTip)?'':(a.komTip==='%'?'%'+d:d+' kişi başı'); }, x=f(S), y=f(A); if(x&&y&&x!==y) out.push({alan:'rehber',s:x,u:y}); }
+  { const n=v=>t(v).replace(/\s+/g,' '), x=n(S.icerik), y=n(A.aciklama); if(x&&y&&x!==y) out.push({alan:'icerik',s:x,u:y}); } return out; }
+// Ad benzerliği önerisi: birebir ad → 1; ortak anlamlı sözcük oranı ≥ yarı → öneri
+function _pkbSozcuk(ad){ return new Set(_norm(String(ad||'')).toLowerCase().split(/[^a-z0-9çğıöşü]+/).filter(x=>x.length>2&&!/^(paket|paketi|package|packet|pack|tour|tur|turu|und|and|mit|ile)$/.test(x))); }
+function pkbBenzer(a,b){ if(oncAnahtar(a)===oncAnahtar(b)) return 1; const A=_pkbSozcuk(a), B=_pkbSozcuk(b); if(!A.size||!B.size) return 0; let n=0; A.forEach(x=>{ if([...B].some(y=>y===x||(x.length>4&&y.startsWith(x))||(y.length>4&&x.startsWith(y)))) n++; }); return n/Math.min(A.size,B.size)*.9; }
+function pkbKararVarsayilan(p){ const {U,S}=pkbListeler(p); const es={}, kul=new Set(), oner=new Set(); S.forEach(s=>{ const u=U.find(x=>!kul.has(x.i)&&oncAnahtar(x.ad)===oncAnahtar(s.ad)); if(u){ es[s.i]=u.i; kul.add(u.i); } });
+  S.forEach(s=>{ if(s.i in es) return; const A=U.filter(x=>!kul.has(x.i)).map(x=>({x,b:pkbBenzer(s.ad,x.ad)})).sort((a,b)=>b.b-a.b)[0]; if(A&&A.b>=.45){ es[s.i]=A.x.i; kul.add(A.x.i); oner.add(s.i); } else es[s.i]='ayri'; }); return {es,sec:{},bag:{},oner:[...oner]}; }
+// Ürünün grubu: 'bitti' · 'yok' (paket yok) · 'oto' (yalnız ürün kartında, ya da adlar ve değerler aynı) · 'elle'
+function pkbGrup(p){ if(!p) return 'yok'; if(p.paketBirlesti) return 'bitti'; const {U,S}=pkbListeler(p); if(!U.length&&!S.length) return 'yok'; if(pkAyniAd(U).length||pkAyniAd(S).length) return 'elle'; if(!S.length) return 'oto';
+  if(U.length!==S.length) return 'elle'; return S.every(s=>{ const u=U.find(x=>oncAnahtar(x.ad)===oncAnahtar(s.ad)); return u&&!pkbCakisma(s,u).filter(c=>c.alan!=='ad').length; })?'oto':'elle'; }
+// Ürünün paketini "önceden alındı" işaretleyenler: ad anahtarı → kişi sayısı (iptal sayılmaz)
+function pkbIsaret(pkgId){ const M=new Map(); (getRezv()||[]).forEach(r=>{ if(!r||r.tip!=='urun'||r.pkgId!==pkgId||r.durum==='iptal') return; (r.musteriler||[]).forEach(m=>{ if(m&&!m.iptal) new Set(oncListe(m).map(oncAnahtar)).forEach(k=>M.set(k,(M.get(k)||0)+1)); }); }); return M; }
+// Geçici durumla hesap yapar, sonra her şeyi geri koyar (kayda ve kuyruğa dokunmaz)
+function _pkbBenzet(D,fn){ const s=[_pkgCache,_rezvCache,_ogCache,_urunIzDizi]; try{ if(D.pkg) _pkgCache=_urunIzDizi=D.pkg; if(D.rezv) _rezvCache=D.rezv; if(D.og) _ogCache=D.og; _paxMemoSifirla(); return fn(); } finally{ [_pkgCache,_rezvCache,_ogCache,_urunIzDizi]=s; _paxMemoSifirla(); } }
+// Ürünün geçtiği turlar: [{id, E}]
+function _pkbTurlar(pkgId){ const G=getOpsGrup().gruplar||{}, R=new Map(_ogResolve().map(e=>[e.id,e])); return Object.values(G).filter(g=>g&&g.id).map(g=>({id:g.id,E:R.get(g.id)||null})).filter(t=>{ const e=t.E||G[t.id]; return (e.uyeler||[]).concat(e.sefer?[e.sefer]:[]).some(u=>u&&u.pkgId===pkgId); }); }
+function _pkbFoto(ids){ const G=getOpsGrup().gruplar||{}, R=new Map(_ogResolve().map(e=>[e.id,e])), F=new Map(); const y=v=>Math.round((+v||0)*100)/100;
+  ids.forEach(id=>{ const g=G[id], E=R.get(id); if(!g) return; if(!E){ F.set(id,[]); return; }
+    F.set(id,tdHesapHerBolum(g,E,(h,b)=>{ const o=_ohHesap(h,E); return {b,kapali:!!h.hesapKapali,satir:_tdSatL(h).map(x=>({ad:x.ad,satis:x.satis,tip:_tdN(x.komDeg)?(x.komTip||''):'',komTip:x.komTip,deg:x.komDeg,odeme:_tdN(x.odeme)})),ozet:{ciro:y(o.ciro),ode:y(o.ode),kom:y(o.kom),onc:y(o.onc),net:y(o.net),bakiye:y(o.bakiye)}}; })); }); return F; }
+function _pkbSatirFark(a,b){ return _tdN(a.satis)!==_tdN(b.satis)||a.tip!==b.tip||_tdN(a.deg)!==_tdN(b.deg)||a.odeme!==b.odeme; }
+// Operatör dosyasının paket satırları (ad + görünen fiyat): önce / sonra karşılaştırması
+function pkbBelge(p){ return paketUrunL(p).filter(a=>a.goster&&String(a.ad||'').trim()).map(a=>{ const f=[], F=paketBelgeFiyat(a,p); if(F.yerinde) f.push((F.dahil?'dahil ':'yerinde ')+F.yerinde); else if(F.dahil&&a.kaynak==='tek') f.push('dahil'); if(F.operator) f.push('operatör '+F.operator); return {ad:String(a.ad).trim(),yazi:f.join(' · ')||'fiyatsız',icerik:String(a.icerik||'').trim()}; }); }
+// Açık hesaplarda tanıma bağlı olmayan satırlar: [{k, ad, n (hesap sayısı)}]
+function pkbBagsiz(p){ const M=new Map(), G=getOpsGrup().gruplar||{}; _pkbTurlar(p.id).forEach(t=>{ const g=G[t.id]; if(!t.E) return; tdHesapHerBolum(g,t.E,h=>{ if(h.hesapKapali) return; new Map(_tdSatL(h).filter(x=>!x.ozel&&!x.tanim&&oncAnahtar(x.ad)).map(x=>[oncAnahtar(x.ad),String(x.ad).trim()])).forEach((ad,k)=>{ const o=M.get(k); if(o) o.n++; else M.set(k,{k,ad,n:1}); }); }); }); const dahil=new Set(_tdAktList({uyeler:[{pkgId:p.id}]}).filter(a=>a.dahil).map(a=>oncAnahtar(a.ad))); return [...M.values()].filter(x=>!dahil.has(x.k)).sort((a,b)=>a.ad.localeCompare(b.ad,'tr')); }
+function pkBirlesPlan(p,karar){ const K=karar||pkbKararVarsayilan(p), {U,S}=pkbListeler(p), hata=[], isaret=pkbIsaret(p.id), kimlik={}, liste=[], kul=new Map();
+  const turet=Array.isArray(p.satisPaketleri)?null:new Set(_spTuret(p).map(a=>oncAnahtar(a.ad))); // satış listesi hiç yoksa: bugün rehberin satışına ürün kartından gelenler
+  S.forEach(s=>{ const j=K.es?K.es[s.i]:undefined; if(j===undefined||j==='ayri') return; if(kul.has(+j)) hata.push('"'+s.ad+'" ve "'+kul.get(+j).ad+'" aynı ürün paketine bağlanamaz'); else kul.set(+j,s); });
+  const satir=(u,s)=>{ const sec=(s&&K.sec&&K.sec[s.i])||{}, al=(f,v)=>(sec[f]||v), n=Math.max(s?(isaret.get(oncAnahtar(s.ad))||0):0,u?(isaret.get(oncAnahtar(u.ad))||0):0), ek={};
+    const r=pkTekSatir(u?u.a:null,s?s.a:null); const ad=(u&&s)?(al('ad','u')==='s'?s.ad:u.ad):r.ad; ek.ad=ad; const esk=[...new Set([u&&u.ad,s&&s.ad].filter(x=>x&&oncAnahtar(x)!==oncAnahtar(ad)))]; if(esk.length) ek.eskiAdlar=esk;
+    if(u&&s){ if(al('fiyat','s')==='u') ek.fiyat=u.a.fiyat; if(al('rehber','s')==='u'){ ek.komTip=u.a.komTip==='€'?'pax':u.a.komTip; ek.komDeg=u.a.komDeg; } if(al('icerik','u')==='s'&&String(s.a.icerik||'').trim()) ek.aciklama=String(s.a.icerik).trim();
+      if(al('dahil','s')==='u'){ ek.dahilMi=!!u.a.dahilMi; ek.yerindeSatilir=!ek.dahilMi; ek.operatorSatabilir=!ek.dahilMi&&!!u.a.operatorSatabilir; } }
+    const dahil='dahilMi' in ek?ek.dahilMi:r.dahilMi; if(!dahil){ if(n) ek.operatorSatabilir=true; if(u&&!s&&turet&&turet.has(oncAnahtar(u.ad))) ek.yerindeSatilir=true; } // işaretli kişisi olan paket çiplerden kaybolmaz
+    Object.assign(r,ek); liste.push(r); if(u){ kimlik['u'+u.i]=r; } if(s){ kimlik['s'+s.i]=r; } };
+  U.forEach(u=>satir(u,kul.get(u.i)||null)); S.filter(s=>![...kul.values()].includes(s)).forEach(s=>satir(null,s));
+  pkAyniAd(liste).forEach(a=>hata.push('birleşen listede aynı adlı iki paket olur: '+a)); if(hata.length) return {hata,liste,kimlik};
+  const yeni=Object.assign({},p,{aktiviteler:liste,paketBirlesti:{kim:'',zaman:'',eski:JSON.parse(JSON.stringify(p.aktiviteler||[]))}}); const adId=new Map(); S.concat(U).forEach(x=>{ const o=kimlik[(S.includes(x)?'s':'u')+x.i], k=oncAnahtar(x.ad); if(!adId.has(k)) adId.set(k,o); }); liste.forEach(o=>{ const k=oncAnahtar(o.ad); if(!adId.has(k)) adId.set(k,o); });
+  // (ii) kişi işaretleri: ad → kimlik
+  const R=new Map(); let kisi=0, isN=0, isY=0; (getRezv()||[]).forEach(r=>{ if(!r||r.tip!=='urun'||r.pkgId!==p.id) return; let d=false; const M=(r.musteriler||[]).map(m=>{ if(!m||!Array.isArray(m.onceden)||!oncListe(m).length) return m; kisi++; isN+=oncListe(m).length; const L=m.onceden.map(x=>{ const o=oncCoz(x), t=o.id?null:adId.get(oncAnahtar(o.ad)); return t?t.id+'|'+t.ad:x; }); if(JSON.stringify(L)===JSON.stringify(m.onceden)) return m; d=true; return Object.assign({},m,{onceden:L}); }); if(d) R.set(r.id,Object.assign({},r,{musteriler:M})); });
+  const pkgL=getPackages().map(x=>x.id===p.id?yeni:x), rezL=R.size?getRezv().map(r=>(r&&R.get(r.id))||r):getRezv();
+  // (i) açık rehber hesapları: bağla, değeri değişecek satırı dondur, yeniden karşılaştır
+  const T=_pkbTurlar(p.id), ids=T.map(t=>t.id), G=getOpsGrup(), once=_pkbFoto(ids), YG={}; let bagli=0, donan=[];
+  const acik=(id,fn)=>(once.get(id)||[]).forEach((o,oi)=>{ if(o.kapali) return; fn(tdHesap(YG[id],o.b),o,oi); });
+  ids.forEach(id=>{ if(!(once.get(id)||[]).some(o=>!o.kapali)) return; YG[id]=JSON.parse(JSON.stringify(G.gruplar[id]));
+    acik(id,h=>{ (h.satislar||[]).forEach(x=>{ if(!x||x.ozel) return; const k=oncAnahtar(x.ad); if(!k) return; const b=K.bag&&K.bag[k]; let o=adId.get(k); if(b==='ozel'){ if(!o) x.ozel=true; return; } if(!o&&b) o=kimlik[b]; if(!o||o.dahilMi||(x.paketId&&x.paketId!==o.id&&pkAdHarita().has(x.paketId))) return; /* ortak turda öteki ürünün bağladığı satır onda kalır */ x.paketId=o.id; if(oncAnahtar(o.ad)!==k) x.ad=o.ad; bagli++; });
+      if(Array.isArray(h.satisGizle)) h.satisGizle.slice().forEach(k=>{ const o=adId.get(k); if(o&&!h.satisGizle.includes('id:'+o.id)) h.satisGizle.push('id:'+o.id); }); }); });
+  const D={pkg:pkgL,rezv:rezL,og:Object.assign({},G,{gruplar:Object.assign({},G.gruplar,YG)})}; let sonra=_pkbBenzet(D,()=>_pkbFoto(ids));
+  Object.keys(YG).forEach(id=>acik(id,(h,o,oi)=>{ const s=((sonra.get(id)||[])[oi]||{}).satir||[]; o.satir.forEach((e,i)=>{ const x=(h.satislar||[])[i]; if(!x||!s[i]||!_pkbSatirFark(e,s[i])) return; x.satis=_tdBos(e.satis)?'0':String(e.satis); x.komTip=e.komTip||'%'; x.komDeg=_tdBos(e.deg)?'0':String(e.deg); x.komElle=true; donan.push({id,ad:x.ad}); }); }));
+  if(donan.length) sonra=_pkbBenzet(D,()=>_pkbFoto(ids));
+  const fark=[]; once.forEach((L,id)=>L.forEach((o,oi)=>{ const s=(sonra.get(id)||[])[oi]; const yer=(G.gruplar[id].no||id)+(o.b?' · bölüm '+o.b:''); if(!s||s.satir.length!==o.satir.length){ fark.push(yer+': satır sayısı'); return; }
+    o.satir.forEach((e,i)=>{ if(_pkbSatirFark(e,s.satir[i])) fark.push(yer+' · '+e.ad+': '+e.satis+' / '+e.tip+' '+e.deg+' → '+s.satir[i].satis+' / '+s.satir[i].tip+' '+s.satir[i].deg); }); Object.keys(o.ozet).forEach(k=>{ if(o.ozet[k]!==s.ozet[k]) fark.push(yer+' · '+({ciro:'ciro',ode:'esnaf ödemesi',kom:'komisyon',onc:'önceden alınan payı',net:'kapanış',bakiye:'bakiye'})[k]+': '+o.ozet[k]+' → '+s.ozet[k]); }); }));
+  _pkbBenzet(D,()=>{ let k2=0; (getRezv()||[]).forEach(r=>{ if(r&&r.tip==='urun'&&r.pkgId===p.id) (r.musteriler||[]).forEach(m=>{ const n=m?oncListe(m).length:0; if(n){ k2++; isY+=n; } }); }); if(k2!==kisi||isY!==isN) fark.push('önceden alındı işareti: '+kisi+' kişi / '+isN+' işaret → '+k2+' / '+isY); });
+  // (iii) operatör dosyası
+  const b0=pkbBelge(p), b1=pkbBelge(yeni), belge=[]; b0.forEach((x,i)=>{ const y=b1[i]; if(!y) belge.push(x.ad+': görünmez olur'); else { if(x.ad!==y.ad||x.yazi!==y.yazi) belge.push((x.ad===y.ad?x.ad:x.ad+' → '+y.ad)+': '+x.yazi+' → '+y.yazi); if(x.icerik!==y.icerik) belge.push(y.ad+': açıklama değişir'); } });
+  return {hata:[],liste,kimlik,yeni,rezv:R,gruplar:YG,kisi,isaret:isN,hesap:ids.length,acikHesap:Object.keys(YG).length,bagli,donan,fark,belge,onaysiz:liste.filter(a=>!a.dahilMi&&a.operatorSatabilir&&!(a.operatorNetOnayli&&_aktFiyatNum(a.operatorNet)>0)).length}; }
 // ═══ B2 (v859): window.dioOps.gun(tarih) — SALT-OKUNUR günlük operasyon JSON'u (yapay zekâ personel için; veri DEĞİŞTİRMEZ) ═══
 window.dioOps=window.dioOps||{};
 window.dioOps.gun=function(tarih){
@@ -33689,7 +33966,7 @@ function _renderSatisPaketYon(box){
     ${(window._spBas||window._spSon)?`<button class="btn btn-outline btn-sm" onclick="window._spBas='';window._spSon='';renderOpsTanim()">✕ Tarihi temizle</button>`:''}
     <span style="color:var(--muted);font-size:.72rem">· ${pkgs.length} tur</span></div>`;
   pkgs.forEach(p=>{
-    const acik=(window._spAcik===p.id); const akt=_spOku(p);
+    const acik=(window._spAcik===p.id); const akt=paketSatisL(p).map(x=>x.ham);
     let op=''; try{ op=_resOpAd(p)||''; }catch(e){}
     const satilir=akt.filter(a=>!a.dahilMi&&(a.ad||'').trim()).length;
     h+=`<div class="card" style="margin-bottom:8px;padding:.7rem 1rem">
@@ -33712,7 +33989,7 @@ function _renderSatisPaketYon(box){
         </select>
         <span style="font-size:.66rem;color:var(--muted)">Rehber dosyasındaki yolcu listesinde kişi başı otomatik yazılır</span>
       </div>
-      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-top:8px">
+      ${p.paketBirlesti?`<div style="margin-top:8px" data-sp-salt>${pkListeHtml(paketUrunL(p),{fiyat:true,ac:false,yerPara:im,opPara:tdParaIm(p.para)})}<p class="section-tip" style="margin:4px 0 0">Bu ürünün paketleri tek listede — ürün kartında düzenlenir.</p></div>`:`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-top:8px">
         <tr><th style="${th}">Paket / Aktivite</th><th style="${th}">İçerik</th><th style="${th}">Fiyat ${im}</th><th style="${th}">Kom. Tipi</th><th style="${th}">Kom.</th><th style="${th}" title="Pakete dahil — satış listesine gelmez">Dahil</th><th style="${th}" title="Tur tabelasında (yolcu satış tablosunda) fiyatı görünmez — hesaba normal girer">Fiyat gizli</th><th style="${th}" title="İsteğe bağlı: müşteri bu paketi gelmeden operatörden aldıysa rehbere ödenecek pay (kişi başı ${im} ya da satış fiyatının yüzdesi). Boş = pay yok.">Önceden alınanda rehber payı</th><th style="${th}"></th></tr>
         ${akt.map((a,i)=>`<tr>
           <td style="padding:3px 4px"><input value="${esc(a.ad||'')}" placeholder="ör. Kapadokya Balon" onchange="spSet('${p.id}',${i},'ad',this.value)" style="${inp};width:100%;min-width:160px"></td>
@@ -33725,7 +34002,7 @@ function _renderSatisPaketYon(box){
           <td style="padding:3px 4px;white-space:nowrap"><input value="${esc(a.oncPay!=null?a.oncPay:'')}" inputmode="decimal" placeholder="yok" aria-label="Önceden alınanda rehber payı" data-onc-pay="${i}" onchange="spSet('${p.id}',${i},'oncPay',this.value)" style="${inp};width:56px;text-align:right"> <select aria-label="Pay tipi" data-onc-paytip="${i}" onchange="spSet('${p.id}',${i},'oncPayTip',this.value)" style="${inp}"><option value="€" ${a.oncPayTip!=='%'?'selected':''}>${im} (kişi başı)</option><option value="%" ${a.oncPayTip==='%'?'selected':''}>% (satış fiyatı)</option></select></td>
           <td style="padding:3px 4px"><button onclick="spDel('${p.id}',${i})" style="border:none;background:none;color:var(--muted);cursor:pointer">✕</button></td></tr>`).join('')}
       </table></div>
-      <button class="btn btn-primary btn-sm" onclick="spAdd('${p.id}')" style="margin-top:7px">+ Paket ekle</button>`;
+      <button class="btn btn-primary btn-sm" onclick="spAdd('${p.id}')" style="margin-top:7px">+ Paket ekle</button>`}`;
     }
     h+='</div>';
   });
@@ -33734,9 +34011,7 @@ function _renderSatisPaketYon(box){
 }
 function _spPkg(id){ return getPackages().find(p=>p.id===id)||null; }
 // G-105: ÇİZİM için salt okuma — ürüne hiçbir şey yazmaz (eskiden Tanımlar sekmesini açmak bütün ürünlere satisPaketleri ekliyor, sonraki ilk ürün kaydında hepsi buluta yeniden yazılıyordu).
-function _spTuret(p){ return (p.aktiviteler||[]).filter(a=>a&&String(a.ad||'').trim()&&((a.komTip==='%'||a.komTip==='€')||a.fiyatGizli||String(a.icerik||'').trim()))
-      .map(a=>({ad:String(a.ad).trim(),fiyat:a.fiyat!=null?a.fiyat:'',komTip:a.komTip||'%',komDeg:a.komDeg!=null?a.komDeg:'',dahilMi:!!a.dahilMi,fiyatGizli:!!a.fiyatGizli,icerik:String(a.icerik||'').trim()})); }
-function _spOku(p){ if(!p) return []; return Array.isArray(p.satisPaketleri)?p.satisPaketleri:_spTuret(p); }
+// (_spTuret, _spOku: G-144 ile motor/299-motor-urun-paketleri.js)
 function _spMigrate(p){
   if(!p) return [];
   if(!Array.isArray(p.satisPaketleri)){
@@ -33744,9 +34019,10 @@ function _spMigrate(p){
   }
   return p.satisPaketleri;
 }
-function spAdd(id){ const p=_spPkg(id); if(!p)return; _spMigrate(p).push({ad:'',fiyat:'',komTip:'%',komDeg:'',icerik:''}); setPackages(getPackages()); renderOpsTanim(); }
-function spSet(id,i,f,v){ const p=_spPkg(id); if(!p||!_spMigrate(p)[i])return; p.satisPaketleri[i][f]=(f==='dahilMi'||f==='fiyatGizli')?!!v:String(v).trim(); setPackages(getPackages()); }
-function spDel(id,i){ const p=_spPkg(id); if(!p)return; _spMigrate(p).splice(i,1); setPackages(getPackages()); renderOpsTanim(); }
+// G-144: birleşmiş ürünün paketleri ürün kartında düzenlenir — buradan yazılmaz
+function spAdd(id){ const p=_spPkg(id); if(!p||p.paketBirlesti)return; _spMigrate(p).push({ad:'',fiyat:'',komTip:'%',komDeg:'',icerik:''}); setPackages(getPackages()); renderOpsTanim(); }
+function spSet(id,i,f,v){ const p=_spPkg(id); if(!p||p.paketBirlesti||!_spMigrate(p)[i])return; p.satisPaketleri[i][f]=(f==='dahilMi'||f==='fiyatGizli')?!!v:String(v).trim(); setPackages(getPackages()); }
+function spDel(id,i){ const p=_spPkg(id); if(!p||p.paketBirlesti)return; _spMigrate(p).splice(i,1); setPackages(getPackages()); renderOpsTanim(); }
 function spKurTax(id,f,v){ const p=_spPkg(id); if(!p)return; p.kurTax=p.kurTax||{tip:'gece',deger:''}; p.kurTax[f]=String(v).trim(); setPackages(getPackages()); if(f==='tip') renderOpsTanim(); }
 function _tdMxKey(k){ return String(k.resno||'')+'|'+String((k.soyad||'')+'_'+(k.ad||'')).replace(/[^A-Za-z0-9ÇĞİÖŞÜçğıöşü_]/g,''); }
 function tdMxTog(key,sid){
@@ -33808,7 +34084,7 @@ function renderOpsTanim(){
     const card=(cat,ad,ic,n,desc)=>`<div class="tanim-card" onclick="opsTanimCat('${cat}')"><div class="tc-ic"><svg class="ic"><use href="#i-${ic}"/></svg></div><div><div class="tc-ad">${ad}</div><div class="tc-sub">${n} kayıt · ${desc}</div></div></div>`;
     box.innerHTML=`<button class="btn btn-outline btn-sm" onclick="opsTab('anasayfa')" style="margin-bottom:10px">← Ana Sayfa</button><p class="section-tip">Bir kez tanımla, seferlerde listeden seç. Bir kartı aç.</p>
       <div class="tanim-cards">
-        ${card('satispaket','Satış Paketleri','ticket',getPackages().filter(p=>pkgListede(p)&&String((p.paketKodu||'')+(p.paketAdi||'')).trim()).reduce((n,p)=>n+_spOku(p).length,0),'tur başına satılacak paketler · fiyat · komisyon')}
+        ${card('satispaket','Satış Paketleri','ticket',getPackages().filter(p=>pkgListede(p)&&String((p.paketKodu||'')+(p.paketAdi||'')).trim()).reduce((n,p)=>n+paketSatisL(p).length,0),'tur başına satılacak paketler · fiyat · komisyon')}
         ${card('rehberler','Rehberler','users',(t.rehberler||[]).length,'ad · telefon · dil')}
         ${(typeof sbRol!=='undefined'&&sbRol==='yonetici')?card('kase','Firma Kaşesi','file',_kaseGet()?1:0,'sözleşmelere otomatik basılır — yalnız yönetici'):''}
         ${card('aracFirmalari','Araç Firmaları','bus',(t.aracFirmalari||[]).length,'firma kartı · yetkili · filo')}
@@ -34896,7 +35172,8 @@ function _tdAktList(E){
   const out=[]; const seen=new Set();
   const uyeler=(E.uyeler||[]).length?E.uyeler:((E.sefer&&E.sefer.pkgId)?[{pkgId:E.sefer.pkgId}]:[]);
   uyeler.forEach(u=>{ const pk=getPackages().find(p=>p.id===u.pkgId); if(!pk) return;
-    _spOku(pk).forEach(a=>{ const ad=(a.ad||'').trim(); if(!ad||seen.has(ad.toUpperCase()))return; seen.add(ad.toUpperCase()); out.push({ad,fiyat:_aktFiyatNum(a.fiyat),dahil:!!a.dahilMi,fiyatGizli:!!a.fiyatGizli,komTip:(a.komTip==='€'?'pax':(a.komTip||'')),komDeg:(a.komDeg!=null?a.komDeg:''),icerik:String(a.icerik||'').trim()}); if(!_tdBos(a.oncPay)) Object.assign(out[out.length-1],{oncPay:a.oncPay,oncPayTip:a.oncPayTip==='%'?'%':'€'}); });
+    paketSatisL(pk).forEach(a=>{ const R=a.rehber, ad=(a.ad||'').trim(); if(!ad) return; if(seen.has(ad.toUpperCase())){ if(a.id){ const o=out.find(z=>z.ad.toUpperCase()===ad.toUpperCase()); if(o) (o.idler=o.idler||[]).push(a.id); } return; } seen.add(ad.toUpperCase()); out.push({ad,fiyat:_aktFiyatNum(a.yerinde.fiyat),dahil:a.dahilMi,fiyatGizli:a.fiyatGizli,komTip:(R.komTip==='€'?'pax':(R.komTip||'')),komDeg:(R.komDeg!=null?R.komDeg:''),icerik:String(a.icerik||'').trim()}); if(!_tdBos(R.oncPay)) Object.assign(out[out.length-1],{oncPay:R.oncPay,oncPayTip:R.oncPayTip==='%'?'%':'€'});
+      if(a.id) Object.assign(out[out.length-1],{id:a.id,idler:(out[out.length-1].idler||[]).concat([a.id]),yerinde:a.yerinde.satilir},a.eskiAdlar.length?{eskiAdlar:a.eskiAdlar}:{}); }); // G-144: birleşmiş üründe kalıcı kimlik; yerinde satılmayan paket satış çizelgesine satır açmaz
   });
   return out;
 }
@@ -35037,15 +35314,19 @@ function tdSatisPaketleriGetir(sessiz){
   _tdAktList(E).forEach(a=>{
     if(a.dahil) return;
     const anah=String(a.ad).trim().toLocaleUpperCase('tr');
-    if(gizle.has(anah)) return;
-    if(mev.has(anah)){
+    if(gizle.has(anah)||(a.idler||[]).some(id=>gizle.has('id:'+id))) return;
+    const bag=(a.idler||[]).length?g.satislar.find(x=>!x.ozel&&x.paketId&&a.idler.includes(x.paketId)):null; // G-144: bağ kimlikle — adı değişen paketin satırı yeni adı alır
+    if(bag&&String(bag.ad||'').trim()!==a.ad&&!mev.has(anah)){ mev.add(anah); bag.ad=a.ad; guncel++; }
+    if(bag||mev.has(anah)){
       // G-118: fiyat ve komisyon artık satıra YAZILMAZ (geçerli değer _tdSatL'den: kutu boşsa tanım, doluysa yazılan) — elle yazılan asla ezilmez.
       // Yalnız tanımın bilgi alanları eşitlenir: fiyat gizli mi, içerik.
-      const st=g.satislar.find(x=>!x.ozel&&String(x.ad||'').trim().toLocaleUpperCase('tr')===anah);
+      const st=bag||g.satislar.find(x=>!x.ozel&&String(x.ad||'').trim().toLocaleUpperCase('tr')===anah);
+      if(st&&a.id&&!st.paketId){ st.paketId=a.id; guncel++; }
       if(st){ const yeniIc=String(a.icerik||''); if((!!st.fiyatGizli)!==(!!a.fiyatGizli)||String(st.icerik||'')!==yeniIc){ st.fiyatGizli=!!a.fiyatGizli; st.icerik=yeniIc; guncel++; } }
       return;
     }
-    g.satislar.push({id:R_GID(),ad:a.ad,alis:'',satis:'',pax:'',odeme:'',komTip:a.komTip||'%',komDeg:'',rez:'',ozel:false,not:'',ekleyen:'',fiyatGizli:!!a.fiyatGizli,icerik:String(a.icerik||'')}); // G-118: fiyat/komisyon kutusu BOŞ — tanım ipucu olarak görünür
+    if(a.yerinde===false) return; // G-144
+    g.satislar.push(Object.assign({id:R_GID(),ad:a.ad,alis:'',satis:'',pax:'',odeme:'',komTip:a.komTip||'%',komDeg:'',rez:'',ozel:false,not:'',ekleyen:'',fiyatGizli:!!a.fiyatGizli,icerik:String(a.icerik||'')},a.id?{paketId:a.id}:{})); // G-118: fiyat/komisyon kutusu BOŞ — tanım ipucu olarak görünür
     n++;
   });
   if((n||guncel)&&!(sessiz&&_rehberCihazMi())) _tdSave(); // G-024: ekran çizilirken (sessiz) rehber cihazında yalnız bellekte — yazma üretmez
@@ -35077,6 +35358,7 @@ function tdSatisSet(i,f,v){
   // G-118: komisyonu yönetici satırda değiştirirse (komElle) tip de satırdan okunur; değer kutusunu SİLMEK = tanıma dönmek
   const onceki=(f==='komTip'||f==='komDeg')?(_tdSatL(g)[i]||{}):null;
   g.satislar[i][f]=String(v).trim();
+  if(f==='ad'&&x0.paketId&&oncAnahtar(v)!==oncAnahtar(tdSatirAd(x0))) delete x0.paketId; // G-144: satıra elle başka ad yazıldıysa paket bağı kalkar
   if(onceki&&onceki.tanim){ if(f==='komDeg'&&_tdBos(v)){ delete x0.komElle; } else { if(f==='komDeg'&&!x0.komElle) x0.komTip=onceki.komTip; x0.komElle=true; } }
   if(f==='odemeTur'){ // kişi başına geçerken yazılı toplam tam bölünüyorsa kişi başı tutar ondan gelir (9 kişi · 1350 → 150); yoksa kutu boş başlar
     if(x0.odemeTur==='kisi'&&_tdBos(x0.odemeKisiBasi)){ const p=+x0.pax||0, t=_tdN(x0.odeme); const kb=p?Math.round(t/p*100)/100:0; if(p&&t&&Math.round(kb*p*100)===Math.round(t*100)) x0.odemeKisiBasi=String(kb); }
@@ -35096,7 +35378,7 @@ function tdSatisDel(i){ const g=_tdG(); if(!g)return;
   if(x&&!x.ozel&&(x.ad||'').trim()){
     g.satisGizle=g.satisGizle||[];
     const an=String(x.ad).trim().toLocaleUpperCase('tr');
-    if(!g.satisGizle.includes(an)) g.satisGizle.push(an);
+    if(!g.satisGizle.includes(an)) g.satisGizle.push(an); if(x.paketId&&!g.satisGizle.includes('id:'+x.paketId)) g.satisGizle.push('id:'+x.paketId);
     showToast('Satır silindi — otomatik getirme bu paketi tekrar eklemez ("⟳ Paketleri Getir" geri getirir)',null,4500);
   }
   g.satislar.splice(i,1); _tdSave(); renderOpsGrup(); }
@@ -40885,7 +41167,7 @@ function openSozlesme(){
       <h2>HİZMET DETAYLARI</h2>
       ${ucuslar.length?`<p><strong>Uçuş:</strong> ${ucuslar.map(u=>[u.varisHavalimani||u.varisHavalimaniTR?'Varış: '+(u.varisHavalimani||u.varisHavalimaniTR):'',u.donusHavalimani||u.donusHavalimaniTR?'Dönüş: '+(u.donusHavalimani||u.donusHavalimaniTR):''].filter(Boolean).join(' / ')).join('; ')}</p>`:''}
       ${transferler.length?`<p><strong>Transferler:</strong> ${transferler.map(t=>`${esc(t.tip)} (${esc(t.arac)})`).join(', ')}</p>`:''}
-      ${aktiviteler.length?`<p><strong>Aktiviteler:</strong> ${aktiviteler.map(a=>`${esc(a.ad||'Aktivite')} ${a.dahilMi?'(dahil)':'(opsiyonel)'}`).join(', ')}</p>`:''}
+      ${paketUrunL(d).length?`<p><strong>Aktiviteler:</strong> ${paketUrunL(d).map(a=>`${esc(a.ad||'Aktivite')} ${a.dahilMi?'(dahil)':'(opsiyonel)'}`).join(', ')}</p>`:''}
       ${(()=>{const arr=Array.isArray(d.dahil)?d.dahil.filter(Boolean):(d.dahil||'').split('\n').map(s=>s.replace(/^[-•]\s*/,'')).filter(Boolean);return arr.length?`<p><strong>Fiyata Dahil:</strong> ${arr.map(s=>esc(s)).join(', ')}</p>`:''})()}
       ${(()=>{const arr=Array.isArray(d.dahilDegil)?d.dahilDegil.filter(Boolean):(d.dahilDegil||'').split('\n').map(s=>s.replace(/^[-•]\s*/,'')).filter(Boolean);return arr.length?`<p><strong>Fiyata Dahil Değil:</strong> ${arr.map(s=>esc(s)).join(', ')}</p>`:''})()}
       ${(()=>{
