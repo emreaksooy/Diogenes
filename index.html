@@ -3588,6 +3588,7 @@ table.mgz-py th,table.mgz-py td{padding:5px 10px}
 .mgz-ks{display:grid;grid-template-columns:170px repeat(5,76px) auto auto;gap:8px;align-items:center;justify-content:start;margin-bottom:5px}
 #page-magmuh .mgz .mgz-ks .rzl-in{width:100%;text-align:center}
 #page-magmuh .mgz .mgz-ks .rzl-in.mgk-ad{text-align:left}
+.mgz-ks.p4{grid-template-columns:170px repeat(4,76px) auto auto}
 .mgz-ks.hd{font-size:11px;font-weight:600;color:var(--muted);margin-bottom:2px}
 .mgz-ks.hd span{text-align:center}
 .mgz-ks.hd span:first-child{text-align:left}
@@ -3600,7 +3601,7 @@ table.mgz-py th,table.mgz-py td{padding:5px 10px}
   table.mgz-krt>tbody>tr>td[data-l]::before{content:attr(data-l);display:block;font-size:11px;font-weight:600;color:var(--muted)}
   table.mgz-krt>tbody>tr>td.ad,table.mgz-krt>tbody>tr.mgz-det>td,table.mgz-krt>tbody>tr>td:empty{grid-column:1 / -1}
   #page-magmuh .mgz table.mgz-gir .rzl-in{width:100%;border-color:var(--border);background:var(--card,#fff)}
-  .mgz-ks{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mgz-ks,.mgz-ks.p4{grid-template-columns:repeat(3,minmax(0,1fr))}
   #page-magmuh .mgz .mgz-form .rzl-row>.rzl-in,#page-magmuh .mgz .mgz-form .rzl-row>.rzl-in.g2{width:100%}
 }
 
@@ -4938,7 +4939,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
       <div class="card-title"><svg class="ic"><use href="#i-chart"/></svg> Veri özeti</div>
       <div id="ynOzet" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px"></div>
     </div>
-    <div class="card">
+    <div class="card" id="ynYedekKart">
       <div class="card-title"><svg class="ic"><use href="#i-file"/></svg> Yedekleme</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <button class="btn btn-primary btn-sm" onclick="ynYedekIndir()">⬇ Tam Yedek İndir (JSON)</button>
@@ -6044,7 +6045,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v1066 · 29.12.2026';
+const APP_VER='v1067 · 30.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -16807,11 +16808,12 @@ function _uodRozet(pkgId,kalkis){ const s=_uodSefer(pkgId+'|'+_pdate(kalkis)); r
 // (G-007: bulut başlığındaki SB_URL/SB_KEY/sb… değişkenleri sıra kuralı gereği burada kaldı — veri/'ye taşınmadı)
 const SB_URL='https://supabase.diogenestravel.com'; // v848: self-host Supabase (Hostinger VPS / Coolify)
 const SB_KEY='eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJzdXBhYmFzZSIsImlhdCI6MTc5NTYwMjcyMCwiZXhwIjo0OTUxMjc2MzIwLCJyb2xlIjoiYW5vbiJ9.9CGq2CA1VOlpgvsaAtHLjFbU865ZPueJOJ5s137joes';
-let sb=null, sbUser=null, sbRol=null, _cloudOn=false;
+let sb=null, sbUser=null, sbRol=null, _cloudOn=false, _sbSefsiz=false;
 // ═══ ROL / YETKI ═══
 const _PAGEGRP={urunozet:'urunpdf',paketlerim:'home',urun:'urun',paket:'urun',maliyet:'urun',harita:'urun',cikti:'urun',sunum:'urun',opdetay:'urun',rezervasyon:'rezervasyon',ucak:'ucak',operasyon:'operasyon',rapor:'rapor',yonetim:'yonetim',magmuh:'magaza',ekip:'yonetim',rehberim:'rehberim'};
 const _ACL={
   yonetici:    {home:'e',urun:'e',rezervasyon:'e',ucak:'e',operasyon:'e',rapor:'e',yonetim:'e',magaza:'e',rehberim:'-',urunpdf:'e'},
+  yonetici_sefsiz: {home:'e',urun:'e',rezervasyon:'e',ucak:'e',operasyon:'e',rapor:'e',yonetim:'e',magaza:'e',rehberim:'-',urunpdf:'e'}, // v1067
   rehber:      {home:'-',urun:'-',rezervasyon:'-',ucak:'-',operasyon:'-',rapor:'-',yonetim:'-',magaza:'-',rehberim:'e'},
   rezervasyon: {home:'e',urun:'v',rezervasyon:'e',ucak:'v',operasyon:'v',rapor:'-',yonetim:'-',magaza:'-',rehberim:'-',urunpdf:'e'},
   ucak:        {home:'e',urun:'-',rezervasyon:'v',ucak:'e',operasyon:'-',rapor:'-',yonetim:'-',magaza:'-',rehberim:'-'},
@@ -16821,6 +16823,13 @@ const _ACL={
   sirket:      {home:'e',urun:'e',rezervasyon:'-',ucak:'-',operasyon:'-',rapor:'-',yonetim:'-',magaza:'v',rehberim:'-'},
   beklemede:   {home:'-',urun:'-',rezervasyon:'-',ucak:'-',operasyon:'-',rapor:'-',yonetim:'-',magaza:'-',rehberim:'-'}
 };
+// ── v1067: YÖNETİCİ (KISITLI) — profildeki rol 'yonetici_sefsiz'. Uygulamada her yerde yönetici sayılır (sbRol='yonetici');
+// tek fark mağazadaki şef payıdır: payın kendisi de, payı içeren toplam da gösterilmez. Kayıttaki şef payı DEĞİŞMEZ, silinmez.
+// sbRol'e rol yazan her yer _rolKur'dan geçer; ekrana / önbelleğe yazılan ham ad _rolHam'dır.
+const ROL_SEFSIZ='yonetici_sefsiz';
+function _rolKur(rol){ _sbSefsiz=(rol===ROL_SEFSIZ)||_rolGercekSefsiz; return rol===ROL_SEFSIZ?'yonetici':rol; }
+function _rolHam(){ return (sbRol==='yonetici'&&_sbSefsiz)?ROL_SEFSIZ:sbRol; }
+function _sefGizli(){ return _sbSefsiz; }
 function _acl(pageId){ if(!sbRol) return 'e'; const grp=_PAGEGRP[pageId]||'home'; const m=_ACL[sbRol]||_ACL.beklemede; return m[grp]||'-'; }
 // ── G-113: REZERVASYON YAZMA YETKİSİ — TEK KAPI ──
 // rezvYazabilirMi(rol) SAF: _acl('rezervasyon')==='e' ile aynı anlam (rol yoksa = çevrimdışı / tek kullanıcı → yazar).
@@ -16858,11 +16867,11 @@ function _applyRoleNav(){
 }
 function _roBanner(show){ let b=document.getElementById('roBar'); if(show){ if(!b){ b=document.createElement('div'); b.id='roBar'; b.textContent='Salt-okunur — bu bölümde yalnızca görüntüleme yetkiniz var'; document.body.appendChild(b); } b.style.display=''; } else if(b){ b.style.display='none'; } }
 // ═══ ROL ÖNİZLEME (yönetici başka rolün gözünden bakar) ═══
-const _ROLAD={yonetici:'Yönetici',rezervasyon:'Rezervasyon',ucak:'Uçak',operasyon:'Operasyon',goruntuleme:'Görüntüleme',urun:'Ürün (eski)',rehber:'Rehber',sirket:'Şirket',beklemede:'Beklemede'};
-let _rolGercek=null,_rolOnizleKim='';
-function _rolOnizle(rol,kim){ if(_rolGercek==null && sbRol!=='yonetici'){ showToast('Yalnız yönetici önizleyebilir','error'); return; } if(_rolGercek==null) _rolGercek=sbRol; sbRol=rol||'goruntuleme'; _rolOnizleKim=kim||''; try{closeModal('modalUsers');}catch(e){} _applyRoleNav(); _rolOnizleBar(); try{showToast('"'+(_ROLAD[sbRol]||sbRol)+'" rolü gözünden önizleniyor','success');}catch(e){} try{showPage('paketlerim');}catch(e){} }
-function _rolOnizleCik(){ if(_rolGercek==null) return; sbRol=_rolGercek; _rolGercek=null; _rolOnizleKim=''; _applyRoleNav(); _rolOnizleBar(); try{_renderUserChip();}catch(e){} try{showPage('paketlerim');}catch(e){} }
-function _rolOnizleBar(){ let b=document.getElementById('rolPvBar'); if(_rolGercek==null){ if(b) b.remove(); return; } if(!b){ b=document.createElement('div'); b.id='rolPvBar'; document.body.appendChild(b); } const roles=['yonetici','rezervasyon','ucak','operasyon','goruntuleme','rehber']; b.innerHTML='<span class="rpv-eye">ÖNİZLEME</span><span>'+(_rolOnizleKim?'<b>'+esc(_rolOnizleKim)+'</b> · ':'')+'<b>'+esc(_ROLAD[sbRol]||sbRol)+'</b> gözünden</span><select class="rpv-sel">'+roles.map(r=>'<option value="'+r+'"'+(sbRol===r?' selected':'')+'>'+(_ROLAD[r]||r)+'</option>').join('')+'</select><button type="button" class="rpv-cik">Yöneticiye dön</button>'; }
+const _ROLAD={yonetici:'Yönetici',yonetici_sefsiz:'Yönetici (kısıtlı)',rezervasyon:'Rezervasyon',ucak:'Uçak',operasyon:'Operasyon',goruntuleme:'Görüntüleme',urun:'Ürün (eski)',rehber:'Rehber',sirket:'Şirket',beklemede:'Beklemede'};
+let _rolGercek=null,_rolGercekSefsiz=false,_rolOnizleKim=''; // _rolGercekSefsiz: kısıtlı yönetici başka rolü önizlerken de şef payını görmez
+function _rolOnizle(rol,kim){ if(_rolGercek==null && sbRol!=='yonetici'){ showToast('Yalnız yönetici önizleyebilir','error'); return; } if(_rolGercek==null){ _rolGercek=sbRol; _rolGercekSefsiz=_sbSefsiz; } sbRol=_rolKur(rol||'goruntuleme'); _rolOnizleKim=kim||''; try{closeModal('modalUsers');}catch(e){} _applyRoleNav(); _rolOnizleBar(); try{showToast('"'+(_ROLAD[_rolHam()]||sbRol)+'" rolü gözünden önizleniyor','success');}catch(e){} try{showPage('paketlerim');}catch(e){} }
+function _rolOnizleCik(){ if(_rolGercek==null) return; sbRol=_rolGercek; _rolGercek=null; _sbSefsiz=_rolGercekSefsiz; _rolGercekSefsiz=false; _rolOnizleKim=''; _applyRoleNav(); _rolOnizleBar(); try{_renderUserChip();}catch(e){} try{showPage('paketlerim');}catch(e){} }
+function _rolOnizleBar(){ let b=document.getElementById('rolPvBar'); if(_rolGercek==null){ if(b) b.remove(); return; } if(!b){ b=document.createElement('div'); b.id='rolPvBar'; document.body.appendChild(b); } const roles=(_rolGercekSefsiz?[]:['yonetici']).concat([ROL_SEFSIZ,'rezervasyon','ucak','operasyon','goruntuleme','rehber']); b.innerHTML='<span class="rpv-eye">ÖNİZLEME</span><span>'+(_rolOnizleKim?'<b>'+esc(_rolOnizleKim)+'</b> · ':'')+'<b>'+esc(_ROLAD[_rolHam()]||sbRol)+'</b> gözünden</span><select class="rpv-sel">'+roles.map(r=>'<option value="'+r+'"'+(_rolHam()===r?' selected':'')+'>'+(_ROLAD[r]||r)+'</option>').join('')+'</select><button type="button" class="rpv-cik">Yöneticiye dön</button>'; }
 document.addEventListener('click',function(e){ const t=e.target; if(!t||!t.closest) return; if(t.closest('.rolpv-btn')){ e.preventDefault(); const b=t.closest('.rolpv-btn'); _rolOnizle(b.getAttribute('data-rol'),b.getAttribute('data-kim')); } else if(t.closest('.rpv-cik')){ e.preventDefault(); _rolOnizleCik(); } });
 document.addEventListener('change',function(e){ const t=e.target; if(t&&t.closest&&t.closest('.rpv-sel')){ _rolOnizle(t.value); } });
 try{ window._rolOnizle=_rolOnizle; window._rolOnizleCik=_rolOnizleCik; }catch(e){}
@@ -16956,6 +16965,7 @@ function renderYonetim(){
     +kart('Uçak listesi',res.length)+kart('Uçak yolcusu',ucakY)
     +kart('Ürün',getPackages().length)+kart('Operatör',getOperators().length)
     +kart('Otel',(getTanimlar().oteller||[]).length)+kart('Bölge',(getTanimlar().bolgeler||[]).length);
+  { const yk=document.getElementById('ynYedekKart'); if(yk) yk.style.display=_sefGizli()?'none':''; } // v1067
   // G-032: temizleme düğmesi yalnız boş ürün kaydı VARKEN görünür (sayısıyla)
   const bs=document.getElementById('ynBosUrunSatir'), bb=document.getElementById('ynBosUrunBtn');
   if(bs){ const n=getPackages().filter(_urunBosKayitMi).length; bs.style.display=n?'':'none'; if(bb) bb.textContent='🧹 Boş ürün kayıtlarını temizle ('+n+')'; }
@@ -17049,7 +17059,9 @@ const YEDEK_KUME=[
 function yedekVeri(){ const veri={surum:APP_VER,tarih:new Date().toISOString()}; YEDEK_KUME.forEach(k=>{ veri[k[0]]=k[3](); }); return veri; }
 // Dosyada olan ve biçimi doğru kümeler; ötekilere geri yüklemede DOKUNULMAZ (eski yedek dosyası eksik kümeyi silmez)
 function yedekKumeler(v){ const var_=k=>{ const x=v?v[k[0]]:null; return k[2]==='d'?Array.isArray(x):!!(x&&typeof x==='object'&&!Array.isArray(x)); }; return {var:YEDEK_KUME.filter(var_),yok:YEDEK_KUME.filter(k=>!var_(k))}; }
-function ynYedekIndir(){
+// v1067: tam yedek mağaza muhasebesini bütün paylarıyla içerir; kısıtlı yönetici indiremez, geri yükleyemez
+function ynYedekIzni(){ if(!_sefGizli()) return true; showToast('Tam yedeği yalnız yönetici indirir ve geri yükler','error'); return false; }
+function ynYedekIndir(){ if(!ynYedekIzni()) return;
   const veri=yedekVeri();
   const blob=new Blob([JSON.stringify(veri)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
@@ -17058,7 +17070,7 @@ function ynYedekIndir(){
   showToast('Yedek indirildi: '+a.download,'success'); _ynYedekAlindi=true; try{ renderYnHava(); }catch(e){} try{ renderYnPaket(); }catch(e){} // G-141 rötuş h: dönüşüm düğmesi yedekten sonra açılır
 }
 function ynYedekYukle(evt){
-  const f=evt.target.files[0]; evt.target.value=''; if(!f) return;
+  const f=evt.target.files[0]; evt.target.value=''; if(!f||!ynYedekIzni()) return;
   const rd=new FileReader();
   rd.onload=e=>{ try{
     const v=JSON.parse(e.target.result);
@@ -17805,7 +17817,7 @@ function _pkbElleH(p){ const K=_pkbEkran.k, {U,S}=pkbListeler(p); Object.keys(K.
   return '<div class="ynp-satir"><div class="ynp-m"><div class="ynp-ad">'+esc([p.paketKodu,p.paketAdi].filter(Boolean).join(' · '))+'</div></div><button type="button" class="btn btn-outline btn-sm" onclick="pkbKapat()">← Listeye dön</button></div>'+h
     +'<div class="pk-sira"><button type="button" class="btn btn-primary btn-sm" id="pkbElleBtn"'+(engel.length||!_ynYedekAlindi?' disabled':'')+' onclick="pkbElleSor()">Ön izle ve birleştir</button>'+(_ynYedekAlindi?'':'<span class="eks-y">'+_pkbYedekYazi()+'</span>'+_pkbYedekBtn())+'</div>'; }
 // Yedek şartı: düğme kartta yalnız yöneticide (tam yedekte mağaza muhasebesi de var; ürün rolü onu görmez).
-function _pkbYedekYonetici(){ return !sbRol||sbRol==='yonetici'; }
+function _pkbYedekYonetici(){ return (!sbRol||sbRol==='yonetici')&&!_sefGizli(); }
 function _pkbYedekYazi(){ return _pkbYedekYonetici()?'Önce "Tam Yedek İndir" ile yedek alın.':'Birleştirmeden önce tam yedek gerekir; yedeği yalnız yönetici indirebilir.'; }
 function _pkbYedekBtn(){ return _ynYedekAlindi||!_pkbYedekYonetici()?'':'<button type="button" class="btn btn-outline btn-sm" id="pkbYedekBtn" onclick="ynYedekIndir()">Tam Yedek İndir</button>'; }
 function renderYnPaket(){ const el=document.getElementById('ynPaket'), kart=document.getElementById('ynPaketKart'); if(!el||!kart) return; const G=pkbUrunler(); const goster=pkbYetki()&&(G.oto.length+G.elle.length>0||!!_pkbSon); kart.style.display=goster?'':'none'; if(!goster){ el.innerHTML=''; return; }
@@ -28990,11 +29002,11 @@ async function _cloudStart(session){
       const r=await sb.from('profiles').select('*').eq('id',sbUser.id).maybeSingle(); prof=r.data;
     }
     if(prof) window._profilHata='';
-    sbRol=prof?.rol||'beklemede';
+    sbRol=_rolKur(prof?.rol||'beklemede');
     _acilisAdim('rol öğrenildi',{rol:sbRol});
     if(!_pullP){ if(sbRol!=='beklemede') _pullP=_cek(sbRol==='rehber'); } // G-020: rol önbelleği yoktu → çekim şimdi başlar
     else if(_rolOn==='rehber'&&sbRol!=='rehber') _pullP=_pullP.then(()=>_cek(false)); // rol değişmiş (artık rehber değil): önbellek dar kalmasın → tam çekim
-    try{ localStorage.setItem('dmc_rolCache',sbRol); }catch(e){}
+    try{ localStorage.setItem('dmc_rolCache',_rolHam()); }catch(e){}
     try{
       const ekr=await _ekrP; window._ekipekIlk=(ekr&&ekr.data&&ekr.data.data)||null; // v1047: tek kişilik hesapta rozet ilk açılışta da görünmesin
       if((ekr&&ekr.data&&ekr.data.data)?((ekr.data.data[sbUser.email]||{}).durum==='pasif'):await _pasifSor()){
@@ -30142,7 +30154,7 @@ function rehbBildirimSil(id){
 // ═══ G-009: motor/180-motor-sefer-surum-duzeltme dosyasından taşındı ═══
 function _renderUserChip(){
   const chip=document.getElementById('userChip'); if(!chip) return;
-  const rolAd={yonetici:'Yönetici',urun:'Ürün',rezervasyon:'Rezervasyon',ucak:'Uçak',operasyon:'Operasyon',goruntuleme:'Görüntüleme',rehber:'Rehber'}[sbRol]||sbRol;
+  const rolAd={yonetici:_sefGizli()?'Yönetici (kısıtlı)':'Yönetici',urun:'Ürün',rezervasyon:'Rezervasyon',ucak:'Uçak',operasyon:'Operasyon',goruntuleme:'Görüntüleme',rehber:'Rehber'}[sbRol]||sbRol;
   chip.style.display='inline-flex';
   chip.style.cursor='pointer';
   chip.title='Hesap menüsü — şifre, tema, ekip, çıkış';
@@ -30487,14 +30499,18 @@ function nsBildirKaydet(){
   showToast('No-show bildirildi — operasyon, rezervasyon ve uçak ekibine düştü','success',5000);
 }
 // ═══ EKİP PANELİ (yalnız yönetici) ═══
-const _ROLLER=[['yonetici','Yönetici'],['urun','Ürün'],['rezervasyon','Rezervasyon'],['ucak','Uçak'],['operasyon','Operasyon'],['rehber','Rehber'],['sirket','Şirket (Ürün + Mağaza görüntüleme)'],['goruntuleme','Görüntüleme'],['beklemede','⏳ Beklemede (erişim yok)']];
+const _ROLLER=[['yonetici','Yönetici'],['yonetici_sefsiz','Yönetici (kısıtlı)'],['urun','Ürün'],['rezervasyon','Rezervasyon'],['ucak','Uçak'],['operasyon','Operasyon'],['rehber','Rehber'],['sirket','Şirket (Ürün + Mağaza görüntüleme)'],['goruntuleme','Görüntüleme'],['beklemede','⏳ Beklemede (erişim yok)']];
 function _telWa(t){ let d=String(t||'').replace(/\D/g,''); if(!d) return ''; if(d.startsWith('0')) d='9'+d; else if(d.length===10&&d.startsWith('5')) d='90'+d; return d; }
 function _ekipAvatar(ad,email){ const src=(ad||email||'?').trim(); const par=src.split(/\s+/); const ini=(par.length>1?par[0][0]+par[par.length-1][0]:src.slice(0,2)).toLocaleUpperCase('tr'); let h=0; for(const c of (email||src)) h=(h*31+c.charCodeAt(0))>>>0; const renk=['#1F4E78','#C55A11','#166534','#7c3aed','#b91c1c','#0e7490'][h%6]; return `<div style="width:44px;height:44px;border-radius:50%;background:${renk};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;flex-shrink:0">${esc(ini)}</div>`; }
 // G-034 P3: Ekip, Yönetim Paneli'nin SEKMESİ. Alt sekmeler bugünkü ROLLERE göre süzer (görev / yetki paketi YOK — yetki modeli sonra).
 // Kişi başına işlevler aynen: rol seçimi (setUserRol), Düzenle (ekipDuzKaydet), Gözünden (_rolOnizle), Sıfırlama (ekipResetMail).
-const _EKIP_SEKME=[['tumu','Tümü',null],['yonetim','Yönetim',['yonetici']],['urun','Ürün',['urun']],['rezervasyon','Rezervasyon',['rezervasyon']],['ucak','Uçak / Bilet',['ucak']],['operasyon','Operasyon',['operasyon']],['rehber','Rehberler',['rehber']],['bekleyen','Onay bekleyen',['beklemede']],['diger','Diğer',['goruntuleme','sirket']]];
+const _EKIP_SEKME=[['tumu','Tümü',null],['yonetim','Yönetim',['yonetici','yonetici_sefsiz']],['urun','Ürün',['urun']],['rezervasyon','Rezervasyon',['rezervasyon']],['ucak','Uçak / Bilet',['ucak']],['operasyon','Operasyon',['operasyon']],['rehber','Rehberler',['rehber']],['bekleyen','Onay bekleyen',['beklemede']],['diger','Diğer',['goruntuleme','sirket']]];
 let _ekipSekme='tumu';
 // ── G-067: onay bekleyen kullanıcı görünür — sayı (Yönetim › Bugün satırı + Yönetim ikonundaki rozet) ve tek adımda onay ──
+// v1067: kısıtlı yönetici "Yönetici" rolünü veremez, yöneticinin rolünü ve durumunu değiştiremez (sunucuda da kapalı: supabase/rol-sefsiz-ekle.sql)
+function _ekipRoller(simdiki){ return _ROLLER.filter(r=>r[0]!=='yonetici'||!_sefGizli()||simdiki==='yonetici'); }
+function _ekipKilitli(u){ return _sefGizli()&&(u&&u.rol)==='yonetici'; }
+function _yoneticiMi(rol){ return rol==='yonetici'||rol===ROL_SEFSIZ; }
 function _ekipListe(){ return (Array.isArray(_ekipProf)&&_ekipProf.length)?_ekipProf:(getEkip()||[]); }
 function ekipBekleyenSay(){ try{ if(typeof sbRol!=='undefined'&&sbRol&&sbRol!=='yonetici') return 0; return _ekipListe().filter(u=>u&&(u.rol||'beklemede')==='beklemede').length; }catch(e){ return 0; } }
 function _ynMenuRozet(){ let n=0; try{ n=(typeof sbRol!=='undefined'&&sbRol==='yonetici')?ekipBekleyenSay():0; }catch(e){}
@@ -30509,7 +30525,7 @@ async function ekipOnayla(id,em){ const o=_ekipOnay[em]||{}; if(!o.rol){ showToa
   if(o.rol==='rehber'){ const EK=Object.assign({},getEkipEk()); EK[em]=Object.assign({durum:'aktif'},EK[em]||{},{rehberAd:o.rehberAd}); setEkipEk(EK); }
   delete _ekipOnay[em]; renderEkipPanel(); try{ _ynMenuRozet(); }catch(e){} try{ _ynSekmeCiz(); }catch(e){} return true; }
 function _ekipOnayHucre(u){ const em=u.email||''; const o=_ekipOnay[em]||{rol:'',rehberAd:''}; const st='padding:4px 7px;border:1.5px solid var(--border);border-radius:8px;font-size:.72rem;font-family:inherit';
-  return `<div class="ekip-onay" data-ekip-onay="${esc(em)}" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><select data-onay-rol onchange="ekipOnaySec('${esc(em)}','rol',this.value)" style="${st}"><option value="">Rol ver…</option>${_ROLLER.filter(r=>r[0]!=='beklemede').map(r=>`<option value="${r[0]}" ${o.rol===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select>`
+  return `<div class="ekip-onay" data-ekip-onay="${esc(em)}" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><select data-onay-rol onchange="ekipOnaySec('${esc(em)}','rol',this.value)" style="${st}"><option value="">Rol ver…</option>${_ekipRoller().filter(r=>r[0]!=='beklemede').map(r=>`<option value="${r[0]}" ${o.rol===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select>`
     +(o.rol==='rehber'?`<select data-onay-rehber onchange="ekipOnaySec('${esc(em)}','rehberAd',this.value)" style="${st}"><option value="">Rehber tanımıyla eşleştir…</option>${(getTanimlar().rehberler||[]).map(r=>`<option value="${esc(r.ad||'')}" ${o.rehberAd===(r.ad||'')?'selected':''}>${esc(r.ad||'—')}</option>`).join('')}</select>`:'')
     +`<button type="button" class="btn btn-primary btn-sm" data-onay-dugme onclick="ekipOnayla('${esc(u.id||'')}','${esc(em)}')">Onayla</button></div>`; }
 function _ekipSekmeRol(rol){ const r=rol||'beklemede'; const x=_EKIP_SEKME.find(k=>k[2]&&k[2].includes(r)); return x?x[0]:'diger'; }
@@ -30520,7 +30536,7 @@ function _ekipRolOzet(rol){ const m=_ACL[rol]||_ACL.beklemede; const o={duzenler
   Object.keys(_EKIP_GRUP_AD).forEach(g=>{ const v=m[g]||'-'; (v==='e'?o.duzenler:v==='v'?o.gorur:o.gormez).push(_EKIP_GRUP_AD[g]); }); return o; }
 function _ekipRolOzetHtml(roller){ return roller.map(rol=>{ const o=_ekipRolOzet(rol); const ad=(_ROLLER.find(r=>r[0]===rol)||[rol,rol])[1];
   const sat=(et,L)=>'<div><span class="ynp-acik" style="display:inline-block;min-width:92px">'+et+'</span> '+(L.length?esc(L.join(' · ')):'—')+'</div>';
-  return '<div class="ynp-rol" data-rol-ozet="'+rol+'"><div class="ynp-ad">'+esc(ad)+' rolü ne görür</div>'+sat('düzenler',o.duzenler)+sat('yalnız görür',o.gorur)+sat('görmez',o.gormez)+'</div>'; }).join(''); }
+  return '<div class="ynp-rol" data-rol-ozet="'+rol+'"><div class="ynp-ad">'+esc(ad)+' rolü ne görür</div>'+sat('düzenler',o.duzenler)+sat('yalnız görür',o.gorur)+sat('görmez',o.gormez.concat(rol===ROL_SEFSIZ&&!_sefGizli()?['Mağazadaki şef payı ve şefi içeren toplamlar','Tam yedek indirme']:[]))+'</div>'; }).join(''); }
 function renderEkipPanel(){
   const box=document.getElementById('ekipBox'); if(!box) return;
   const EK=getEkipEk();
@@ -30539,11 +30555,11 @@ function renderEkipPanel(){
       <td><div style="display:flex;gap:9px;align-items:center">${_ekipAvatar(u.ad,em)}<div style="min-width:0"><div style="font-weight:800">${esc(u.ad||em.split('@')[0])}</div>
         ${ek.unvan?`<div style="font-size:.72rem;color:var(--primary);font-weight:700">${esc(ek.unvan)}</div>`:''}${ek.rehberAd?`<div style="font-size:.66rem;color:var(--muted)">🎤 ${esc(ek.rehberAd)}</div>`:''}
         ${ek.tel?`<div style="font-size:.74rem"><a href="tel:${esc(ek.tel)}" style="color:inherit;text-decoration:none">📞 ${esc(ek.tel)}</a>${wa?` <a href="https://wa.me/${wa}" target="_blank" style="text-decoration:none;margin-left:5px" title="WhatsApp">📲</a>`:''}</div>`:''}
-        ${ek.tekKisilik&&u.rol==='yonetici'?'<div style="font-size:.66rem;color:var(--muted)">Tek kişilik hesap</div>':''}
+        ${ek.tekKisilik&&_yoneticiMi(u.rol)?'<div style="font-size:.66rem;color:var(--muted)">Tek kişilik hesap</div>':''}
         ${ek.not?`<div style="font-size:.7rem;color:var(--muted)">${esc(ek.not)}</div>`:''}</div></div></td>
       <td style="font-size:.76rem;color:var(--muted)">${esc(em)}</td>
-      <td>${(u.rol||'beklemede')==='beklemede'&&!ben?_ekipOnayHucre(u):`<select onchange="setUserRol('${esc(u.id||'')}',this.value);(_ekipProf||[]).forEach(p=>{if(p.email==='${esc(em)}')p.rol=this.value})" ${ben?'disabled title="Kendi rolünü değiştiremezsin"':''} style="padding:4px 7px;border:1.5px solid var(--border);border-radius:8px;font-size:.72rem;font-family:inherit">
-          ${_ROLLER.map(r=>`<option value="${r[0]}" ${u.rol===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select>`}</td>
+      <td>${(u.rol||'beklemede')==='beklemede'&&!ben?_ekipOnayHucre(u):`<select onchange="setUserRol('${esc(u.id||'')}',this.value);(_ekipProf||[]).forEach(p=>{if(p.email==='${esc(em)}')p.rol=this.value})" ${ben?'disabled title="Kendi rolünü değiştiremezsin"':(_ekipKilitli(u)?'disabled title="Yöneticinin rolünü yalnız yönetici değiştirir"':'')} style="padding:4px 7px;border:1.5px solid var(--border);border-radius:8px;font-size:.72rem;font-family:inherit">
+          ${_ekipRoller(u.rol).map(r=>`<option value="${r[0]}" ${u.rol===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select>`}</td>
       ${sgVar?`<td style="font-size:.74rem;white-space:nowrap">${sonGiris(u)?esc(new Date(sonGiris(u)).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})):'—'}</td>`:''}
       <td>${pasif?'<span style="background:#fee2e2;color:#b91c1c;font-weight:800;font-size:.6rem;padding:1px 8px;border-radius:8px">PASİF</span>':'<span style="background:#dcfce7;color:#166534;font-weight:800;font-size:.6rem;padding:1px 8px;border-radius:8px">AKTİF</span>'}</td>
       <td style="white-space:nowrap"><button class="btn btn-outline btn-sm" onclick="_ekDuzEmail='${esc(em)}';renderEkipPanel()">✏️ Düzenle</button>
@@ -30556,8 +30572,8 @@ function renderEkipPanel(){
         <input id="ekeUnvan" placeholder="Görev / unvan" value="${esc(ek.unvan||'')}" style="${inp}">
         <input id="ekeNot" placeholder="Not" value="${esc(ek.not||'')}" style="${inp}">
         <select id="ekeRehber" style="${inp}"><option value="">Rehber tanımıyla eşleştir (rehber rolü için)…</option>${(getTanimlar().rehberler||[]).map(r=>`<option value="${esc(r.ad||'')}" ${(ek.rehberAd||'')===(r.ad||'')?'selected':''}>${esc(r.ad||'—')}</option>`).join('')}</select>
-        <select id="ekeDurum" style="${inp}" ${ben?'disabled title="Kendini pasif yapamazsın"':''}><option value="aktif" ${!pasif?'selected':''}>Aktif</option><option value="pasif" ${pasif?'selected':''}>Pasif — giriş yapamaz</option></select>
-        ${u.rol==='yonetici'?`<label style="display:flex;gap:6px;align-items:flex-start;flex:1 1 100%;font-size:.8rem;cursor:pointer"><input type="checkbox" id="ekeTek" style="width:auto;flex:none;margin:2px 0 0" ${ek.tekKisilik?'checked':''}><span>Tek kişilik hesap <span style="color:var(--muted)">(girişte “Bu sekmede kim çalışıyor?” sorulmaz, kayıtlarda yalnız hesap adı görünür)</span></span></label>`:''}
+        <select id="ekeDurum" style="${inp}" ${ben?'disabled title="Kendini pasif yapamazsın"':(_ekipKilitli(u)?'disabled title="Yöneticiyi yalnız yönetici pasif yapar"':'')}><option value="aktif" ${!pasif?'selected':''}>Aktif</option><option value="pasif" ${pasif?'selected':''}>Pasif — giriş yapamaz</option></select>
+        ${_yoneticiMi(u.rol)?`<label style="display:flex;gap:6px;align-items:flex-start;flex:1 1 100%;font-size:.8rem;cursor:pointer"><input type="checkbox" id="ekeTek" style="width:auto;flex:none;margin:2px 0 0" ${ek.tekKisilik?'checked':''}><span>Tek kişilik hesap <span style="color:var(--muted)">(girişte “Bu sekmede kim çalışıyor?” sorulmaz, kayıtlarda yalnız hesap adı görünür)</span></span></label>`:''}
         <button class="btn btn-primary btn-sm" onclick="ekipDuzKaydet('${esc(em)}')">Kaydet</button><button class="btn btn-outline btn-sm" onclick="_ekDuzEmail=null;renderEkipPanel()">Vazgeç</button></div></td></tr>`;
     }
     return h; };
@@ -30605,12 +30621,12 @@ async function openUsersModal(){
   document.getElementById('modalUsers').classList.add('open');
   const {data,error}=await sb.from('profiles').select('*').order('created_at');
   if(error){ el.innerHTML='<div class="section-tip" style="color:var(--danger)">Liste alınamadı: '+esc(error.message)+'</div>'; return; }
-  const roller=[['yonetici','Yönetici'],['rezervasyon','Rezervasyon'],['ucak','Uçak'],['operasyon','Operasyon'],['goruntuleme','Görüntüleme']];
+  const roller=[['yonetici','Yönetici'],['yonetici_sefsiz','Yönetici (kısıtlı)'],['rezervasyon','Rezervasyon'],['ucak','Uçak'],['operasyon','Operasyon'],['goruntuleme','Görüntüleme']];
   el.innerHTML=(data||[]).map(u=>{
-    const opts=roller.slice(); if(u.rol && !opts.some(r=>r[0]===u.rol)) opts.unshift([u.rol,(u.rol||'?')+' (eski)']);
+    const opts=roller.filter(r=>r[0]!=='yonetici'||!_sefGizli()||u.rol==='yonetici'); if(u.rol && !opts.some(r=>r[0]===u.rol)) opts.unshift([u.rol,(u.rol||'?')+' (eski)']);
     return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">'
     +'<div style="min-width:0"><div style="font-size:.86rem;font-weight:600;overflow:hidden;text-overflow:ellipsis">'+esc(u.email||u.ad||u.id)+'</div></div>'+'<div style="display:flex;gap:6px;align-items:center;flex-shrink:0">'
-    +'<select onchange="setUserRol(\''+u.id+'\',this.value)" style="padding:5px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:.8rem;font-family:inherit"'+(u.id===sbUser.id?' disabled title="Kendi rolünü değiştiremezsin"':'')+'>'
+    +'<select onchange="setUserRol(\''+u.id+'\',this.value)" style="padding:5px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:.8rem;font-family:inherit"'+(u.id===sbUser.id?' disabled title="Kendi rolünü değiştiremezsin"':(_ekipKilitli(u)?' disabled title="Yöneticinin rolünü yalnız yönetici değiştirir"':''))+'>'
     +opts.map(r=>'<option value="'+r[0]+'"'+(u.rol===r[0]?' selected':'')+'>'+r[1]+'</option>').join('')
     +'</select>'+(u.id===sbUser.id?'':'<button type="button" class="btn btn-outline btn-sm rolpv-btn" data-rol="'+(u.rol||'goruntuleme')+'" data-kim="'+esc(String(u.email||''))+'" style="padding:3px 9px;white-space:nowrap">Gözünden bak</button>')+'</div></div>';
   }).join('')||'<div class="section-tip">Kullanıcı yok.</div>';
@@ -30730,7 +30746,7 @@ function _bootRender(){
   renderOperatorSelect();
   renderDashboard();
   updateCalc();
-  try{ const rc=localStorage.getItem('dmc_rolCache'); if(rc){ sbRol=rc; _applyRoleNav(); } }catch(e){}
+  try{ const rc=localStorage.getItem('dmc_rolCache'); if(rc){ sbRol=_rolKur(rc); _applyRoleNav(); } }catch(e){}
   if(sbRol==='rehber'){ try{ showPage('rehberim'); }catch(e){} }
   else restoreLastState();
   window._bootAni=false;
@@ -33936,9 +33952,9 @@ function renderMagFirmalar(){
        +gir('mgMagMudAd',em.mudurAd,'Mağaza müdürü adı')
        +gir('mgMagMudTel',em.mudurTel,'Mağaza müdürü tel')
        +'</div>'
-       +'<div class="mgz-sm"><b>Komisyon oranları</b> · kalem başına beş pay (boş = 0)</div>'
-       +'<div class="mgz-ks hd"><span>Kalem</span>'+_MG_PAYLAR.map(p=>'<span>'+p+'</span>').join('')+'</div>'
-       +'<div id="mgKalemList">'+(((em.kalemler||[]).length)?em.kalemler.map(kl=>_mgKalemSatirHTML(kl)).join(''):_mgKalemSatirHTML())+'</div>'
+       +'<div class="mgz-sm"><b>Komisyon oranları</b> · kalem başına '+(_sefGizli()?'dört':'beş')+' pay (boş = 0)</div>'
+       +'<div class="mgz-ks hd'+(_sefGizli()?' p4':'')+'"><span>Kalem</span>'+_mgPayAdlar().map(p=>'<span>'+p+'</span>').join('')+'</div>'
+       +'<div id="mgKalemList">'+(((em.kalemler||[]).length)?em.kalemler.map((kl,ki)=>_mgKalemSatirHTML(kl,ki)).join(''):_mgKalemSatirHTML())+'</div>'
        +'<div class="rzl-row"><button type="button" class="rzl-btn s" onclick="mgKalemSatirEkle()">'+ic('plus')+'Kalem ekle</button>'
        +'<button type="button" class="rzl-btn p" onclick="mgMagKaydet(\''+escJs(g.id)+'\')">'+(window._mgMagEdit!=null?'Değişiklikleri kaydet':'Mağazayı kaydet')+'</button></div>'
        +'</div></div>';
@@ -33959,8 +33975,8 @@ function renderMagFirmalar(){
         +((m.mudurAd||m.mudurTel)?'<div><span class="mgz-sm">Müdür</span> '+esc(m.mudurAd||'')+(m.mudurTel?' <a href="tel:'+esc(m.mudurTel)+'">'+esc(m.mudurTel)+'</a>':'')+'</div>':'')
         +(m.adres?'<div><span class="mgz-sm">Adres</span> '+esc(m.adres)+'</div>':'')
         +'</div>'
-        +(((m.kalemler||[]).length)?('<table class="mgz-t mgz-py"><tr><th>Kalem</th>'+_MG_PAYLAR.map(p=>'<th class="r">'+p.replace('Şef Rehber','Şef')+'</th>').join('')+'</tr>'
-          +m.kalemler.map(kl=>{const py=kl.pay||{};return '<tr><td><b>'+esc(kl.ad)+'</b></td>'+_MG_PAYKEY.map(k2=>'<td class="r">%'+esc(String(py[k2]!=null?py[k2]:'0'))+'</td>').join('')+'</tr>';}).join('')+'</table>'
+        +(((m.kalemler||[]).length)?('<table class="mgz-t mgz-py"><tr><th>Kalem</th>'+_mgPayAdlar().map(p=>'<th class="r">'+p.replace('Şef Rehber','Şef')+'</th>').join('')+'</tr>'
+          +m.kalemler.map(kl=>{const py=kl.pay||{};return '<tr><td><b>'+esc(kl.ad)+'</b></td>'+_mgPayGor().map(k2=>'<td class="r">%'+esc(String(py[k2]!=null?py[k2]:'0'))+'</td>').join('')+'</tr>';}).join('')+'</table>'
           +(_mgYonetici()?'<div class="mgz-cps"><button type="button" class="rzl-btn s" title="Bu şablondaki payı, seçeceğiniz tarih aralığındaki ESKİ kayıtlara da uygular — önce önizleme gösterilir, onaylamadan hiçbir şey değişmez" onclick="mgGecmisAc(\''+escJs(g.id)+'\','+si+')">Geçmiş kayıtlara uygula…</button></div>':'')):'<div class="mgz-cps mgz-sm">Oran girilmedi</div>')
         +'</div>').join('')||'<div class="mgz-kutu mgz-cps mgz-sm">Henüz mağaza yok — "Mağaza" düğmesiyle ekle.</div>')
      +'</div></div>';
@@ -33999,12 +34015,19 @@ function renderMagFirmalar(){
 }
 const _MG_PAYLAR=['Acente','Rehber','Ofis','Şef Rehber','Kaptan'];
 const _MG_PAYKEY=['acente','rehber','ofis','sef','kaptan'];
-function _mgKalemSatirHTML(kl){
+// v1067: ekranda gösterilecek paylar — kısıtlı yöneticide şef yok. Hesap ve kayıt _MG_PAYKEY ile yapılır.
+function _mgPayGor(){ return _sefGizli()?_MG_PAYKEY.filter(k=>k!=='sef'):_MG_PAYKEY; }
+function _mgPayAdlar(){ return _sefGizli()?_MG_PAYLAR.filter((p,i)=>_MG_PAYKEY[i]!=='sef'):_MG_PAYLAR; }
+// Formda gösterilmeyen şef payı, satırın geldiği şablon kaleminden (sıra + ad) korunur; bağı olmayan yeni kalemde 0'dır.
+function _mgEskiKalem(eskiK,ki,ad){ const L=eskiK||[]; return (ki!==''&&L[+ki]&&String(L[+ki].ad||'')===ad)?L[+ki]:(ad?L.find(x=>x&&String(x.ad||'')===ad):null); }
+function _mgSefKoru(eskiK,ki,ad){ const e=_mgEskiKalem(eskiK,ki,ad);
+  const v=e&&e.pay&&typeof e.pay==='object'?e.pay.sef:null; return String(v==null||v===''?'0':v); }
+function _mgKalemSatirHTML(kl,ki){
   kl=kl||{};
   const pv=k2=>{ const py=kl.pay||{}; const o=String(py[k2]!=null?py[k2]:''); return o==='0'?'':o; };
-  return '<div class="mg-kalem-satir mgz-ks">'
+  return '<div class="mg-kalem-satir mgz-ks'+(_sefGizli()?' p4" data-ki="'+esc(ki==null?'':String(ki))+'" data-kad="'+esc(kl.eskiAd!=null?kl.eskiAd:(kl.ad||'')):'')+'">'
    +'<input class="rzl-in mgk-ad" value="'+esc(kl.ad||'')+'" placeholder="Kalem (ör. Kuyum)">'
-   +_MG_PAYKEY.map(k2=>'<input class="rzl-in mgk-'+k2+'" value="'+esc(pv(k2))+'" placeholder="%" inputmode="decimal">').join('')
+   +_mgPayGor().map(k2=>'<input class="rzl-in mgk-'+k2+'" value="'+esc(pv(k2))+'" placeholder="%" inputmode="decimal">').join('')
    +'<button type="button" class="rzl-btn q" onclick="mgKalemCogalt(this)" title="Bu oranlarla yeni kalem satırı">Çoğalt</button>'
    +'<button type="button" class="rzl-btn q" onclick="this.parentElement.remove()">Sil</button></div>';
 }
@@ -34013,7 +34036,7 @@ function mgKalemCogalt(btn){
   const row=btn.closest('.mg-kalem-satir'); if(!row) return;
   const gv=c=>((row.querySelector('.mgk-'+c)||{}).value||'').trim();
   const pay={}; _MG_PAYKEY.forEach(k2=>{ pay[k2]=gv(k2); });
-  row.insertAdjacentHTML('afterend',_mgKalemSatirHTML({ad:'',pay}));
+  row.insertAdjacentHTML('afterend',_mgKalemSatirHTML({ad:'',pay,eskiAd:row.dataset.kad||''},row.dataset.ki||''));
   const yeni=row.nextElementSibling, adInp=yeni&&yeni.querySelector('.mgk-ad');
   if(adInp) adInp.focus();
 }
@@ -34063,11 +34086,13 @@ function mgGrupSil(id){
 function mgMagKaydet(gid){
   const g=id=>{const el=document.getElementById(id);return el?(el.value||'').trim():'';};
   const ad=g('mgMagAd'); if(!ad){ showToast('Mağaza adı girin','error'); return; }
-  const kalemler=[];
+  const kalemler=[]; let _eskiK=[]; if(window._mgMagEdit!=null){ const f0=_moFirmalar().find(x=>x.id===gid); _eskiK=(((f0&&f0.subeler)||[])[window._mgMagEdit]||{}).kalemler||[]; }
   document.querySelectorAll('#mgKalemList .mg-kalem-satir').forEach(row=>{
     const gv=c=>((row.querySelector('.mgk-'+c)||{}).value||'').trim();
     const kAd=gv('ad'); if(!kAd) return;
     const pay={}; _MG_PAYKEY.forEach(k2=>{ pay[k2]=gv(k2)||'0'; });
+    if(_sefGizli()){ const e=_mgEskiKalem(_eskiK,row.dataset.ki||'',row.dataset.kad||''); if(_mmPayYok(e)&&_mgPayGor().every(k2=>!gv(k2))){ kalemler.push({ad:kAd,oran:e.oran}); return; } } // v1067: payı yazılmamış kalem boş bırakıldıysa kayıttaki oran korunur
+    if(_sefGizli()) pay.sef=_mgSefKoru(_eskiK,row.dataset.ki||'',row.dataset.kad||''); // v1067
     const toplam=_MG_PAYKEY.reduce((t,k2)=>t+_tdN(pay[k2]),0);
     kalemler.push({ad:kAd,oran:String(toplam),pay});
   });
@@ -34312,21 +34337,25 @@ function _mgGecmisOnizleme(gid,si,bas,bit,kalemAd){
   if(bas>bit) return {hata:'Başlangıç tarihi bitişten sonra olamaz',satirlar:[]};
   const sk=(sb.kalemler||[]).find(x=>x&&x.ad===kalemAd);
   if(!kalemAd||!sk) return {hata:'Şablondaki kalemi seç',satirlar:[]};
+  if(_mmPayYok(sk)) return {hata:'Bu kalemin payları şablonda yazılmamış. Önce yönetici payları yazmalı.',satirlar:[]}; let payYok=0; // v1067
   const yeni=_mgPayNorm(sk);
   const yeniPay=(sk.pay&&typeof sk.pay==='object')?JSON.parse(JSON.stringify(sk.pay)):{acente:String(_tdN(sk.oran)),rehber:'0',ofis:'0',sef:'0',kaptan:'0'};
   const yeniOran=String(_MG_PAYKEY.reduce((t,k2)=>t+yeni[k2],0));
+  // v1067: kısıtlı yönetici şef payını göremez, o yüzden değiştiremez de — her kalemin kendi şef payı kalır
+  const satirYeni=eski=>{ if(!_sefGizli()) return {yeni,yeniPay,yeniOran}; const y=Object.assign({},yeni,{sef:eski.sef});
+    return {yeni:y,yeniPay:Object.assign({},yeniPay,{sef:String(eski.sef)}),yeniOran:String(_MG_PAYKEY.reduce((t,k2)=>t+y[k2],0))}; };
   const eskiler=(sb.sablonGecmis||[]).filter(g=>g&&g.ad===kalemAd).map(g=>g.eski).filter(Boolean); const gecmisVar=eskiler.length>0;
   const subeAd=String(sb.ad||sb.sehir||''); const kapaliD=d=>d==='mutabik'||d==='tahsil'; const satirlar=[];
   getMagMuhAktif().filter(k=>k.firmaId===gid&&String(k.magaza||'')===subeAd).forEach(k=>{ const tz=String(_pdate(k.tarih)||''); if(!tz||tz<bas||tz>bit) return;
-    (k.magKalemler||[]).forEach((x,i)=>{ if(!x||x.durum==='iptal'||x.ad!==kalemAd) return;
-      const eski=_mgPayNorm(x);
+    (k.magKalemler||[]).forEach((x,i)=>{ if(!x||x.durum==='iptal'||x.ad!==kalemAd) return; if(_mmPayYok(x)){ payYok++; return; } // v1067: içindeki paylar bilinmiyor, kısıtlı yönetici değiştiremez
+      const eski=_mgPayNorm(x); const {yeni,yeniPay,yeniOran}=satirYeni(eski);
       const eskiHak=_mmPaylar({magKalemler:[x]}), yeniHak=_mmPaylar({magKalemler:[Object.assign({},x,{pay:yeniPay,oran:yeniOran})]}); // mevcut formül
       const ayni=_mgPayEsit(eski,yeni); const kapali=kapaliD(x.durum)||kapaliD(k.durum);
-      const elle=gecmisVar&&!ayni&&!eskiler.some(e=>_mgPayEsit(e,eski));
+      const elle=gecmisVar&&!ayni&&!eskiler.some(e=>_mgPayEsit(_sefGizli()?Object.assign({},e,{sef:eski.sef}):e,eski));
       satirlar.push({kid:k.id,i,tarih:tz,kod:String(k.kod||''),rehber:String(k.rehberAd||''),ciro:_tdN(x.ciro),para:k.para||'EUR',durum:x.durum||'',
-        eski,yeni,eskiHak,yeniHak,fark:yeniHak.acente-eskiHak.acente,kapali,elle,ayni,secili:gecmisVar&&!kapali&&!elle&&!ayni}); }); });
+        eski,yeni,yeniPay,yeniOran,eskiHak,yeniHak,fark:yeniHak.acente-eskiHak.acente,kapali,elle,ayni,secili:gecmisVar&&!kapali&&!elle&&!ayni}); }); });
   satirlar.sort((a,b)=>String(a.tarih).localeCompare(String(b.tarih)));
-  return {satirlar,gecmisVar,yeni,yeniPay,yeniOran,firma:f.ad||'',sube:subeAd,kalem:kalemAd,bas,bit};
+  return {satirlar,payYok,gecmisVar,yeni,yeniPay,yeniOran,firma:f.ad||'',sube:subeAd,kalem:kalemAd,bas,bit};
 }
 // YAZMA — yalnız yönetici; secim=[{kid,i}]. Yalnız önizlemede görünen (aynı mağaza + aralık + kalem adı, iptal olmayan, payı farklı) kalemler yazılır.
 function _mgGecmisYaz(gid,si,kalemAd,secim,aralik){
@@ -34335,8 +34364,8 @@ function _mgGecmisYaz(gid,si,kalemAd,secim,aralik){
   const L=getMagMuh(); let n=0; const tarih=new Date().toISOString(), kim=_mgKim();
   (secim||[]).forEach(s=>{ const row=P.satirlar.find(r=>r.kid===s.kid&&r.i===s.i); if(!row||row.ayni) return;
     const k=L.find(x=>x.id===s.kid); const x=k&&(k.magKalemler||[])[s.i]; if(!x||x.ad!==kalemAd||x.durum==='iptal') return;
-    (x.payGecmis=x.payGecmis||[]).push({tarih,kim,eski:(x.pay&&typeof x.pay==='object')?JSON.parse(JSON.stringify(x.pay)):null,yeni:JSON.parse(JSON.stringify(P.yeniPay)),eskiOran:x.oran==null?'':x.oran,yeniOran:P.yeniOran});
-    x.pay=JSON.parse(JSON.stringify(P.yeniPay)); x.oran=P.yeniOran; n++; });
+    (x.payGecmis=x.payGecmis||[]).push({tarih,kim,eski:(x.pay&&typeof x.pay==='object')?JSON.parse(JSON.stringify(x.pay)):null,yeni:JSON.parse(JSON.stringify(row.yeniPay)),eskiOran:x.oran==null?'':x.oran,yeniOran:row.yeniOran});
+    x.pay=JSON.parse(JSON.stringify(row.yeniPay)); x.oran=row.yeniOran; n++; });
   if(n){ setMagMuh(L);
     _hataKaydet('MAĞAZA/oran','mağaza oranı toplu güncellendi: '+P.firma+(P.sube&&P.sube!==P.firma?' · '+P.sube:'')+', '+kalemAd+', '+n+' kalem, '+_fmtDateTR(P.bas)+'–'+_fmtDateTR(P.bit)); }
   return n;
@@ -34384,9 +34413,9 @@ function _mgGecmisCiz(){
   const th='background:var(--navy);color:#fff;padding:4px 7px;font-size:.6rem;text-align:left;white-space:nowrap';
   const td='padding:4px 7px;font-size:.72rem;border-bottom:1px solid var(--border);white-space:nowrap';
   const ET={acente:'A',rehber:'R',ofis:'O',sef:'Ş',kaptan:'K'};
-  const payY=p=>_MG_PAYKEY.filter(k2=>Math.abs(p[k2])>1e-9).map(k2=>ET[k2]+' %'+(Math.round(p[k2]*100)/100).toLocaleString('tr-TR')).join(' · ')||'%0';
+  const payY=p=>_mgPayGor().filter(k2=>Math.abs(p[k2])>1e-9).map(k2=>ET[k2]+' %'+(Math.round(p[k2]*100)/100).toLocaleString('tr-TR')).join(' · ')||'%0';
   const F=n=>(Math.round(n*100)/100).toLocaleString('tr-TR');
-  const hakY=p=>_MG_PAYKEY.filter(k2=>Math.abs(p[k2])>0.004).map(k2=>ET[k2]+' '+F(p[k2])).join(' · ')||'0';
+  const hakY=p=>_mgPayGor().filter(k2=>Math.abs(p[k2])>0.004).map(k2=>ET[k2]+' '+F(p[k2])).join(' · ')||'0';
   const kl=(sb.kalemler||[]).filter(x=>(x.ad||'').trim());
   let govde='';
   if(G.P){ const P=G.P; const S=_mgGecmisSecili();
@@ -34412,10 +34441,10 @@ function _mgGecmisCiz(){
        +'<b>Seçili '+S.length+' / '+P.satirlar.length+' kalem</b>'
        +'<span>acente hakedişi <b>'+F(X)+'</b> → <b>'+F(Y)+'</b></span>'
        +'<span>Toplam fark (acente): <b style="color:'+(Y-X<0?'#b91c1c':'#166534')+'">'+(Y-X>0?'+':'')+F(Y-X)+'</b></span>'
-       +['rehber','ofis','sef','kaptan'].filter(k2=>Math.abs(top(k2))>0.004).map(k2=>'<span style="color:var(--muted)">'+({rehber:'Rehber',ofis:'Ofis',sef:'Şef',kaptan:'Kaptan'})[k2]+': '+(top(k2)>0?'+':'')+F(top(k2))+'</span>').join('')
+       +_mgPayGor().filter(k2=>k2!=='acente').filter(k2=>Math.abs(top(k2))>0.004).map(k2=>'<span style="color:var(--muted)">'+({rehber:'Rehber',ofis:'Ofis',sef:'Şef',kaptan:'Kaptan'})[k2]+': '+(top(k2)>0?'+':'')+F(top(k2))+'</span>').join('')
        +'<button class="btn btn-primary btn-sm" style="margin-left:auto'+(S.length?'':';opacity:.5')+'" '+(S.length?'':'disabled ')+'onclick="mgGecmisUygula()">Seçili '+S.length+' kaleme uygula…</button></div>'
        +'<div style="font-size:.66rem;color:var(--muted);margin-top:6px">Yalnız işaretli kalemlerin payı ve oranı değişir; ciro, durum ve diğer alanlar aynı kalır. Eski pay her kalemde not edilir. İptal kalemler listelenmez.</div>')
-       :'<p style="font-size:.8rem;color:var(--muted);margin:12px 0">Bu aralıkta "'+esc(P.kalem)+'" kalemi olan kayıt yok.</p>');
+       :'<p style="font-size:.8rem;color:var(--muted);margin:12px 0">Bu aralıkta "'+esc(P.kalem)+'" kalemi olan kayıt yok.</p>')+(P.payYok?'<p class="mgz-sm">'+P.payYok+' kalem listelenmedi: payları yazılmamış, yalnız yönetici değiştirir.</p>':'');
   }
   ov.innerHTML='<div style="width:min(980px,100%);background:#fff;border-radius:16px;padding:20px 22px" onclick="event.stopPropagation()">'
     +'<div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;flex-wrap:wrap"><b style="font-size:.95rem">Oranı geçmiş kayıtlara uygula</b>'
@@ -34426,7 +34455,7 @@ function _mgGecmisCiz(){
     +'<label style="font-size:.64rem;font-weight:800;color:var(--muted);display:flex;flex-direction:column;gap:3px">ZİYARET TARİHİ — BAŞLANGIÇ<input type="date" id="mgGecBas" value="'+esc(G.bas||'')+'" onchange="mgGecmisDegis()" style="'+inp+'"></label>'
     +'<label style="font-size:.64rem;font-weight:800;color:var(--muted);display:flex;flex-direction:column;gap:3px">BİTİŞ<input type="date" id="mgGecBit" value="'+esc(G.bit||'')+'" onchange="mgGecmisDegis()" style="'+inp+'"></label>'
     +'<label style="font-size:.64rem;font-weight:800;color:var(--muted);display:flex;flex-direction:column;gap:3px">KALEM<select id="mgGecKalem" onchange="mgGecmisDegis()" style="'+inp+'"><option value="">— kalem seç —</option>'
-      +kl.map(x=>'<option value="'+esc(x.ad)+'"'+(G.kalem===x.ad?' selected':'')+'>'+esc(x.ad)+' ('+payY(_mgPayNorm(x))+')</option>').join('')+'</select></label>'
+      +kl.map(x=>'<option value="'+esc(x.ad)+'"'+(G.kalem===x.ad?' selected':'')+'>'+esc(x.ad)+' ('+(_mmPayYok(x)?'pay yazılmamış':payY(_mgPayNorm(x)))+')</option>').join('')+'</select></label>'
     +'<button class="btn btn-primary btn-sm" onclick="mgGecmisOnizle()">Önizle</button></div>'
     +govde+'</div>';
 }
@@ -39375,9 +39404,9 @@ function _mmKalemSatirlar(){
     (k.magKalemler||[]).forEach((x,i)=>{ if(!(x.ad||'').trim()&&String(x.ciro||'').trim()==='') return;
       let ts=_mmTurSinif(x.ad); if(ts==='diger') ts=kTur;
       const ciro=_tdN(x.ciro); let acente=0, rehber=0;
-      if(x.pay&&typeof x.pay==='object'){ acente=ciro*_tdN(x.pay.acente)/100; rehber=ciro*_tdN(x.pay.rehber)/100; } else acente=ciro*_tdN(x.oran)/100;
+      if(x.pay&&typeof x.pay==='object'){ acente=ciro*_tdN(x.pay.acente)/100; rehber=ciro*_tdN(x.pay.rehber)/100; } else acente=ciro*_mmAcOran(x)/100;
       const durum=x.durum==='iptal'?'iptal':((x.durum==='bekliyor'||x.durum==='bekleme')?'bekleme':(kd==='bekliyor'?'bekliyor':'onay'));
-      out.push({kid:k.id,i,tarih:_pdate(k.tarih)||'',kod:String(k.kod||'').trim(),kalkis:k.kalkis||'',reh:String(k.rehberAd||'').trim(),firmaId:k.firmaId,magaza:[fm.ad,k.magaza].filter(Boolean).join(' · ')||'—',ts,kalem:x.ad||'',ciro,oran:(x.pay&&typeof x.pay==='object')?_tdN(x.pay.acente):_tdN(x.oran),acente,rehber,durum,not:(k.not||'').trim(),para:k.para||'EUR'});
+      out.push({kid:k.id,i,tarih:_pdate(k.tarih)||'',kod:String(k.kod||'').trim(),kalkis:k.kalkis||'',reh:String(k.rehberAd||'').trim(),firmaId:k.firmaId,magaza:[fm.ad,k.magaza].filter(Boolean).join(' · ')||'—',ts,kalem:x.ad||'',ciro,oran:(x.pay&&typeof x.pay==='object')?_tdN(x.pay.acente):_mmAcOran(x),...(_mmPayYok(x)?{payYok:true}:{}),acente,rehber,durum,not:(k.not||'').trim(),para:k.para||'EUR'});
     });
   });
   return out;
@@ -39413,9 +39442,9 @@ function renderMagKalem(){
       <button type="button" class="rzl-btn s" onclick="mmKalemExcel()"><svg class="ic"><use href="#i-download"/></svg>Excel</button></div></div>
     ${_mgzOzet([['Toplam ciro',_mmF(T.ciro)+' €']].concat(gizli?[]:[['Acente kom.',_mmF(T.acente)+' €']],[['Halı',_mmF(T.hali)+' €'],['Kuyum',_mmF(T.kuyum)+' €'],['Deri',_mmF(T.deri)+' €'],['Beklemede',T.bek+' kalem']]))}
     <div class="mgz-kutu mgz-kay"><table class="mgz-t mgz-gen" id="mklTbl"><tr>${th('Tarih','tarih')}${th('Tur','kod')}${th('Rehber','reh')}${th('Mağaza','magaza')}${th('Kalem','kalem')}${th('Ciro','ciro',1)}${th('Oran','oran',1)}${gizli?'':th('Acente kom.','acente',1)}${gizli?'':th('Rehber payı','rehber',1)}${th('Durum','durum')}<th>Not</th></tr>
-    ${L.map(x=>{ const dr=_mklDurumRozet(x,KM[x.kid],bugun); return `<tr class="git${x.durum==='iptal'?' ipt':''}" onclick="mmKalemGit('${escJs(x.kid)}')" title="Kayda git (Muhasebe)"><td class="trh">${_fmtDateTR(x.tarih)}</td><td class="trh"><b>${esc(x.kod||'—')}</b>${x.kalkis?` <span class="mgz-sm">${_fmtDateTR(x.kalkis).slice(0,5)}</span>`:''}</td><td>${esc(x.reh||'—')}</td><td>${esc(x.magaza)}${_mgzTurCip(x.ts)}</td><td>${esc(x.kalem||'—')}</td><td class="r"><b>${_mmF(x.ciro)} ${x.para==='EUR'?'€':esc(x.para)}</b></td><td class="r">${x.oran?'%'+x.oran:'—'}</td>${gizli?'':`<td class="r">${_mmF(x.acente)} €</td><td class="r">${x.rehber?_mmF(x.rehber)+' €':'—'}</td>`}<td class="trh"><span class="rzl-bd ${dr[1]}">${dr[0]}</span></td><td class="not">${esc(x.not)}</td></tr>`; }).join('')||`<tr><td colspan="11" class="bos">Kayıt yok.</td></tr>`}
+    ${L.map(x=>{ const dr=_mklDurumRozet(x,KM[x.kid],bugun); return `<tr class="git${x.durum==='iptal'?' ipt':''}" onclick="mmKalemGit('${escJs(x.kid)}')" title="Kayda git (Muhasebe)"><td class="trh">${_fmtDateTR(x.tarih)}</td><td class="trh"><b>${esc(x.kod||'—')}</b>${x.kalkis?` <span class="mgz-sm">${_fmtDateTR(x.kalkis).slice(0,5)}</span>`:''}</td><td>${esc(x.reh||'—')}</td><td>${esc(x.magaza)}${_mgzTurCip(x.ts)}</td><td>${esc(x.kalem||'—')}</td><td class="r"><b>${_mmF(x.ciro)} ${x.para==='EUR'?'€':esc(x.para)}</b></td><td class="r">${x.oran?'%'+x.oran:'—'}</td>${gizli?'':`<td class="r">${x.payYok?'—':_mmF(x.acente)+' €'}</td><td class="r">${x.rehber?_mmF(x.rehber)+' €':'—'}</td>`}<td class="trh"><span class="rzl-bd ${dr[1]}">${dr[0]}</span></td><td class="not">${esc(x.not)}</td></tr>`; }).join('')||`<tr><td colspan="11" class="bos">Kayıt yok.</td></tr>`}
     <tr class="top" id="mklToplam"><td colspan="5">TOPLAM · ${L.filter(x=>x.durum!=='iptal').length} kalem</td><td class="r">${_mmF(T.ciro)} €</td><td></td>${gizli?'':`<td class="r">${_mmF(T.acente)} €</td><td class="r">${_mmF(T.rehber)} €</td>`}<td colspan="2"></td></tr>
-    </table></div><p class="mgz-sm">Her mağaza bildiriminin her kalemi ayrı satır. Toplam satırı süzülmüş satırların toplamıdır (iptal kalemler hariç).</p></div>`;
+    </table></div><p class="mgz-sm">Her mağaza bildiriminin her kalemi ayrı satır. Toplam satırı süzülmüş satırların toplamıdır (iptal kalemler hariç).</p>${_mmPayYokNot()}</div>`;
   box.innerHTML=h;
 }
 function mmKalemGit(kid){ try{ const k=getMagMuh().find(x=>x.id===kid); if(!k) return; _mmAy=String(_mmDonemTarih(k)||_pdate(k.tarih)||'').slice(0,7)||_mmAy; window._mmTurAcik=window._mmTurAcik||new Set(); window._mmTurAcik.add((String(k.kod||'').trim().toUpperCase()||'—')+'|'+String(k.kalkis||'')+'|'+String(k.rehberAd||'').trim()); try{ window._mmTurAcik.add(_mmKartAnahtar(k)); }catch(e){} /* G-013: v844 kart anahtarı (sefer kimliği) */ mmTab('muh'); setTimeout(()=>{ try{ const el=document.querySelector('[data-mmkid="'+kid+'"]'); if(el) el.scrollIntoView({block:'center'}); }catch(e){} },80); }catch(e){} }
@@ -39423,7 +39452,7 @@ function mmKalemExcel(){
   if(typeof XLSX==='undefined'){ showToast('Excel kütüphanesi yüklenemedi','error'); return; }
   const rows=[...document.querySelectorAll('#magmuhKalemWrap table tr')];
   if(rows.length<2){ showToast('Liste boş','error'); return; }
-  const aoa=rows.map(tr=>[...tr.children].map(td=>td.innerText.replace(/\s+/g,' ').trim()));
+  const aoa=rows.map(tr=>[...tr.children].map(td=>td.innerText.replace(/\s+/g,' ').trim())); { const y=_mmPayYokYazi(); if(y) aoa.push([],[y]); }
   const ws=XLSX.utils.aoa_to_sheet([['MAĞAZA KALEMLERİ — '+((window._mklYil||'')+' '+(window._mklAy||'')).trim()+' · dönem: '+(_mmOlcut()==='kalkis'?'tur kalkışı':'mağaza girişi')],[]].concat(aoa));
   try{ ws['!cols']=aoa[0].map((_,i)=>({wch:i===4||i===3?26:14})); _xsSatirStil(ws,2,aoa[0].length,{font:{bold:true,color:{rgb:_XSC.beyaz}},fill:{fgColor:{rgb:_XSC.navy}}}); }catch(e){}
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Kalemler'); XLSX.writeFile(wb,'Magaza_Kalemler_'+(window._mklYil||'')+(window._mklAy||'')+'.xlsx');
@@ -39483,7 +39512,7 @@ function renderMagRehber(){
       ${r.turlar.map(t=>`<tr class="git" title="Muhasebe'de aç" onclick="event.stopPropagation();_mmAy='${escJs(String(t.tarih||t.kalkis||'').slice(0,7))}';window._mmTurAcik=window._mmTurAcik||new Set();window._mmTurAcik.add('${escJs(t.kod)}|${escJs(t.kalkis)}|${escJs(t.reh)}');mmTab('muh')"><td>${t.kalkis?_fmtDateTR(t.kalkis):(t.tarih?_fmtDateTR(t.tarih):'—')}</td><td><b>${esc(t.kod)}</b></td><td>${esc(t.op||'')}</td><td class="r">${t.pax}</td><td class="r">${t.gir||'—'}</td><td class="r">${_mmF(t.hali)}</td><td class="r">${_mmF(t.kuyum)}</td><td class="r">${_mmF(t.deri)}</td><td class="r"><b>${_mmF(t.ciro)} €</b></td><td class="r">${t.pax?_mmF(t.ciro/t.pax):'—'} €</td><td>${esc([...t.mag].join(' · '))}${t.bek?` <span class="mgz-chip">${t.bek} beklemede</span>`:''}</td></tr>`).join('')}</table></div></td></tr>`; }
   });
   h+=`<tr class="top" id="mrhToplam"><td></td><td>TOPLAM · ${R.length} rehber</td><td class="r">${T.tur}</td><td class="r">${T.pax}</td><td class="r">${T.gir}</td><td class="r">%${T.pax?Math.round(T.gir/T.pax*100):0}</td><td class="r">${_mmF(T.ciro)} €</td><td class="r">${T.pax?_mmF(T.ciro/T.pax):'—'} €</td><td class="r">${T.gir?_mmF(T.ciro/T.gir):'—'} €</td>${gizli?'':`<td class="r">${_mmF(T.acente)} €</td>`}<td class="r">${_mmF(T.hali)}</td><td class="r">${_mmF(T.kuyum)}</td><td class="r">${_mmF(T.deri)}</td><td class="r">${T.bek}</td></tr>`;
-  h+=`</table></div>${R.length?'':'<p class="mgz-sm">Bu dönemde bildirim yok.</p>'}<p class="mgz-sm">Rehber başına tur, pax, mağazaya giren pax, ciro ve tür dağılımı. Sütun başlığına bas → sırala; satıra bas → o rehberin turları.</p></div>`;
+  h+=`</table></div>${R.length?'':'<p class="mgz-sm">Bu dönemde bildirim yok.</p>'}<p class="mgz-sm">Rehber başına tur, pax, mağazaya giren pax, ciro ve tür dağılımı. Sütun başlığına bas → sırala; satıra bas → o rehberin turları.</p>${_mmPayYokNot()}</div>`;
   box.innerHTML=h;
 }
 function mmRehberExcel(){
@@ -39491,7 +39520,7 @@ function mmRehberExcel(){
   const R=_mmRehberOzet().sort((a,b)=>b.ppax-a.ppax);
   if(!R.length){ showToast('Kayıt yok','error'); return; }
   const aoa=[['REHBER ANALİZİ — '+((window._mrhYil||'')+' '+(window._mrhAy||'')).trim()+' · dönem: '+(_mmOlcut()==='kalkis'?'tur kalkışı':'mağaza girişi')],[],['Rehber','Operatör','Tur','Pax','Giren','Giriş %','Ciro','Ciro P.Pax','Giren P.Pax','Acente kom.','Rehber payı','Halı','Kuyum','Deri','Beklemede']];
-  R.forEach(r=>aoa.push([r.reh,[...r.ops].join(', '),r.tur,r.pax,r.gir,Math.round(r.girY),Math.round(r.ciro),Math.round(r.ppax),Math.round(r.gpax),Math.round(r.acente),Math.round(r.rehPay),Math.round(r.hali),Math.round(r.kuyum),Math.round(r.deri),r.bek]));
+  R.forEach(r=>aoa.push([r.reh,[...r.ops].join(', '),r.tur,r.pax,r.gir,Math.round(r.girY),Math.round(r.ciro),Math.round(r.ppax),Math.round(r.gpax),Math.round(r.acente),Math.round(r.rehPay),Math.round(r.hali),Math.round(r.kuyum),Math.round(r.deri),r.bek])); { const y=_mmPayYokYazi(); if(y) aoa.push([],[y]); }
   aoa.push([]); aoa.push(['TUR TUR DÖKÜM']); aoa.push(['Rehber','Kalkış','Tur','Operatör','Pax','Giren','Halı','Kuyum','Deri','Ciro','P.Pax','Mağazalar']);
   R.forEach(r=>r.turlar.forEach(t=>aoa.push([r.reh,t.kalkis?_fmtDateTR(t.kalkis):_fmtDateTR(t.tarih),t.kod,t.op,t.pax,t.gir,Math.round(t.hali),Math.round(t.kuyum),Math.round(t.deri),Math.round(t.ciro),t.pax?Math.round(t.ciro/t.pax):'',[...t.mag].join(' · ')])));
   const ws=XLSX.utils.aoa_to_sheet(aoa); try{ ws['!cols']=[{wch:24},{wch:16}].concat(Array(13).fill({wch:11})); _xsSatirStil(ws,2,15,{font:{bold:true,color:{rgb:_XSC.beyaz}},fill:{fgColor:{rgb:_XSC.navy}}}); }catch(e){}
@@ -39538,7 +39567,7 @@ function renderMagTahsilat(){
       ${kalanH(k)}
       <td class="r"><button type="button" class="rzl-btn q" onclick="mtSil('${escJs(k.id)}')">Sil</button></td></tr>`).join('')}
   </table></div><datalist id="mtAcikL"><option value="Nakit"><option value="Havale/EFT"><option value="Avans Ödemesi-NAKİT"><option value="Mal Alımı"><option value="Borç"><option value="Mahsup"></datalist>`:'<div class="mgz-kutu mgz-cps mgz-sm">Kayıt yok — "Tahsilat" düğmesiyle başla.</div>';
-  h+='<p class="mgz-sm">Mağazadan alınan ödemeler — Ekstre\'de hakedişten düşer. Kalan alacak, satırın türüne göre o mağazanın Ekstre\'deki kalan acente ya da kalan ofis alacağıdır (bütün dönem).</p></div>';
+  h+='<p class="mgz-sm">Mağazadan alınan ödemeler — Ekstre\'de hakedişten düşer. Kalan alacak, satırın türüne göre o mağazanın Ekstre\'deki kalan acente ya da kalan ofis alacağıdır (bütün dönem).</p>'+_mmPayYokNot()+'</div>';
   box.innerHTML=h;
 }
 function mtExcel(){
@@ -39589,13 +39618,13 @@ function _mmPaylar(k){
   const out={acente:0,rehber:0,ofis:0,sef:0,kaptan:0};
   (k.magKalemler||[]).forEach(x=>{ if(x.durum==='iptal') return; const c=_tdN(x.ciro); // v782: iptal kalem paya girmez (_mmHesap ile tutarlı)
     if(x.pay&&typeof x.pay==='object'){ ['acente','rehber','ofis','sef','kaptan'].forEach(p2=>{ out[p2]+=c*_tdN(x.pay[p2])/100; }); }
-    else out.acente+=c*_tdN(x.oran)/100; });
+    else out.acente+=c*_mmAcOran(x)/100; });
   return out;
 }
 // v832: kalem bazlı onaylı / bekleme ayrımı (kalem durumu 'bekleme'/'bekliyor' → bekleme; kayıt durumu 'bekleme' → tüm kalemler bekleme)
 function _mmKalemBol(k){ const out={on:{ciro:0,acente:0,rehber:0,ofis:0,sef:0,kaptan:0},bek:{ciro:0,acente:0}}; const kayitBek=(k.durum||'')==='bekleme';
   (k.magKalemler||[]).forEach(x=>{ if(!x||x.durum==='iptal') return; const c=_tdN(x.ciro); const bek=kayitBek||x.durum==='bekleme'||x.durum==='bekliyor';
-    const pay={}; if(x.pay&&typeof x.pay==='object'){ ['acente','rehber','ofis','sef','kaptan'].forEach(q=>{ pay[q]=c*_tdN(x.pay[q])/100; }); } else { pay.acente=c*_tdN(x.oran)/100; pay.rehber=pay.ofis=pay.sef=pay.kaptan=0; }
+    const pay={}; if(x.pay&&typeof x.pay==='object'){ ['acente','rehber','ofis','sef','kaptan'].forEach(q=>{ pay[q]=c*_tdN(x.pay[q])/100; }); } else { pay.acente=c*_mmAcOran(x)/100; pay.rehber=pay.ofis=pay.sef=pay.kaptan=0; }
     if(bek){ out.bek.ciro+=c; out.bek.acente+=pay.acente; } else { out.on.ciro+=c; ['acente','rehber','ofis','sef','kaptan'].forEach(q=>{ out.on[q]+=pay[q]; }); } });
   return out; }
 function renderMagEkstre(){
@@ -39605,7 +39634,7 @@ function renderMagEkstre(){
   const _meAralik=!!(window._meBas||window._meBit);
   const gizliKisi=(typeof sbRol!=='undefined'&&sbRol==='sirket');
   try{ if(window._meSefKapali==null) window._meSefKapali=localStorage.getItem('meSefKapali')==='1'; }catch(e){}
-  const sefGizli=gizliKisi||!!window._meSefKapali; // v845: 'Şef hakedişi kapat' kutusu — Şef sütunu kalkar (hesaplar değişmez)
+  const sefGizli=gizliKisi||_sefGizli()||!!window._meSefKapali; // v845: 'Şef hakedişi kapat' kutusu — Şef sütunu kalkar (hesaplar değişmez)
   const firmalarOn=firmalar;
   const grupF=window._meGrupF||'', subeF=window._meSubeF||'', turF=window._meTurF||'';
   // G-089: toplama döngüsü _meHesap'a taşındı (aynı kod) — Tahsilatlar'daki "Kalan alacak" da oradan okur
@@ -39625,7 +39654,7 @@ function renderMagEkstre(){
       <select class="rzl-in${turF?' dolu':''}" id="meTurSel" onchange="window._meTurF=this.value;renderMagEkstre()" title="Tür"><option value="">Tüm türler</option>${[...new Set(firmalarOn.flatMap(f=>[f.tur].concat((f.subeler||[]).map(sb=>sb.tur))).map(x=>String(x||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr')).map(t2=>`<option ${_norm(turF)===_norm(t2)?'selected':''}>${esc(t2)}</option>`).join('')}</select>
       ${(grupF||subeF||turF)?`<button type="button" class="rzl-btn q" onclick="window._meGrupF='';window._meSubeF='';window._meTurF='';renderMagEkstre()">Süzgeci kaldır</button>`:''}
     </div><div class="rzl-row">
-      ${gizliKisi?'':`<label class="mgz-sm mgz-onay"><input type="checkbox" ${window._meSefKapali?'checked':''} onchange="window._meSefKapali=this.checked;try{localStorage.setItem('meSefKapali',this.checked?'1':'0')}catch(e){};renderMagEkstre()"> Şef hakedişi kapat</label>`}
+      ${(gizliKisi||_sefGizli())?'':`<label class="mgz-sm mgz-onay"><input type="checkbox" ${window._meSefKapali?'checked':''} onchange="window._meSefKapali=this.checked;try{localStorage.setItem('meSefKapali',this.checked?'1':'0')}catch(e){};renderMagEkstre()"> Şef hakedişi kapat</label>`}
       <button type="button" class="rzl-btn s" onclick="meExcel()"><svg class="ic"><use href="#i-download"/></svg>Excel</button></div></div>
     <div class="mgz-kutu mgz-kay"><table class="mgz-t mgz-ek" id="meTbl">
     <tr class="mgz-band"><th class="sb"></th><th></th><th colspan="4" class="gs">Satış</th><th colspan="${sefGizli?4:5}" class="gh">Hakediş</th><th colspan="3" class="gt">Tahsilat</th><th colspan="2" class="gk">Kalan</th></tr>
@@ -39681,7 +39710,7 @@ function renderMagEkstre(){
     <td class="r">${R(G.avans)}</td>
     <td class="r kln"><b>${R(G.hakA-G.tahA)}</b></td><td class="r kln"><b>${R(G.hakO-G.tahO)}</b></td></tr>
   </table></div>
-  <p class="mgz-sm">Satıra bas → o mağazanın kalemleri ve tahsilatları. Toplam Satış = Onaylı + Bekleme. P.Pax Ort., Acente/Ofis/Şef hakedişleri ve KALAN yalnız onaylı satış üzerinden. Bekleme Hakediş = bekleme satışının acente payı (ayrı izlenir, kalana girmez); kayıt "Mutabık"a alınınca Onaylı'ya ve Acente Hakediş'e geçer. Toplam Hakediş = Acente Hakediş + Bekleme Hakediş. Avans: mağazadan önden alınan tutar — kalan hesabına katılmaz, ayrıca izlenir.</p>
+  <p class="mgz-sm">Satıra bas → o mağazanın kalemleri ve tahsilatları. Toplam Satış = Onaylı + Bekleme. P.Pax Ort., Acente/Ofis${_sefGizli()?'':'/Şef'} hakedişleri ve KALAN yalnız onaylı satış üzerinden. Bekleme Hakediş = bekleme satışının acente payı (ayrı izlenir, kalana girmez); kayıt "Mutabık"a alınınca Onaylı'ya ve Acente Hakediş'e geçer. Toplam Hakediş = Acente Hakediş + Bekleme Hakediş. Avans: mağazadan önden alınan tutar — kalan hesabına katılmaz, ayrıca izlenir.</p>${_mmPayYokNot()}
   </div>`;
   box.innerHTML=h;
 }
@@ -39690,7 +39719,7 @@ function meExcel(){
   const tbl=document.querySelector('#magmuhEkstreWrap table'); if(!tbl){ showToast('Önce ekstre açılmalı','error'); return; }
   const aoa=[['DIOGENES TRAVEL — MAĞAZA EKSTRESİ'+(_meYil?' · '+_meYil:'')],[]];
   // G-089: renkli grup bandı ve satır altı ayrıntı Excel'e girmez (dosya eskisiyle aynı satırlar)
-  [...tbl.rows].filter(tr=>tr.closest('table')===tbl&&!tr.classList.contains('mgz-band')&&!tr.classList.contains('mgz-det')).forEach(tr=>{ aoa.push([...tr.children].map(c2=>c2.innerText.replace(/\n/g,' ').trim())); });
+  [...tbl.rows].filter(tr=>tr.closest('table')===tbl&&!tr.classList.contains('mgz-band')&&!tr.classList.contains('mgz-det')).forEach(tr=>{ aoa.push([...tr.children].map(c2=>c2.innerText.replace(/\n/g,' ').trim())); }); { const y=_mmPayYokYazi(); if(y) aoa.push([],[y]); }
   const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[24,8,12,12,12,10,13,13,13,11,9,13,11,9,13,11].map(w2=>({wch:w2}));
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Ekstre');
   const _ek=(window._meBas||window._meBit)?((window._meBas||'')+'_'+(window._meBit||'')+'_').replace(/^_/,''):(_meYil?_meYil+'_':'');
@@ -39976,10 +40005,19 @@ function _mmZiyaretSenk(){
     }
   }catch(e){}
 }
+// v1067: EKRANDA GÖSTERİLECEK toplam pay (%) — kısıtlı yöneticide şef payı düşülmüş; yoksa farktan hesaplanırdı. Kayda yazılmaz.
+function _mmSefPay(x){ return (x&&x.pay&&typeof x.pay==='object')?_tdN(x.pay.sef):0; }
+// Payı yazılmamış kalemde (eski "Şablon yap" ya da eski kayıt) oran, içinde ne olduğu bilinmeyen toplamdır → kısıtlı yöneticiye gösterilmez, hesaba da girmez.
+function _mmPayYok(x){ return _sefGizli()&&!!x&&!(x.pay&&typeof x.pay==='object')&&_tdN(x.oran)>0; }
+function _mmAcOran(x){ return _mmPayYok(x)?0:_tdN(x&&x.oran); } // pay nesnesi olmayan kalemde acente payı (%)
+function _mmPayYokYazi(){ if(!_sefGizli()) return ''; let n=0; getMagMuhAktif().forEach(k=>(k.magKalemler||[]).forEach(x=>{ if(x&&x.durum!=='iptal'&&_tdN(x.ciro)&&_mmPayYok(x)) n++; }));
+  return n?n+' kalemin payları yazılmamış. Bu kalemlerin komisyonu gösterilmez, komisyon ve hakediş toplamlarına da girmez. Payları yönetici yazar.':''; }
+function _mmPayYokNot(){ const y=_mmPayYokYazi(); return y?'<p class="mgz-sm" data-pay-yok>'+y+'</p>':''; }
+function _mmGorOran(x){ if(!_sefGizli()) return (x&&x.oran); if(_mmPayYok(x)) return ''; if(!_mmSefPay(x)) return (x&&x.oran); return Math.round((_tdN(x.oran)-_mmSefPay(x))*1e6)/1e6; }
 function _mmHesap(k){
   const akt=(k.magKalemler||[]).filter(x=>x.durum!=='iptal');
   const mag=akt.reduce((t,x)=>t+_tdN(x.ciro),0);
-  const kom=akt.reduce((t,x)=>t+_tdN(x.ciro)*_tdN(x.oran)/100,0);
+  const kom=akt.reduce((t,x)=>t+_tdN(x.ciro)*_tdN(_mmGorOran(x))/100,0);
   const reh=_tdN(k.rehCiro);
   const fark=(reh>0||mag>0)?(mag-reh):0;
   const farkY=reh>0?Math.abs(fark)/reh*100:0;
@@ -40055,7 +40093,7 @@ function mmKalemSet(id,i,f,v){ const k=getMagMuh().find(x=>x.id===id); if(!k||!k
 function mmKalemDel(id,i){ const k=getMagMuh().find(x=>x.id===id); if(!k) return; k.magKalemler.splice(i,1); setMagMuh(getMagMuh()); renderMagMuh(); }
 function mmSablonYap(id){ const k=getMagMuh().find(x=>x.id===id); if(!k||!k.firmaId) return;
   const t=getTanimlar(); const fm=(t.magazaFirmalari||[]).find(x=>x.id===k.firmaId); if(!fm) return;
-  const _yeniK=(k.magKalemler||[]).filter(x=>(x.ad||'').trim()).map(x=>({ad:x.ad,oran:x.oran}));
+  const _yeniK=(k.magKalemler||[]).filter(x=>(x.ad||'').trim()).map(x=>Object.assign({ad:x.ad,oran:x.oran},(x.pay&&typeof x.pay==='object')?{pay:JSON.parse(JSON.stringify(x.pay))}:{})); // v1067: paylar da yazılır; yoksa toplam oran acente payı sanılıyordu
   try{ _mgSablonGecmisYaz(fm,fm.kalemler,_yeniK); }catch(e){} // G-013: önceki oran şablon geçmişine
   fm.kalemler=_yeniK;
   setTanimlar(t); showToast(fm.ad+' kalem şablonu güncellendi ('+fm.kalemler.length+' kalem)','success'); }
@@ -40171,8 +40209,8 @@ function renderMagMuh(){
   // ── tur kartları (çizim: .mk .mh .pl) + açılan ziyaret satırları (çizim: .mr) ──
   const pl=(c,l,v)=>`<div class="mgz-pl ${c}"><small>${l}</small>${v}</div>`;
   const sirket=(typeof sbRol!=='undefined'&&sbRol==='sirket');
-  const payH=(k,c)=>{ try{ const p=_mmPaylar(k); let t='Acente <b>'+F2(p.acente)+'</b>';
-      if(!sirket){ const dg=[['rehber',p.rehber],['ofis',p.ofis],['şef',p.sef],['kaptan',p.kaptan]].filter(x=>x[1]>0.004); if(dg.length) t+=' <span class="mgz-sm">· '+dg.map(x=>x[0]+' '+F2(x[1])).join(' · ')+'</span>'; }
+  const payH=(k,c)=>{ try{ const p=_mmPaylar(k); let t='Acente <b>'+F2(p.acente)+'</b>'; if((k.magKalemler||[]).some(x=>x&&x.durum!=='iptal'&&_mmPayYok(x))) t+=' <span class="mgz-sm">· payı yazılmamış kalem var</span>';
+      if(!sirket){ const dg=[['rehber',p.rehber],['ofis',p.ofis],['şef',_sefGizli()?0:p.sef],['kaptan',p.kaptan]].filter(x=>x[1]>0.004); if(dg.length) t+=' <span class="mgz-sm">· '+dg.map(x=>x[0]+' '+F2(x[1])).join(' · ')+'</span>'; }
       return t; }catch(e){ return 'Komisyon '+F2(c.kom); } };
   let g2h='<div class="mgz-kl" id="mmKartlar">';
   GL.forEach(g=>{
@@ -40225,7 +40263,7 @@ function renderMagMuh(){
     }
     g2h+='</div>';
   });
-  h+=g2h+'</div>';
+  h+=g2h+'</div>'+_mmPayYokNot();
   // mağaza bazında dönem özeti (eski: mağaza kutuları) — sayılar aynı
   const oz={};
   L.forEach(k=>{ const c=_mmHesap(k); const ad=(firmalar.find(x=>x.id===k.firmaId)||{}).ad||'—'; const o=oz[ad]=oz[ad]||{ciro:0,kom:0,tahsil:0,n:0,pax:0,para:k.para||'EUR'}; o.ciro+=c.mag; o.kom+=c.kom; o.n++; if(k.durum==='tahsil') o.tahsil+=c.kom;
@@ -40287,8 +40325,8 @@ function mmPlanKayitAc(enc){ if(!_mmYazYetki()) return;
     renderMagMuh(); mmBildAc(k.id);
   }catch(e){ showToast('Kayıt açılamadı: '+e.message,'error'); }
 }
-function mmKalemPay(kid,i,alan,v){
-  const k=getMagMuh().find(x=>x.id===kid); if(!k||!(k.magKalemler||[])[i]) return;
+function mmKalemPay(kid,i,alan,v){ if(alan==='sef'&&_sefGizli()) return; // v1067
+  const k=getMagMuh().find(x=>x.id===kid); if(!k||!(k.magKalemler||[])[i]||_mmPayYok(k.magKalemler[i])) return;
   const x=k.magKalemler[i];
   if(!x.pay||typeof x.pay!=='object') x.pay={acente:x.oran||'',rehber:'',ofis:'',sef:'',kaptan:''};
   x.pay[alan]=String(v).trim();
@@ -40351,15 +40389,16 @@ function mmBildAc(id){
 }
 function _mmT(){ return window._mmBildTaslak; }
 function mmTSet(f,v){ const t=_mmT(); if(!t) return; t[f]=String(f==='rehCiro'?paraDuz(v):v).trim(); mmBildDoldur(t.id); }
-function mmTKalemSet(i,f,v){ const t=_mmT(); if(!t||!(t.magKalemler||[])[i]) return; t.magKalemler[i][f]=String(f==='ciro'?paraDuz(v):v).trim();
-  if(f==='ciro'){ try{ const sk=(window._mmSablonK||[]).find(z=>z.ad===t.magKalemler[i].ad); if(sk){ if(!_tdN(t.magKalemler[i].oran)&&t.magKalemler[i].pay==null) t.magKalemler[i].oran=sk.oran; if(sk.pay!=null&&t.magKalemler[i].pay==null) t.magKalemler[i].pay=JSON.parse(JSON.stringify(sk.pay)); } }catch(e){}
+function mmTKalemSet(i,f,v){ const t=_mmT(); if(!t||!(t.magKalemler||[])[i]) return; if(f==='oran'&&_sefGizli()){ const x=t.magKalemler[i]; if(_mmPayYok(x)) return; if(!x.pay||typeof x.pay!=='object') x.pay={acente:String(v).trim(),rehber:'',ofis:'',sef:'',kaptan:''}; } t.magKalemler[i][f]=String(f==='ciro'?paraDuz(v):v).trim();
+  if(f==='oran'&&_sefGizli()&&_mmSefPay(t.magKalemler[i])) t.magKalemler[i].oran=String(_tdN(v)+_mmSefPay(t.magKalemler[i])); // v1067: girilen sayı görünen toplamdır, gizli pay korunur
+  if(f==='ciro'){ try{ const sk=!_mmPayYok(t.magKalemler[i])&&(window._mmSablonK||[]).find(z=>z.ad===t.magKalemler[i].ad); if(sk){ if(!_tdN(t.magKalemler[i].oran)&&t.magKalemler[i].pay==null) t.magKalemler[i].oran=sk.oran; if(sk.pay!=null&&t.magKalemler[i].pay==null) t.magKalemler[i].pay=JSON.parse(JSON.stringify(sk.pay)); } }catch(e){}
     if(String(v).trim()!==''&&!t.magKalemler[i].durum) t.magKalemler[i].durum='onay'; }
   mmBildDoldur(t.id); }
 function mmTKalemSecim(i,ad){ const t=_mmT(); if(!t||!(t.magKalemler||[])[i]) return; t.magKalemler[i].ad=String(ad||'').trim();
   const sk=(window._mmSablonK||[]).find(x=>x.ad===ad);
   if(sk){ t.magKalemler[i].oran=sk.oran; t.magKalemler[i].pay=(sk.pay!=null)?JSON.parse(JSON.stringify(sk.pay)):null; }
   mmBildDoldur(t.id); }
-function mmTKalemPay(i,alan,v){ const t=_mmT(); if(!t||!(t.magKalemler||[])[i]) return; const x=t.magKalemler[i];
+function mmTKalemPay(i,alan,v){ if(alan==='sef'&&_sefGizli()) return; const t=_mmT(); if(!t||!(t.magKalemler||[])[i]||_mmPayYok(t.magKalemler[i])) return; const x=t.magKalemler[i];
   if(!x.pay||typeof x.pay!=='object') x.pay={acente:x.oran||'',rehber:'',ofis:'',sef:'',kaptan:''};
   x.pay[alan]=String(v).trim();
   x.oran=['acente','rehber','ofis','sef','kaptan'].reduce((tt,p2)=>tt+_tdN(x.pay[p2]),0);
@@ -40410,26 +40449,26 @@ function mmBildDoldur(id){
       <button class="btn btn-sm" style="${window._mmOranAc?'background:#7c3aed;color:#fff;border:1.5px solid #7c3aed':'background:#fff;color:#7c3aed;border:1.5px solid #ddd6fe'}" onclick="window._mmOranAc=!window._mmOranAc;mmBildDoldur('${escJs(k.id)}')" title="Komisyon oranlarını göster/gizle — oranlar şablondan gelir, gerekirse burada değiştirilir">% Özel oran</button>
       <label style="font-size:.7rem;font-weight:700;margin-left:auto">Para <select onchange="mmTSet('para',this.value)" style="${inp};width:auto">${['EUR','USD','TRY'].map(p=>`<option ${(k.para||'EUR')===p?'selected':''}>${p}</option>`).join('')}</select></label>
     </div>
-    <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%">${(k.magKalemler||[]).map((x,i)=>{const kk=_tdN(x.ciro)*_tdN(x.oran)/100;const xd=KDAD[kdN(x.durum)];return `<tr>
+    <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%">${(k.magKalemler||[]).map((x,i)=>{const kk=_tdN(x.ciro)*_tdN(_mmGorOran(x))/100;const xd=KDAD[kdN(x.durum)];return `<tr>
       <td style="padding:2px 4px"><select aria-label="Kalem türü" class="mm-k-ad" data-i="${i}" onchange="mmTKalemSecim(${i},this.value)" style="${inp};width:126px">
         <option value="">— kalem seç —</option>
         ${sablonK.map(sk=>`<option value="${esc(sk.ad)}" ${(x.ad||'')===sk.ad?'selected':''}>${esc(sk.ad)}</option>`).join('')}
         ${(x.ad||'').trim()&&!sablonK.some(sk=>sk.ad===x.ad)?`<option value="${esc(x.ad)}" selected>${esc(x.ad)}</option>`:''}
       </select></td>
       <td style="padding:2px 4px"><input aria-label="Ciro" class="mm-k-ciro" data-i="${i}" value="${esc(x.ciro||'')}" inputmode="decimal" placeholder="ciro" onchange="mmTKalemSet(${i},'ciro',this.value)" style="${inp};width:96px;text-align:right"></td>
-      ${window._mmOranAc?`<td style="padding:2px 4px;white-space:nowrap"><input value="${esc(x.oran||'')}" inputmode="decimal" placeholder="%" onchange="mmTKalemSet(${i},'oran',this.value)" style="${inp};width:50px;text-align:right"> %</td>`:''}
-      <td style="padding:2px 6px;font-size:.74rem;color:var(--primary);font-weight:700;white-space:nowrap">${(Math.round(kk*100)/100).toLocaleString('tr-TR')}</td>
+      ${window._mmOranAc?(_mmPayYok(x)?'<td></td>':`<td style="padding:2px 4px;white-space:nowrap"><input value="${esc(_mmGorOran(x)||'')}" inputmode="decimal" placeholder="%" onchange="mmTKalemSet(${i},'oran',this.value)" style="${inp};width:50px;text-align:right"> %</td>`):''}
+      <td style="padding:2px 6px;font-size:.74rem;color:var(--primary);font-weight:700;white-space:nowrap">${_mmPayYok(x)?'<span class="mgz-sm" title="Bu kalemin payları yazılmamış; payları yönetici yazar">pay yazılmamış</span>':(Math.round(kk*100)/100).toLocaleString('tr-TR')}</td>
       <td style="padding:2px 4px"><select aria-label="Kalem durumu" class="mm-k-durum" data-i="${i}" onchange="mmTKalemSet(${i},'durum',this.value)" title="Bu kalemin durumu" style="${inp};width:auto;font-size:.66rem;font-weight:700;background:${xd[1]};color:${xd[2]}">${Object.keys(KDAD).map(d2=>`<option value="${d2}" ${kdN(x.durum)===d2?'selected':''}>${KDAD[d2][0]}</option>`).join('')}</select></td>
       <td style="white-space:nowrap">${(kdN(x.durum)==='onay'&&_tdN(x.ciro)>0)?`<button title="Beklemeye böl — bu kalemin bir kısmı beklemede (ödeme/havale bekleniyor) ise tutarı gir: kalem ikiye ayrılır, toplam ciro ve paylar değişmez" style="background:none;border:1px solid #ddd6fe;border-radius:7px;color:#6d28d9;cursor:pointer;font-size:.64rem;font-weight:700;padding:2px 6px" onclick="mmTBolAc(${i})">⏸ böl</button>`:''}<button style="background:none;border:none;color:var(--muted);cursor:pointer" onclick="mmTKalemDel(${i})">✕</button></td></tr>
       ${kdN(x.durum)==='bekliyor'?`<tr><td colspan="7" style="padding:0 4px 7px 14px"><label style="font-size:.66rem;font-weight:700;color:#6d28d9;display:inline-flex;align-items:center;gap:5px" title="Bekleyen tutarın ödeneceği / havalenin geleceği gün (isteğe bağlı). Geçince 'Vadesi geçen beklemeler' listesine düşer.">Ödeme / havale tarihi <input type="date" class="mm-k-bektarih" data-i="${i}" value="${esc(x.bekTarih||'')}" onchange="mmTKalemSet(${i},'bekTarih',this.value)" style="${inp};padding:3px 6px;font-size:.72rem"></label>${(x.bekTarih&&x.bekTarih<_bugun)?' <b style="font-size:.64rem;color:#b91c1c">vadesi geçti</b>':''}</td></tr>`:''}
       ${window._mmBolAcik===i&&kdN(x.durum)==='onay'?`<tr><td colspan="7" style="padding:2px 4px 8px 14px;background:#faf7ff"><span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:.68rem;font-weight:700;color:#6d28d9">Beklemede kalan tutar <input id="mmBolTutar" inputmode="decimal" placeholder="örn. 5000" style="${inp};width:96px;text-align:right" onkeydown="if(event.key==='Enter')mmTKalemBol(${i},this.value)"> <button class="btn btn-sm" style="background:#7c3aed;color:#fff;border:1.5px solid #7c3aed" onclick="mmTKalemBol(${i},document.getElementById('mmBolTutar').value)">Böl</button> <button class="btn btn-outline btn-sm" onclick="mmTBolAc(-1)">vazgeç</button> <span style="font-weight:500;color:var(--muted)">kalem ikiye ayrılır: onaylı ${_F0(_tdN(x.ciro))} − tutar · beklemede tutar (aynı ad, aynı pay)</span></span></td></tr>`:''}
-      ${window._mmOranAc?(()=>{ const px=(x.pay&&typeof x.pay==='object')?x.pay:{acente:x.oran||'',rehber:'',ofis:'',sef:'',kaptan:''};
-        const et={acente:'Acente',rehber:'Rehber',ofis:'Ofis',sef:'Şef',kaptan:'Kaptan'};
-        const top=['acente','rehber','ofis','sef','kaptan'].reduce((t,p2)=>t+_tdN(px[p2]),0);
+      ${window._mmOranAc&&!_mmPayYok(x)?(()=>{ const px=(x.pay&&typeof x.pay==='object')?x.pay:{acente:x.oran||'',rehber:'',ofis:'',sef:'',kaptan:''};
+        const et={acente:'Acente',rehber:'Rehber',ofis:'Ofis',sef:'Şef',kaptan:'Kaptan'}; if(_sefGizli()) delete et.sef;
+        const top=Object.keys(et).reduce((t,p2)=>t+_tdN(px[p2]),0);
         return `<tr><td colspan="7" style="padding:2px 4px 8px 14px;background:#faf7ff">
           <span style="display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap">
           ${Object.keys(et).map(p2=>`<label style="font-size:.62rem;font-weight:700;color:#6d28d9;display:inline-flex;align-items:center;gap:3px">${et[p2]} <input value="${esc(px[p2]!=null?px[p2]:'')}" inputmode="decimal" onchange="mmTKalemPay(${i},'${escJs(p2)}',this.value)" style="${inp};width:46px;text-align:right;padding:3px 5px"> %</label>`).join('')}
-          <b style="font-size:.66rem;color:${Math.abs(top-_tdN(x.oran))<0.01?'#166534':'#6d28d9'}">Σ %${Math.round(top*100)/100}</b></span></td></tr>`; })():''}`;}).join('')||'<tr><td style="font-size:.74rem;color:var(--muted);padding:4px">Kalem yok — satış olan türü "+ Kalem" ile ekle. Hiç satış yoksa kalem eklemeden 💾 Kaydet: <b>satış yok (0)</b> bildirimi sayılır.</td></tr>'}</table></div>
+          <b style="font-size:.66rem;color:${Math.abs(top-_tdN(_mmGorOran(x)))<0.01?'#166534':'#6d28d9'}">Σ %${Math.round(top*100)/100}</b></span></td></tr>`; })():''}`;}).join('')||'<tr><td style="font-size:.74rem;color:var(--muted);padding:4px">Kalem yok — satış olan türü "+ Kalem" ile ekle. Hiç satış yoksa kalem eklemeden 💾 Kaydet: <b>satış yok (0)</b> bildirimi sayılır.</td></tr>'}</table></div>
     <div style="display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:8px 12px">
       <b style="font-size:.76rem">Mağaza toplam: ${(Math.round(c.mag*100)/100).toLocaleString('tr-TR')} ${esc(k.para||'EUR')}</b>
       ${_bol.bek.ciro>0?`<span style="font-size:.7rem;font-weight:700;color:#6d28d9" title="Toplamın beklemedeki (ödeme/havale bekleyen) kısmı">onaylı ${_F0(_bol.on.ciro)} · bekleme ${_F0(_bol.bek.ciro)}</span>`:''}
@@ -40442,7 +40481,7 @@ function mmBildDoldur(id){
       <input value="${esc(k.not||'')}" placeholder="not…" onchange="mmTSet('not',this.value)" style="${inp};flex:1;min-width:180px">
       <span style="font-size:.74rem;font-weight:800;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
         ${(()=>{ try{ const P2=_mmPaylar(k); const F2=n=>(Math.round(n*100)/100).toLocaleString('tr-TR');
-          return `<span style="color:#166534">Acente: ${F2(P2.acente)}</span><span style="color:#0369a1">Ofis: ${F2(P2.ofis)}</span><span style="color:#6d28d9">Şef: ${F2(P2.sef)}</span>`; }catch(e){ return ''; } })()}
+          return `<span style="color:#166534">Acente: ${F2(P2.acente)}</span><span style="color:#0369a1">Ofis: ${F2(P2.ofis)}</span>${_sefGizli()?'':`<span style="color:#6d28d9">Şef: ${F2(P2.sef)}</span>`}`; }catch(e){ return ''; } })()}
         <span style="color:var(--primary)">Toplam: ${(Math.round(c.kom*100)/100).toLocaleString('tr-TR')} ${esc(k.para||'EUR')}</span>
       </span>
     </div>
@@ -40457,12 +40496,12 @@ function mmExcel(){
   const aoa=[['MAĞAZA MUHASEBESİ — '+_mmAy],[],['Tarih','Mağaza','Tur','Rehber','Pax','Kalemler','Mağaza Ciro','Rehber Ciro','Fark','Komisyon','Para','Durum','Not']];
   L.sort((a,b)=>String(a.tarih).localeCompare(String(b.tarih))).forEach(k=>{
     const c=_mmHesap(k); const fm=firmalar.find(x=>x.id===k.firmaId);
-    aoa.push([_fmtDateTR(k.tarih),(fm||{}).ad||'',k.kod||'',k.rehberAd||'',+k.pax||'',(k.magKalemler||[]).map(x=>x.ad+': '+x.ciro+' (%'+x.oran+')').join(' · '),
+    aoa.push([_fmtDateTR(k.tarih),(fm||{}).ad||'',k.kod||'',k.rehberAd||'',+k.pax||'',(k.magKalemler||[]).map(x=>x.ad+': '+x.ciro+(_mmPayYok(x)?' (pay yazılmamış)':' (%'+_mmGorOran(x)+')')).join(' · '),
       Math.round(c.mag*100)/100,c.reh||'',Math.round(c.fark*100)/100,Math.round(c.kom*100)/100,k.para||'EUR',DAD[k.durum||'bekliyor'],k.not||'']);
   });
   const topK=L.reduce((t,k)=>t+_mmHesap(k).kom,0), topC=L.reduce((t,k)=>t+_mmHesap(k).mag,0);
   aoa.push([]);
-  aoa.push(['TOPLAM','','','','','',Math.round(topC*100)/100,'','',Math.round(topK*100)/100,'','','']);
+  aoa.push(['TOPLAM','','','','','',Math.round(topC*100)/100,'','',Math.round(topK*100)/100,'','','']); { const y=_mmPayYokYazi(); if(y) aoa.push([],[y]); }
   const ws=XLSX.utils.aoa_to_sheet(aoa);
   ws['!cols']=[11,18,9,14,5,44,12,12,10,11,6,12,20].map(w2=>({wch:w2}));
   try{ _xsSusle(ws,aoa,{baslikR:0,altR:null,hdrR:2,veriBas:3,veriSon:2+L.length,toplamR:aoa.length-1,nC:13,tipC:null,durumC:null}); ws['!merges'].push({s:{r:0,c:0},e:{r:0,c:12}}); }catch(e){}
@@ -40862,7 +40901,7 @@ function mrhAcKapa(enc){ const W=window, r=decodeURIComponent(enc); W._mrhAcik=W
 // Mağazalar › grup kartının tek bakış özeti: şube sayısı, türler, şehirler, acente oranları (kalem şablonlarından okunur)
 function _mgGrupOzet(gr){
   const S=gr.subeler||[]; const tek=a=>[...new Set(a.map(x=>String(x||'').trim()).filter(Boolean))];
-  const oran=[]; S.forEach(sb=>(sb.kalemler||[]).forEach(kl=>{ const v=(kl.pay&&typeof kl.pay==='object')?_tdN(kl.pay.acente):_tdN(kl.oran); if(v>0&&!oran.includes(v)) oran.push(v); }));
+  const oran=[]; S.forEach(sb=>(sb.kalemler||[]).forEach(kl=>{ const v=(kl.pay&&typeof kl.pay==='object')?_tdN(kl.pay.acente):_mmAcOran(kl); if(v>0&&!oran.includes(v)) oran.push(v); }));
   oran.sort((a,b)=>b-a);
   return {sube:S.length,turler:tek([gr.tur].concat(S.map(x=>x.tur))),sehirler:tek([gr.sehir].concat(S.map(x=>x.sehir))),oranlar:oran};
 }
