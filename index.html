@@ -4462,7 +4462,7 @@ body.dark .ayk-rz,body.dark .ayk-trn{background:rgba(245,158,11,.16);color:#fbbf
 .dg-bas{display:flex;gap:10px;align-items:center;padding:9px 12px;background:var(--light);flex-wrap:wrap}.dg-sag{margin-left:auto}
 .dg-sat{display:grid;grid-template-columns:17px 200px 140px 1fr;gap:12px;align-items:center;padding:8px 12px;border-top:1px solid var(--border)}.dg-sat:first-child{border-top:0}
 .dg-sat.yok .dg-kim,.dg-sat.yok .dg-alan,.dg-sat.yok .dg-esk,.dg-sat.yok .dg-fark>b{opacity:.55}
-.dg-esk{color:var(--muted)}.dg-fark,.dg-kim{overflow-wrap:anywhere}
+.dg-esk{color:var(--muted)}.dg-fark,.dg-kim{overflow-wrap:anywhere}.dg-fark .vc-chip{white-space:normal}
 .dg-not{white-space:pre-line;padding:7px 12px;border-top:1px solid var(--border);font-size:12px;color:#14532d;background:#f6fef9}.dg-bilgi{padding:7px 12px 7px 41px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
 .dg-kart.soru{border-color:#fdba74}.dg-kart.soru .dg-bas{background:#fff7ed}
 .dg-iki{display:grid;grid-template-columns:1fr 1fr}.dg-iki>div{padding:10px 14px}.dg-iki>div+div{border-left:1px solid var(--border)}.dg-kb{font-size:11px;font-weight:700;color:var(--muted)}.dg-ad{font-size:15px;font-weight:700}
@@ -6045,7 +6045,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v1067 · 30.12.2026';
+const APP_VER='v1068 · 31.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -23933,7 +23933,7 @@ function _sjKartlar(satirlar,IX,musteriler,otelAdCoz,uyeYokCb,metaCb){
       if(k.pans) kart.pansKaynak='sejour'; // G-017: sütun yoksa / hücre boşsa eski davranış ('BB', kaynak işareti yok)
       if(metaCb){ const kod=String(k.oda||'').toUpperCase(), kap=RZ_ODA_KAP[_SJ_ODA[kod]||kod]||0, kisi=k.kisiler.length;
         const sA=_sjAlisTopla(k.alisV);
-        metaCb(kart,{no:k.no?parseInt(k.no)||0:0,odaSay:k.n,kisi,kap,asim:!!(iOdaSay!=null&&iOdaSay>=0&&kap&&kisi>Math.max(1,k.n)*kap),sejAlis:sA.tutar,sejDoviz:sA.tutar?(k.doviz||''):'',sejKural:sA.kural,konf:k.konf||null}); } // çelişki yalnız "Oda Sayısı" sütunu VARSA sayılır
+        metaCb(kart,{eksik:!uyeler.length||k.kisiler.some(x=>!x.p||/^NO\s*NAME$/i.test((x.p.soyad+' '+x.p.ad).trim())),no:k.no?parseInt(k.no)||0:0,odaSay:k.n,kisi,kap,asim:!!(iOdaSay!=null&&iOdaSay>=0&&kap&&kisi>Math.max(1,k.n)*kap),sejAlis:sA.tutar,sejDoviz:sA.tutar?(k.doviz||''):'',sejKural:sA.kural,konf:k.konf||null}); } // çelişki yalnız "Oda Sayısı" sütunu VARSA sayılır
       out.push(kart);
     }
   });
@@ -23997,8 +23997,29 @@ function _sjKartEsle(mevcutK,yeniK){
     if(S.length===1) bagla(L[0],S[0],'tek'); else if(!S.length&&A.length===1) bagla(L[0],A[0],'tek'); });
   kalan.forEach((L,a)=>{ const E=(G.get(a)||[]).filter(x=>!_sjKartSejour(x)); if(!E.length) return;
     L.forEach(k=>{ if(es.has(k)) return; const x=E.find(y=>!dolu.has(y))||E[0]; es.set(k,{x,yol:'elle',ilk:!dolu.has(x)}); dolu.add(x); }); });
+  // v1068: liste kartı aynı gruptaki başka odanın satırına bağlanmış, kendi kişilerinin satırı boşta kalmışsa yer değişir (oda kodu aynıysa) — boşta kalan, gerçekten giden oda olsun
+  es.forEach((e,k)=>{ if(e.yol==='elle'||!_sjKartSejour(e.x)) return; const u=_sjUyeAn(k), kok=_sjOdaKok(k.oda); if(!u||u===_sjUyeAn(e.x)) return;
+    const x=bos(k).find(y=>_sjKartSejour(y)&&_sjOdaKok(y.oda)===kok&&_sjUyeAn(y)===u); if(x){ dolu.delete(e.x); dolu.add(x); e.x=x; } });
   return es;
 }
+function _sjUyeAn(x){ return [...new Set((x&&x.uyeler)||[])].sort().join(); }
+// ═══ v1068: aynı otel + girişteki odalardan yalnız biri taşınmışsa eski satırı ═══ SAF; hiçbir şey yazmaz.
+// Oda = voucher + içindeki kişiler + oda tipi. Listede karşılığı kalmayan eski satır (x) ile listede yeni gelen satırlar (k) aynı kişiler ve aynı oda tipiyle bire bir denk geliyorsa oda TAŞINMIŞTIR: eski satır çıkar.
+// Kişisi belli olmayan, birden çok karşılığı olan, kişisi / oda tipi de değişmiş ya da alışı elle girilmiş satır SORULUR (rezervasyon/254), kendiliğinden silinmez. Hiç adayı olmayan satır yalnız raporda sayılır.
+// kilitli(kart) → otel faturası kilidi · yok(liste kartı) → listede kişisi eksik · atla: kilitli satırın karşılığı sayılan liste kartları → {tasi: [{x,k}], sor: [{x,k:[…]}]}
+function _sjTasinan(K,yeniK,ES,M,o){ const P={tasi:[],sor:[]}, otel=x=>x&&x.tip!=='ulasim'&&!!x.otel, G=new Set(yeniK.map(_sjKartGrup)), es=new Set([...ES.values()].map(e=>e.x));
+  const E=(K||[]).filter(x=>otel(x)&&_sjKartSejour(x)&&!es.has(x)&&!o.kilitli(x)), kalan=E.filter(x=>G.has(_sjKartGrup(x))), N=yeniK.filter(k=>otel(k)&&!ES.has(k)&&!o.atla.has(k)); if(!kalan.length||!N.length) return P;
+  const kisi=new Map((M||[]).map(m=>[m.id,m])), uy=x=>x.uyeler||[], kok=x=>_sjOdaKok(x.oda), ort=(a,b)=>uy(a).some(u=>uy(b).includes(u)), sira=(a,b)=>String(a.baslangic||'').localeCompare(String(b.baslangic||''))||kok(a).localeCompare(kok(b));
+  const kap=x=>{ const t=String(x.oda||'').trim().toUpperCase(), n=/^(\d+)\s*[x×*]/i.exec(t), c=kok(x).split('/')[0], q=RZ_ODA_KAP[_SJ_ODA[c]||c]||0; return q?q*(n?+n[1]:1):0; };
+  const belli=x=>{ const c=kap(x); return !!uy(x).length&&!o.yok(x)&&uy(x).every(u=>kisi.has(u)&&!_mNoName(kisi.get(u)))&&!(c&&uy(x).length>c); }; // adı okunamayan kart rezervasyondaki HERKESİ taşır (_sjKartlar): odaya sığmıyorsa kişisi belli değildir
+  const bitti=new Set(), gor=new Set();
+  kalan.forEach(x=>{ const a=_sjUyeAn(x); if(!a||gor.has(a)) return; gor.add(a); const e=E.filter(y=>ort(x,y)).sort(sira), n=N.filter(k=>ort(x,k)).sort(sira);
+    if(!n.length||e.length!==n.length||[...e,...n].some(y=>_sjUyeAn(y)!==a||!belli(y))||e.some((y,i)=>kok(y)!==kok(n[i])||y.alisKilit)) return;
+    if([...ES].some(([k,z])=>_sjKartGrup(k)===_sjKartGrup(x)&&ort(k,x)&&_sjUyeAn(k)!==_sjUyeAn(z.x))) return; // aynı otel + girişte bu kişiler başka bir odaya geçmiş
+    e.forEach((y,i)=>{ bitti.add(y); bitti.add(n[i]); if(kalan.includes(y)) P.tasi.push({x:y,k:n[i]}); }); });
+  const bos=N.filter(k=>!bitti.has(k)), gitti=x=>uy(x).every(u=>!kisi.has(u)||kisi.get(u).iptal);
+  kalan.forEach(x=>{ if(bitti.has(x)) return; const L=bos.filter(k=>ort(x,k)||(kok(x)===kok(k)&&(gitti(x)||!belli(x)||!belli(k)))); if(L.length) P.sor.push({x,k:L}); });
+  return P; }
 // Rapor satırı için kartın odası: "DBL/STD (2)" = oda metni + üye sayısı
 function _sjKartOdaYazi(x){ return (String((x&&x.oda)||'')||(x&&x.tip==='ulasim'?'ulaşım':'—'))+' ('+(((x&&x.uyeler)||[]).length)+')'; }
 function _sjEsle(musteriler){
@@ -24081,9 +24102,10 @@ const _ilerleme={ el:null, t0:0,
 const _SJ_OTURUM=['_sjAcilimBol','_sjIptalAday','_sjSurumDuz','_sjIsimlendi','_sjSenkron','_sjKartSil','_sjKartGuncel','_sjKopyaUrun','_sjPansSon','_sjZincir'];
 // G-149: ekranda onaylananlar — kisi: soruların cevabı (rezId → Map) · ekran: {sec: rezId → Set(degFark anahtarı), yeni: Set(grup anahtarı), iptal: Set(rezId), yok: Set(rezId)}; verilirse YALNIZ onlar yazılır.
 // G-142: KR = kararlar {satis: elle girilmiş satış tarihi değişsin denen kayıtlar, elle: bulunan elle girilmiş tarihler, notlar: dokunulmayan alanlar}. Ön izlemeden (rezervasyon/254) gelir; verilmezse elle girilmiş tarih koruması çalışmaz.
+// v1068: tasiSor = taşındığı kesin olmayan odalar (rezId → [{x,k}]), tasi = ekranda “eskisi çıksın” denen otel satırlarının id'leri.
 // v1058: urun = “hangi ürün?” sorularının cevabı (liste grubunun anahtarı → ürün id).
 function _sjKilitYazi(k){ return [k.otel||'',k.baslangic?_fmtDateTR(k.baslangic):'',(+k.gece||0)+' gece',k.oda||''].filter(Boolean).join(' · '); }
-function _sjKararYeni(){ return {satis:new Set(),elle:new Map(),notlar:[],kisi:new Map(),urun:new Map(),sorular:[],kilitSor:new Set(),ekran:null}; }
+function _sjKararYeni(){ return {satis:new Set(),elle:new Map(),notlar:[],kisi:new Map(),urun:new Map(),sorular:[],kilitSor:new Set(),tasiSor:new Map(),tasi:new Set(),ekran:null}; }
 // SAF: iki kayıt içerik olarak aynı mı? Oda kartlarının her aktarımda yeniden üretilen kimliği ve boş alanlar fark sayılmaz.
 function _sjSade(x,k){ if(Array.isArray(x)) return x.map(y=>_sjSade(y,k)); if(!x||typeof x!=='object') return x; const o={}; Object.keys(x).sort().forEach(a=>{ if(a==='id'&&k==='ukartlar') return; const v=x[a]; if(v===''||v==null||v===false||v===0||(Array.isArray(v)&&!v.length)) return; o[a]=_sjSade(v,a); }); return o; }
 function _sjAyni(a,b){ return JSON.stringify(_sjSade(a))===JSON.stringify(_sjSade(b)); }
@@ -24366,6 +24388,10 @@ function _rzSejourOku(f,PL,KR){
             if(otfKilit(mevcut.id,x.id)) return true; // v1064: otel faturasıyla kilitli
             return yeniSet.has(_norm((x.otel||x.guzergah)||'')+'|'+String(x.baslangic||''));
           });
+          { const TS=_sjTasinan(mevcut.kartlar,yeniK,ES,mevcut.musteriler,{kilitli:x=>!!otfKilit(mevcut.id,x.id),yok:k=>!!(kartMeta.get(k)||{}).eksik,atla:new Set(KP.tut.keys())}), cik=new Set(TS.tasi.map(t=>t.x)); // v1068: taşınan odanın eski satırı
+            TS.tasi.forEach(t=>{ t.k.not=_sjNotYenile(t.x.not,t.k.not); }); // karta elle eklenmiş not yeni satıra geçer
+            TS.sor.forEach(t=>{ if(KR&&KR.tasi.has(t.x.id)) cik.add(t.x); }); if(KR&&TS.sor.length) KR.tasiSor.set(mevcut.id,TS.sor.map(t=>({x:JSON.parse(JSON.stringify(t.x)),k:JSON.parse(JSON.stringify(t.k))})));
+            if(cik.size) mevcut.kartlar=mevcut.kartlar.filter(x=>!cik.has(x)); }
           window._sjKartSil=(window._sjKartSil||0)+(once-mevcut.kartlar.length);
         }
         let guncel=0;
@@ -27481,6 +27507,7 @@ function _sjKonfEtki(o,r,sec){ if(!(o.kartlar||[]).some(k=>rezvOtelBilinen(o,k))
   s.kartlar.forEach(k=>{ if(rezvDegisikMi(k)&&!(E.get(k.id)||{}).degisti) not.push(ne(k.otelBilgi,k.oncekiKonfNo)+'Yazılırsa '+(k.oncekiKonfNo?k.oncekiKonfNo+' “önceki” olur, ':'')+'otele değişiklik bildirme işi açılır.'); });
   (s.otelIptal||[]).forEach(e=>{ if(!once.has(e.id)) not.push(ne(Object.assign({konf:e},e),e.konfirmeNo)+'Yazılırsa satır çıkar, otele iptal bildirme işi açılır.'); });
   if(I.ad.length) not.push((I.dusen||I.degisiklik.length||I.iptal.length?I.ad.join(', ')+': ':'')+'Yalnız ad listesi değişti: konfirme kalır, otele yeni adı bildirme işi açılır.'); return {cip:I.dusen?'konfirme düşer':'',not}; }
+function _sjTasiYazi(r,k){ const A=(k.uyeler||[]).map(u=>(r.musteriler||[]).find(m=>m&&m.id===u)).filter(Boolean).map(dgKisiAd); return [k.otel||'',k.baslangic?_fmtDateTR(k.baslangic):'',(+k.gece||0)+' gece',k.oda||'',A.length?A.join('; '):'kişi yok'].filter(Boolean).join(' · '); }
 function _sjUst(r){ const p=r.pkgId?getPackages().find(x=>x.id===r.pkgId):null, g=rezvGiris(r); return [r.operator,p?urunEtiket(p):(r.urunKod||''),g?_fmtDateTR(g):''].filter(Boolean).join(' · '); }
 function _sjSoruNo(q){ return q.tur==='urun'?'u|'+q.an:'s|'+q.rezId+'|'+q.anahtar; }
 // Plan → ekran modeli. Satır numarası: 'd|rezId|fark anahtarı', 'i|rezId|…', 'y|liste anahtarı' (yeniden planlansa da aynı kalır)
@@ -27500,6 +27527,7 @@ function _sjModel(){ const O=_sjOn, PL=O.PL, KR=O.kr, K={kaynak:'Sejour listesi'
     if(yok.has(r.id)) K.iptaller.push({no:'i|'+r.id+'|yok',voucher:v,ust,baslik:'rezervasyon listede yok',yazi:rezvPax(o).aktif+' kişi: '+isim(o)+(PL.vListe&&PL.vListe.has(_norm(v))?'. Voucher listede var, bu tarihle yok. Taşındıysa yeni tarih “Yeni rezervasyonlar”da. ':'. Bu operatör ve tarih aralığında listede hiç geçmiyor. ')+etki(o)});
     if(!PL.eslesen.has(r.id)) return; // zaten iptal rezervasyonda yolcunun iptal işareti ayrıca sorulmaz
     const F=degFark(o,r).filter(x=>!(x.iptal&&x.kisi&&o.durum==='iptal'&&r.durum==='iptal')), kr=O.kisi.get(r.id)||new Map(), bagli=new Set(), vN=[]; if(KR.kilitSor&&KR.kilitSor.has(r.id)) F.forEach(x=>{ if(x.anahtar==='r|kartlar'){ x.sec=false; x.cip=[x.cip,'kilitli satırın karşılığı kesin değil'].filter(Boolean).join(' · '); } }); // v1066
+    const TS=(KR.tasiSor&&KR.tasiSor.get(r.id))||[]; if(TS.length) F.forEach(x=>{ if(x.anahtar==='r|kartlar'){ x.sec=false; x.cip=[x.cip,'yalnız bu işaretlenirse eskisi de kalır'].filter(Boolean).join(' · '); } }); // v1068
     // cevaplanan sorunun kendi sonucu: ayrıca onay istemez
     O.sorular.filter(q=>q.tur!=='urun'&&q.rezId===r.id&&kr.has(q.anahtar)).forEach(q=>{ const c=kr.get(q.anahtar); F.forEach(x=>{ if(c==='yeni'?(x.anahtar==='yk|'+q.anahtar||(x.iptal&&q.adaylar.includes(x.kisi))):(x.kisi===c&&/\|(ad|soyad|dogum)$/.test(x.anahtar))) bagli.add(x.anahtar); }); if(c==='yeni') F.forEach(x=>{ if(x.anahtar==='r|ukartlar'||(x.anahtar==='r|kartlar'&&x.sec&&x.kisiF)) bagli.add(x.anahtar); }); });
     O.bagli.set(r.id,bagli); const D=[], birles=new Map(), ayniKisi=new Set(); let bosluk=null; // boş ünvan / uyruk / pasaport dolması tek satır
@@ -27514,6 +27542,7 @@ function _sjModel(){ const O=_sjOn, PL=O.PL, KR=O.kr, K={kaynak:'Sejour listesi'
       if(x.kisi&&x.eski==='boş'&&/\|(unvan|milliyet|pasaport)$/.test(x.anahtar)){ if(!bosluk){ bosluk={no:'d|'+r.id+'|bosluk',uye:[],kim:'Kişiler',alan:'Eksik bilgi',eski:'boş',yeni:'',sec:true,cip:''}; D.push(bosluk); } bosluk.uye.push(x.anahtar); if(!bosluk.yeni.split(', ').includes(x.alan)) bosluk.yeni+=(bosluk.yeni?', ':'')+x.alan; return; }
       const s={no:'d|'+r.id+'|'+x.anahtar,uye:x===durumF?[x.anahtar,...gecerli]:(odaTarih&&x.anahtar==='r|kalkis'?[x.anahtar,'r|ukartlar']:[x.anahtar]),kim:x.kim,alan:x.alan,eski:x.eski,yeni:x.yeni+(x.kisiYeni&&odaYazi?' · '+odaYazi+odaNot:''),sec:x.sec,cip:x.cip}; if(x.kisi) birles.set(k,s); D.push(s); });
     const E=KR.elle.get(r.id); if(E) D.push({no:'e|'+r.id,uye:['r|satisTarihi'],kim:'Rezervasyon',alan:'Satış tarihi',eski:_fmtDateTR(E.eski),yeni:_fmtDateTR(E.yeni),sec:false,elle:true,cip:'bizde elle girilmiş'});
+    TS.forEach(t=>D.push({no:'t|'+r.id+'|'+t.x.id,uye:['r|kartlar'],kim:'Rezervasyon',alan:'Oda taşındı mı?',eski:_sjTasiYazi(o,t.x),yeni:t.k.map(k=>_sjTasiYazi(r,k)).join(' ya da '),sec:false,tasi:t.x.id,cip:['işaretlenirse eski satır çıkar',rezvKonfDurum(t.x)==='Evet'?'eski satır konfirmeli':'',t.x.alisKilit?'eski satırın alışı elle girilmiş':''].filter(Boolean).join(' · ')})); // v1068
     const B=new Map(); KR.notlar.filter(x=>x.rezId===r.id&&x.alan!=='Kişi').forEach(x=>{ const t=x.alan+': bizde '+x.eski+', listede '+x.yeni+' – '+x.not; B.set(t,(B.get(t)||0)+1); });
     ayniKisi.forEach(id=>{ const m=o.musteriler.find(y=>y.id===id), kal=dgKorunan(o,m); vN.push(dgKisiAd(m)+': aynı kişi sayıldı.'+(kal.length?' Kalanlar: '+kal.join(', ')+'.':'')); });
     { const KE=o.durum==='iptal'?null:_sjKonfEtki(o,r,new Set([...bagli].concat(...D.filter(x=>x.sec).map(x=>x.uye)))); if(KE){ vN.push(...KE.not); const s=KE.cip&&(D.find(x=>x.uye.includes('r|kartlar'))||D.find(x=>x.uye.includes('r|ukartlar'))); if(s) s.cip=[s.cip,KE.cip].filter(Boolean).join(' · '); } } // v1054
@@ -27525,7 +27554,7 @@ async function sjCevapla(cevap){ const O=_sjOn, yeni=new Map(), urun=new Map(); 
   const J=x=>JSON.stringify([...(x||new Map())].sort()), sV=q=>_norm(q.tur==='urun'?q.voucher:(JSON.parse(O.PL.once.get(q.rezId)).voucher||'')), deg=[...new Set(O.sorular.filter(q=>q.tur==='urun'?urun.get(q.an)!==O.urun.get(q.an):J(yeni.get(q.rezId))!==J(O.kisi.get(q.rezId))).map(sV))];
   for(const v of deg){ const P=await _sjPlan(O.f,{kisi:yeni,urun,pl:{yalniz:v,satirlar:O.PL.satirlar}}), A=O.PL, ayni=r=>r&&_norm(r.voucher||'')===v; if(_sjOn!==O) return null;
     A.rezv=A.rezv.filter(r=>!ayni(r)).concat(P.rezv.filter(ayni)); P.eslesen.forEach(x=>A.eslesen.add(x)); P.yeniAn.forEach((x,k)=>A.yeniAn.set(k,x)); P.kopya.forEach(x=>A.kopya.add(x));
-    const vId=new Set(P.rezv.filter(ayni).map(r=>r.id)); O.kr.notlar=O.kr.notlar.filter(x=>!vId.has(x.rezId)).concat(P.kr.notlar.filter(x=>vId.has(x.rezId))); vId.forEach(x=>{ O.kr.elle.delete(x); O.kr.kilitSor.delete(x); }); P.kr.kilitSor.forEach(x=>O.kr.kilitSor.add(x)); P.kr.elle.forEach((x,k)=>O.kr.elle.set(k,x)); A.iptal=A.iptal.filter(x=>!vId.has(x)).concat(P.iptal); A.konf=(A.konf||[]).filter(x=>_norm(x.voucher||'')!==v).concat((P.konf||[]).filter(x=>_norm(x.voucher||'')===v));
+    const vId=new Set(P.rezv.filter(ayni).map(r=>r.id)); O.kr.notlar=O.kr.notlar.filter(x=>!vId.has(x.rezId)).concat(P.kr.notlar.filter(x=>vId.has(x.rezId))); vId.forEach(x=>{ O.kr.elle.delete(x); O.kr.kilitSor.delete(x); O.kr.tasiSor.delete(x); }); P.kr.tasiSor.forEach((x,k)=>O.kr.tasiSor.set(k,x)); P.kr.kilitSor.forEach(x=>O.kr.kilitSor.add(x)); P.kr.elle.forEach((x,k)=>O.kr.elle.set(k,x)); A.iptal=A.iptal.filter(x=>!vId.has(x)).concat(P.iptal); A.konf=(A.konf||[]).filter(x=>_norm(x.voucher||'')!==v).concat((P.konf||[]).filter(x=>_norm(x.voucher||'')===v));
     // cevaplananlar ekranda kalır; bu cevapla ortadan kalkan soru düşer, yeni doğan eklenir
     const cvp=q=>q.tur==='urun'?urun.has(q.an):(yeni.get(q.rezId)||new Map()).has(q.anahtar), pNo=new Set(P.kr.sorular.map(_sjSoruNo)), kalan=O.sorular.filter(q=>sV(q)!==v||cvp(q)||pNo.has(_sjSoruNo(q))), var_=new Set(kalan.map(_sjSoruNo)); O.sorular=kalan.concat(P.kr.sorular.filter(q=>!var_.has(_sjSoruNo(q)))); }
   O.kisi=yeni; O.urun=urun; return _sjModel(); }
@@ -27533,7 +27562,7 @@ async function sjCevapla(cevap){ const O=_sjOn, yeni=new Map(), urun=new Map(); 
 function _sjOnizEskidi(){ const P=_sjOn.PL, L=getRezv()||[]; return L.length!==P.once.size||L.some(r=>!P.once.has(r.id)||((P.eslesen.has(r.id)||P.yok.includes(r.id))&&JSON.stringify(r)!==P.once.get(r.id))); }
 // SAF: ekrandaki işaretler → yazma kararı (rezervasyon/220 EK)
 function _sjKarar(S){ const O=_sjOn, KR=_sjKararYeni(), E={sec:new Map(),yeni:new Set(),iptal:new Set(),yok:new Set(),konf:new Set([...S.konf].map(no=>no.slice(2)))}, ekle=(id,k)=>{ if(!E.sec.has(id)) E.sec.set(id,new Set()); E.sec.get(id).add(k); };
-  O.K.degisen.forEach(v=>v.satirlar.forEach(x=>{ if(!S.deg.has(x.no)) return; x.uye.forEach(k=>ekle(v.rezId,k)); if(x.elle) KR.satis.add(v.rezId); }));
+  O.K.degisen.forEach(v=>v.satirlar.forEach(x=>{ if(!S.deg.has(x.no)) return; x.uye.forEach(k=>ekle(v.rezId,k)); if(x.elle) KR.satis.add(v.rezId); if(x.tasi) KR.tasi.add(x.tasi); }));
   S.iptal.forEach(no=>{ const p=no.split('|'), id=p[1]; if(p[0]==='d') ekle(id,p.slice(2).join('|')); else E[p[2]==='yok'?'yok':'iptal'].add(id); }); S.yeni.forEach(no=>E.yeni.add(no.slice(2))); O.bagli.forEach((B,id)=>B.forEach(k=>ekle(id,k))); O.iptBag.forEach((B,id)=>{ if(B.hepsi.every(no=>S.iptal.has(no)||S.deg.has(no))) B.sec.forEach(k=>ekle(id,k)); });
   KR.kisi=O.kisi; KR.urun=O.urun; KR.ekran=E; return KR; }
 function sjOnizUygula(){ if(!_sjOn||!degOnayAcik()) return; const {f}=_sjOn; if(_sjOnizEskidi()){ degOnayKapat(); showToast('Kayıtlar bu arada değişti — liste yenileniyor, işaretleri yeniden koyun','error',6000); sjOnizBasla(f); return; }
@@ -31516,6 +31545,8 @@ function _opsPaxHesap(pkgId,kalkis){
 // v756: TERS YÜRÜYÜŞ — sefer kaydında ters:true ise ürün günleri aynadan okunur (1. gün = ürünün son günü). Oteller rezervasyondan geldiği için etkilenmez.
 function _opsTers(pkgId,kalkis){ try{ return !!(_opsGet(pkgId,kalkis)||{}).ters; }catch(e){ return false; } }
 function _opsGunler(pkg,kalkis){ const G=(pkg&&pkg.gunler)||[]; return (kalkis&&_opsTers(pkg.id,kalkis))?G.slice().reverse():G; }
+// v1068: SAF — turun bittiği gün (programın son günü, gece sayısına ulaşmış) ve o gün için konaklama yazılmamış → güzergâhtaki yerler (havalimanı, gezi noktası) kalınan şehir değildir
+function _opsBitisGunu(pkg,gd){ const G=(pkg&&pkg.gunler)||[], i=G.length-1; return i>0&&G[i]===gd&&i>=(parseInt(pkg.gece)||0)&&!['konaklamaSehir','konaklamaAd','konaklamaYeri','konaklamaBolge'].some(k=>String(gd[k]||'').trim()); }
 function _opsCity(pkg,dayNo,kalkis){ const g=_opsGunler(pkg,kalkis)[dayNo-1]; if(!g)return ''; const n=(g.noktalar||[]).filter(x=>x&&x.trim()); return (n.length?n[n.length-1]:'')||g.konaklamaSehir||''; }
 function _opsGeoName(name){ const k=(name||'').toLowerCase().trim(); const usr=(getTanimlar().yerDuzeltme||[]).find(x=>((x.yer||'').toLowerCase().trim())===k); if(usr&&(usr.sehir||'').trim()) return usr.sehir; return _OPS_ALIAS[k]||name; }
 function _opsGorunur(pkgId,kalkis){
@@ -32116,8 +32147,10 @@ function _trGenRowsHesap(){
     }catch(e){}
     const gunler=(pkg.turTransferYok||kartTur)?[]:_opsGunler(pkg,g.kalkis); let prevCity='';
     gunler.forEach((gd,i)=>{ const nk=(gd.noktalar||[]).filter(x=>x&&x.trim()); const city=(gd.konaklamaSehir||(nk.length?nk[nk.length-1]:'')||'').trim();
-      if(i>0&&city&&prevCity&&city!==prevCity){ const gun=_trGunEkle(g.kalkis,i), tk=turKisi(gun); if(tk) out.push(merge({id:g.pkgId+'|'+g.kalkis+'|TUR|'+i,tip:'TUR',tarih:gun,op,urun,grupKod:'',nereden:prevCity,nereye:city,bolge:'',ucus:'',saat:'08:00',pax:tk.pax,yet:tk.pax,coc:0,beb:0},tk.vl)); }
-      if(city)prevCity=city; });
+      const bitis=_opsBitisGunu(pkg,gd); // v1068: son günün havalimanı / gezi noktası şehir değişimi değildir (dönüş transferi uçak listesinden gelir); araç atanmış ya da elle değiştirilmiş satır kalır
+      if(i>0&&city&&prevCity&&city!==prevCity){ const gun=_trGunEkle(g.kalkis,i), tk=turKisi(gun); if(tk){ const o=merge({id:g.pkgId+'|'+g.kalkis+'|TUR|'+i,tip:'TUR',tarih:gun,op,urun,grupKod:'',nereden:prevCity,nereye:city,bolge:'',ucus:'',saat:'08:00',pax:tk.pax,yet:tk.pax,coc:0,beb:0},tk.vl);
+        if(!bitis||o.grup||o.onay||o.tipOvr||o.yerMan||o.deparMan||o.not) out.push(o); } }
+      if(city&&!bitis)prevCity=city; });
   });
   try{ _rztSatirlar(sat).forEach(o=>{ const z=merge(o,[]); z.trf=true; out.push(z); }); }catch(e){ try{ _hataKaydet('REZSİZ-TRF',String(e&&e.message||e)); }catch(x){} } // v1046
   // TUR görevleri: tarihi kapsayan TAHSİS aracı varsa satıra işlenir (araç/firma monitörde görünür)
