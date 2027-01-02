@@ -4228,11 +4228,22 @@ button.vc-ocip.secili{background:#fff7f2;font-weight:600}
 .ak-cip{display:inline-flex;align-items:center;min-height:22px;padding:2px 9px;margin-left:6px;border:0;border-radius:999px;background:#ecfdf5;color:#047857;font:600 12px/1.25 inherit;font-family:inherit;cursor:pointer;text-align:left;max-width:100%}
 .ak-cip.kapali{background:#f1f5f9;color:#475569} .ak-cip.yok{background:#fff7ed;color:#b45309} .ak-cip.eski{opacity:.6}
 .ak-toplu{white-space:nowrap}
+/* v1070: işin kilometresi — çip / düğme "nerede?" ile aynı ölçüde; ayrıntıda sayaçlar, gün gün km, durak seçimi. Yeni renk yok */
+.ak-kmb,.ak-kmc{display:inline-flex;align-items:center;min-height:22px;padding:2px 9px;margin-left:6px;border:1px solid transparent;border-radius:999px;font:600 12px/1.25 inherit;font-family:inherit;cursor:pointer;text-align:left;max-width:100%}
+.ak-kmb{border-color:var(--border);background:#fff;color:#475569} .ak-kmb:hover{border-color:#94a3b8;color:#0f172a} .ak-kmb[disabled]{opacity:.6;cursor:default}
+.ak-kmc{background:#ecfdf5;color:#047857} .ak-kmc.kapali{background:#f1f5f9;color:#475569} .ak-kmc.yok{background:#fff7ed;color:#b45309}
+.ak-kmd{font-size:12px;color:var(--text);margin-top:8px;max-width:680px} .ak-kmd:empty{display:none}
+.ak-km3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ak-kk,.ak-kms{border:1px solid var(--border);border-radius:9px;background:var(--card,#fff);padding:8px 10px;min-width:0} .ak-kk.ana{border-color:var(--primary)}
+.ak-kk i,.ak-kms i{display:block;font-style:normal;color:var(--muted)} .ak-kk b{display:block;font-size:17px;margin:2px 0} .ak-kk small{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.ak-kms strong{display:block;margin:3px 0 8px;font-size:13px} .ak-kmsec{display:flex;flex-wrap:wrap;gap:6px} .ak-kmsec .btn{display:flex;flex-direction:column;align-items:flex-start;height:auto;white-space:normal;text-align:left} .ak-kmsec small{font-weight:400;color:var(--muted)}
+.ak-kmg{margin-top:8px;display:grid;gap:4px} .ak-kmg>div{display:grid;grid-template-columns:42px 1fr 62px;gap:8px;align-items:center} .ak-kmg u{display:block;height:8px;min-width:2px;border-radius:4px;background:#94a3b8;text-decoration:none} .ak-kmg span:last-child{text-align:right}
+.ak-kma{display:block;margin:8px 0 0;color:var(--muted)}
 #mSheet.ak-orta{align-items:center;justify-content:center} #mSheet.ak-orta .msh-panel{width:380px;max-width:calc(100vw - 32px);border-radius:14px;padding:14px 16px 16px} #mSheet.ak-orta .msh-tutac{display:none}
 .ak-pen .ak-sat{display:flex;gap:10px;padding:7px 4px;border-bottom:1px solid var(--light);font-size:.84rem} .ak-pen .ak-sat i{flex:0 0 78px;font-style:normal;color:var(--muted);font-size:.74rem;padding-top:1px}
 .ak-pen .ak-eski{color:#b45309;font-weight:600;font-size:.74rem} .ak-pen .ak-bos{font-size:.84rem;color:#475569;margin:6px 4px 4px;line-height:1.45}
 .ak-pen .ak-alt{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px} .ak-pen .ak-alt a.btn{text-decoration:none}
-@media(max-width:980px){ .thg .otg-sag:has(.ak-toplu){flex-shrink:1;justify-content:flex-start} .head:has(.ak-toplu){flex-wrap:wrap} .ak-btn,.ak-cip{min-height:32px;padding:4px 11px;font-size:13px} .ak-pen .ak-alt .btn{min-height:40px;flex:1} }
+@media(max-width:980px){ .thg .otg-sag:has(.ak-toplu){flex-shrink:1;justify-content:flex-start} .head:has(.ak-toplu){flex-wrap:wrap} .ak-btn,.ak-cip,.ak-kmb,.ak-kmc{min-height:32px;padding:4px 11px;font-size:13px} .ak-km3{grid-template-columns:1fr 1fr} .ak-kk.ana{grid-column:1/-1} .ak-kmsec .btn{min-height:44px;width:100%} .ak-pen .ak-alt .btn{min-height:40px;flex:1} }
 /* ═══ G-134 (v999): yeni rezervasyon ekranı — otel satırı ayrıntısında Tarihler · Oda tipi (kontrat) · Notlar; kişi ayrıntısı; Bölüm sütunu ═══ */
 .vc-dz-ek{margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);display:flex;flex-direction:column;gap:8px;align-items:stretch}
 .vc-dzgr{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}
@@ -6045,7 +6056,7 @@ try{var _g=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i
 
 <script>
 // ═══════════════ STORAGE KEYS ═══════════════
-const APP_VER='v1068 · 31.12.2026';
+const APP_VER='v1070 · 31.12.2026';
 // MASKE KALIBI: boş saat/tarih kutusu odaklanınca Sejour tarzı __:__ / __.__.____ gösterir
 document.addEventListener('focusin',function(e){
   try{
@@ -6224,6 +6235,10 @@ const setEsnaf = a => { turSifirla(); _esnCache=Array.isArray(a)?a:[]; clearTime
 let _otfCache=null,_otfSaveT=null;
 const getOtelFat = () => Array.isArray(_otfCache)?_otfCache:[];
 const setOtelFat = a => { turSifirla(); _otfCache=Array.isArray(a)?a:[]; otfFoto(); clearTimeout(_otfSaveT); _otfSaveT=setTimeout(()=>idbSet('otelfat',_otfCache),250); _cloudQueue('otelfat'); return true; };
+// v1070: tahsis işlerinin kilometresi — AYRI, eşitlenen küme (kv 'arackm'; kayıt kimliği = tahsis id). Tur dosyasında durmaz: rehberin cihazına inmesin. İşlevler: operasyon/447
+let _akmCache=null,_akmSaveT=null;
+const getAracKm = () => Array.isArray(_akmCache)?_akmCache:[];
+const setAracKm = a => { _akmCache=Array.isArray(a)?a:[]; clearTimeout(_akmSaveT); _akmSaveT=setTimeout(()=>idbSet('arackm',_akmCache),250); _cloudQueue('arackm'); return true; };
 let _rbCache=null,_rbSaveT=null;
 const getRehBildirim = () => Array.isArray(_rbCache)?_rbCache:[];
 const setRehBildirim = a => { _rbCache=a; clearTimeout(_rbSaveT); _rbSaveT=setTimeout(()=>idbSet('rehbildirim',_rbCache),250); _cloudQueue('rehbildirim'); return true; };
@@ -16887,10 +16902,10 @@ function _sbInit(){
 window._hataLog=window._hataLog||[];
 // v840: kv bloklarında (mağaza muhasebesi, ekip, görevler, duyurular, tanımlar, rehber bildirimi) bayat cihaz koruması —
 // bulut bizim son gördüğümüzden farklıysa komple üstüne yazılmaz; kayıt (id) bazında 3 yönlü birleştirilir.
-const _KV_DIZI={magmuh:1,ekip:1,gorevler:1,duyurular:1,rehbildirim:1,doluluk:1,blokaj:1,kalkisayar:1,esnaf:1,otelfat:1};
+const _KV_DIZI={magmuh:1,ekip:1,gorevler:1,duyurular:1,rehbildirim:1,doluluk:1,blokaj:1,kalkisayar:1,esnaf:1,otelfat:1,arackm:1};
 const _KV_NESNE={tanimlar:1,ekipek:1};
 const _kvSatirSig={};
-function _kvCache(kind){ switch(kind){ case 'tanimlar':return _tanimCache; case 'gorevler':return _gorevCache; case 'duyurular':return _duyuruCache; case 'ekip':return _ekipCache; case 'magmuh':return _mmCache; case 'ekipek':return _ekipEkCache; case 'rehbildirim':return _rbCache; case 'doluluk':return _dolCache; case 'blokaj':return _blkCache; case 'kalkisayar':return _kayCache; case 'esnaf':return _esnCache; case 'otelfat':return _otfCache; } return undefined; }
+function _kvCache(kind){ switch(kind){ case 'tanimlar':return _tanimCache; case 'gorevler':return _gorevCache; case 'duyurular':return _duyuruCache; case 'ekip':return _ekipCache; case 'magmuh':return _mmCache; case 'ekipek':return _ekipEkCache; case 'rehbildirim':return _rbCache; case 'doluluk':return _dolCache; case 'blokaj':return _blkCache; case 'kalkisayar':return _kayCache; case 'esnaf':return _esnCache; case 'otelfat':return _otfCache; case 'arackm':return _akmCache; } return undefined; }
 function _kvBirlestir(kind,base,yerel,bulut){
   const J=x=>JSON.stringify(x);
   if(_KV_DIZI[kind]&&Array.isArray(yerel)&&Array.isArray(bulut)){
@@ -17043,6 +17058,7 @@ const YEDEK_KUME=[
   ['kalkisayar','Kalkış ayarları','d',()=>getKalkisAyar(),v=>setKalkisAyar(v)], // G-141
   ['esnaf','Esnaf fiyat listesi','d',()=>getEsnaf(),v=>setEsnaf(v)], // G-145
   ['otelfat','Otel faturaları','d',()=>getOtelFat(),v=>setOtelFat(v)], // v1064
+  ['arackm','Araç kilometreleri','d',()=>getAracKm(),v=>setAracKm(v)], // v1070
   ['rezervasyonlar','Rezervasyonlar','d',()=>getRezv(),v=>otfKorumasiz(()=>setRezv(v))],
   ['reservations','Uçak listesi','d',()=>getReservations(),v=>setReservations(v)],
   ['pnrLedger','PNR','d',()=>getPnrLedger(),v=>setPnrLedger(v)],
@@ -24005,10 +24021,10 @@ function _sjKartEsle(mevcutK,yeniK){
 function _sjUyeAn(x){ return [...new Set((x&&x.uyeler)||[])].sort().join(); }
 // ═══ v1068: aynı otel + girişteki odalardan yalnız biri taşınmışsa eski satırı ═══ SAF; hiçbir şey yazmaz.
 // Oda = voucher + içindeki kişiler + oda tipi. Listede karşılığı kalmayan eski satır (x) ile listede yeni gelen satırlar (k) aynı kişiler ve aynı oda tipiyle bire bir denk geliyorsa oda TAŞINMIŞTIR: eski satır çıkar.
-// Kişisi belli olmayan, birden çok karşılığı olan, kişisi / oda tipi de değişmiş ya da alışı elle girilmiş satır SORULUR (rezervasyon/254), kendiliğinden silinmez. Hiç adayı olmayan satır yalnız raporda sayılır.
+// Kişisi belli olmayan, birden çok karşılığı olan, kişisi / oda tipi de değişmiş ya da alışı elle girilmiş satır SORULUR (rezervasyon/254), kendiliğinden silinmez. Hiç adayı olmayan satır (yalnız iptal olan oda) k:[] ile döner: “Bu oda listede yok, çıksın mı?” (v1069).
 // kilitli(kart) → otel faturası kilidi · yok(liste kartı) → listede kişisi eksik · atla: kilitli satırın karşılığı sayılan liste kartları → {tasi: [{x,k}], sor: [{x,k:[…]}]}
 function _sjTasinan(K,yeniK,ES,M,o){ const P={tasi:[],sor:[]}, otel=x=>x&&x.tip!=='ulasim'&&!!x.otel, G=new Set(yeniK.map(_sjKartGrup)), es=new Set([...ES.values()].map(e=>e.x));
-  const E=(K||[]).filter(x=>otel(x)&&_sjKartSejour(x)&&!es.has(x)&&!o.kilitli(x)), kalan=E.filter(x=>G.has(_sjKartGrup(x))), N=yeniK.filter(k=>otel(k)&&!ES.has(k)&&!o.atla.has(k)); if(!kalan.length||!N.length) return P;
+  const E=(K||[]).filter(x=>otel(x)&&_sjKartSejour(x)&&!es.has(x)&&!o.kilitli(x)), kalan=E.filter(x=>G.has(_sjKartGrup(x))), N=yeniK.filter(k=>otel(k)&&!ES.has(k)&&!o.atla.has(k)); if(!kalan.length) return P;
   const kisi=new Map((M||[]).map(m=>[m.id,m])), uy=x=>x.uyeler||[], kok=x=>_sjOdaKok(x.oda), ort=(a,b)=>uy(a).some(u=>uy(b).includes(u)), sira=(a,b)=>String(a.baslangic||'').localeCompare(String(b.baslangic||''))||kok(a).localeCompare(kok(b));
   const kap=x=>{ const t=String(x.oda||'').trim().toUpperCase(), n=/^(\d+)\s*[x×*]/i.exec(t), c=kok(x).split('/')[0], q=RZ_ODA_KAP[_SJ_ODA[c]||c]||0; return q?q*(n?+n[1]:1):0; };
   const belli=x=>{ const c=kap(x); return !!uy(x).length&&!o.yok(x)&&uy(x).every(u=>kisi.has(u)&&!_mNoName(kisi.get(u)))&&!(c&&uy(x).length>c); }; // adı okunamayan kart rezervasyondaki HERKESİ taşır (_sjKartlar): odaya sığmıyorsa kişisi belli değildir
@@ -24018,8 +24034,13 @@ function _sjTasinan(K,yeniK,ES,M,o){ const P={tasi:[],sor:[]}, otel=x=>x&&x.tip!
     if([...ES].some(([k,z])=>_sjKartGrup(k)===_sjKartGrup(x)&&ort(k,x)&&_sjUyeAn(k)!==_sjUyeAn(z.x))) return; // aynı otel + girişte bu kişiler başka bir odaya geçmiş
     e.forEach((y,i)=>{ bitti.add(y); bitti.add(n[i]); if(kalan.includes(y)) P.tasi.push({x:y,k:n[i]}); }); });
   const bos=N.filter(k=>!bitti.has(k)), gitti=x=>uy(x).every(u=>!kisi.has(u)||kisi.get(u).iptal);
-  kalan.forEach(x=>{ if(bitti.has(x)) return; const L=bos.filter(k=>ort(x,k)||(kok(x)===kok(k)&&(gitti(x)||!belli(x)||!belli(k)))); if(L.length) P.sor.push({x,k:L}); });
+  kalan.forEach(x=>{ if(bitti.has(x)) return; const L=bos.filter(k=>ort(x,k)||(kok(x)===kok(k)&&(gitti(x)||!belli(x)||!belli(k)))); P.sor.push({x,k:L}); });
   return P; }
+// v1069: sorulan satır (t = {x,k}) tek başına yazılabilir mi? Kural KİŞİ + KONAKLAMA (otel + giriş) bazındadır: x çıkıp k eklenince o odalardaki her geçerli kişinin konaklamaları listedekiyle birebir aynı olmalı.
+// Eksik kalan (başka odaya / otele geçişi henüz yazılmamış) ya da fazla kalan (listeden düşmüş eski otel) varsa o kişi döner; oda ancak “Otel satırı” değişikliğiyle birlikte yazılır. Ayrıca sorulan öbür eski satırlar (TH) iki tarafta da sayılmaz.
+function _sjOdaBagli(e,r,t,TH){ const gid=new Set(TH.map(z=>z.x.id)), M=new Map((r.musteriler||[]).filter(Boolean).map(m=>[m.id,m]));
+  const yer=(K,u)=>K.filter(k=>k&&k.tip!=='ulasim'&&!gid.has(k.id)&&(k.uyeler||[]).includes(u)).map(_sjKartGrup).sort().join('~');
+  return [...new Set([t.x].concat(t.k).flatMap(k=>k.uyeler||[]))].filter(u=>{ const m=M.get(u); return m&&!m.iptal&&yer((e.kartlar||[]).concat(t.k),u)!==yer(r.kartlar||[],u); }); }
 // Rapor satırı için kartın odası: "DBL/STD (2)" = oda metni + üye sayısı
 function _sjKartOdaYazi(x){ return (String((x&&x.oda)||'')||(x&&x.tip==='ulasim'?'ulaşım':'—'))+' ('+(((x&&x.uyeler)||[]).length)+')'; }
 function _sjEsle(musteriler){
@@ -24102,7 +24123,7 @@ const _ilerleme={ el:null, t0:0,
 const _SJ_OTURUM=['_sjAcilimBol','_sjIptalAday','_sjSurumDuz','_sjIsimlendi','_sjSenkron','_sjKartSil','_sjKartGuncel','_sjKopyaUrun','_sjPansSon','_sjZincir'];
 // G-149: ekranda onaylananlar — kisi: soruların cevabı (rezId → Map) · ekran: {sec: rezId → Set(degFark anahtarı), yeni: Set(grup anahtarı), iptal: Set(rezId), yok: Set(rezId)}; verilirse YALNIZ onlar yazılır.
 // G-142: KR = kararlar {satis: elle girilmiş satış tarihi değişsin denen kayıtlar, elle: bulunan elle girilmiş tarihler, notlar: dokunulmayan alanlar}. Ön izlemeden (rezervasyon/254) gelir; verilmezse elle girilmiş tarih koruması çalışmaz.
-// v1068: tasiSor = taşındığı kesin olmayan odalar (rezId → [{x,k}]), tasi = ekranda “eskisi çıksın” denen otel satırlarının id'leri.
+// v1068: tasiSor = taşındığı kesin olmayan odalar (rezId → [{x,k}]; k boşsa oda listede hiç yok), tasi = ekranda “eskisi çıksın” denen otel satırlarının id'leri.
 // v1058: urun = “hangi ürün?” sorularının cevabı (liste grubunun anahtarı → ürün id).
 function _sjKilitYazi(k){ return [k.otel||'',k.baslangic?_fmtDateTR(k.baslangic):'',(+k.gece||0)+' gece',k.oda||''].filter(Boolean).join(' · '); }
 function _sjKararYeni(){ return {satis:new Set(),elle:new Map(),notlar:[],kisi:new Map(),urun:new Map(),sorular:[],kilitSor:new Set(),tasiSor:new Map(),tasi:new Set(),ekran:null}; }
@@ -24534,7 +24555,9 @@ function _rzSejourOku(f,PL,KR){
       Object.values(vG).forEach(list=>{ if(list.length<2||!list.some(r=>r.tip==='urun')) return; list.forEach(r=>{ if(r.tip!=='urun'&&r.tip!=='transfer'&&!(r.kartlar||[]).length) onarim++; }); }); }
     window._sjPansSon={zaman:new Date().toISOString(),dosya:String((f&&f.name)||''),pansSutunu:iPans>=0,aday:pansAday}; // G-017 Bölüm 2 (oturumluk; kaydedilmez)
     let ekDeg=0, ekIpt=0, ekKonf=0; const ekV=new Set(), konfM=new Map(); konfAday.forEach(a=>{ if(!konfM.has(a.rezId)) konfM.set(a.rezId,[]); konfM.get(a.rezId).push(a); });
-    if(EK) rezv=rezv.map(x=>{ const o=onceM.get(x.id), kA=konfM.get(x.id)||[]; if(o===undefined){ ekKonf+=_sjKonfYaz(x,kA,EK.konf); ekV.add(String(x.voucher||'')); return x; } const e=JSON.parse(o), y=degUygula(e,x,EK.sec.get(x.id)||new Set()), n=y!==e;
+    if(EK) rezv=rezv.map(x=>{ const o=onceM.get(x.id), kA=konfM.get(x.id)||[]; if(o===undefined){ ekKonf+=_sjKonfYaz(x,kA,EK.konf); ekV.add(String(x.voucher||'')); return x; } const e=JSON.parse(o), sec=new Set(EK.sec.get(x.id)||[]), TH=KR.tasiSor.get(x.id)||[], TS=TH.filter(t=>KR.tasi.has(t.x.id)&&(sec.has('r|kartlar')||!_sjOdaBagli(e,x,t,TH).length));
+      if(TS.length&&!sec.has('r|kartlar')){ const cik=new Set(TS.map(t=>t.x.id)), gir=new Set(TS.flatMap(t=>t.k.map(k=>k.id))); x.kartlar=(e.kartlar||[]).filter(k=>!k||!cik.has(k.id)).concat((x.kartlar||[]).filter(k=>k&&gir.has(k.id))).sort((a,b)=>String((a||{}).baslangic||'').localeCompare(String((b||{}).baslangic||''))); sec.add('r|kartlar'); } // v1069: “Otel satırı” işaretli değilse yalnız işaretlenen odalar yazılır
+      const y=degUygula(e,x,sec), n=y!==e;
       const yaz=(neden,kaynak)=>{ if(rezvIptalYaz(y,true,{kaynak,neden})){ ekIpt++; iptalMap.delete(y.id); return true; } return false; };
       if(EK.iptal.has(x.id)) yaz('Sejour listesinde iptal','sejour-onay'); else if(EK.yok.has(x.id)&&yaz('Sejour dosyasında yok','sejour-yok')) y.not='İPTAL — Sejour dosyasında yok ('+new Date().toLocaleDateString('tr-TR')+')'+(y.not?' · '+y.not:'');
       if(n) rezvKonfDenk(JSON.parse(o),y); ekKonf+=_sjKonfYaz(y,kA,EK.konf); rezvKonfTemizle(y); // v1054: otele bildirme işleri
@@ -27508,12 +27531,18 @@ function _sjKonfEtki(o,r,sec){ if(!(o.kartlar||[]).some(k=>rezvOtelBilinen(o,k))
   (s.otelIptal||[]).forEach(e=>{ if(!once.has(e.id)) not.push(ne(Object.assign({konf:e},e),e.konfirmeNo)+'Yazılırsa satır çıkar, otele iptal bildirme işi açılır.'); });
   if(I.ad.length) not.push((I.dusen||I.degisiklik.length||I.iptal.length?I.ad.join(', ')+': ':'')+'Yalnız ad listesi değişti: konfirme kalır, otele yeni adı bildirme işi açılır.'); return {cip:I.dusen?'konfirme düşer':'',not}; }
 function _sjTasiYazi(r,k){ const A=(k.uyeler||[]).map(u=>(r.musteriler||[]).find(m=>m&&m.id===u)).filter(Boolean).map(dgKisiAd); return [k.otel||'',k.baslangic?_fmtDateTR(k.baslangic):'',(+k.gece||0)+' gece',k.oda||'',A.length?A.join('; '):'kişi yok'].filter(Boolean).join(' · '); }
+// “Bu oda listede yok” kartının yazısı: oda, içindekiler listede nerede, işaretlenirse ne olur. giden: aynı voucher'da sorulan satırların id'leri
+// bag: _sjOdaBagli · sart: o değişikliğin yazılması için işaretlenmesi gerekenlerin adları
+function _sjOdaYokYazi(o,r,x,giden,bag,sart){ const M=(x.uyeler||[]).map(u=>(r.musteriler||[]).find(m=>m&&m.id===u)).filter(Boolean), otl=(A,m)=>(A.kartlar||[]).filter(k=>k&&k.tip!=='ulasim'&&!giden.has(k.id)&&(k.uyeler||[]).includes(m.id)), yaz=L=>L.map(_dgOtel).join(' + ');
+  const ek=m=>{ const E=otl(o,m), R=otl(r,m), eY=new Set(E.map(_sjKartGrup)), rY=new Set(R.map(_sjKartGrup)), gel=R.filter(k=>!eY.has(_sjKartGrup(k))), git=E.filter(k=>!rY.has(_sjKartGrup(k))); return dgKisiAd(m)+': '+(m.iptal?'listede artık yok.':bag.includes(m.id)?[gel.length?'listede yeni yeri '+yaz(gel)+', henüz yazılmadı.':'',git.length?'listeden düşmüş öbür otel satırı '+yaz(git)+', hâlâ kayıtlı.':''].filter(Boolean).join(' '):R.length?'öbür otel satırı '+yaz(E.length?E:R)+'.':'listede başka otel satırı yok.'); };
+  return [_sjTasiYazi(o,Object.assign({},x,{uyeler:[]})).replace(/ · kişi yok$/,'')+'.',M.length?M.map(ek).join(' '):'Kişisi yazılı değil.',bag.length?_sjSartYazi(sart)+' Yoksa kişinin otel satırları listeyle tutmaz.':'','İşaretlerseniz bu otel satırı çıkar, kişi iptal olmaz.',!rezvOtelBilinen(o,x)||_rkGecti(x)?'':rezvKonfDurum(x)==='Evet'?'Otel konfirme vermişti, otele iptal bildirme işi açılır.':'Otele yazılmıştı, iptal bildirme işi açılır.',x.alisKilit?'Alışı elle girilmiş.':''].filter(Boolean).join(' '); }
+function _sjSartYazi(L){ return 'Önce '+(L.length?L.join(', ')+' işaretlenmeli.':'otel satırı değişikliği yazılmalı.'); }
 function _sjUst(r){ const p=r.pkgId?getPackages().find(x=>x.id===r.pkgId):null, g=rezvGiris(r); return [r.operator,p?urunEtiket(p):(r.urunKod||''),g?_fmtDateTR(g):''].filter(Boolean).join(' · '); }
 function _sjSoruNo(q){ return q.tur==='urun'?'u|'+q.an:'s|'+q.rezId+'|'+q.anahtar; }
 // Plan → ekran modeli. Satır numarası: 'd|rezId|fark anahtarı', 'i|rezId|…', 'y|liste anahtarı' (yeniden planlansa da aynı kalır)
 function _sjModel(){ const O=_sjOn, PL=O.PL, KR=O.kr, K={kaynak:'Sejour listesi',alt:[String((O.f&&O.f.name)||''),_fmtDateTR(_opsToday())].filter(Boolean).join(' · '),uyari:PL.satisYok?sjSatisYokYazi(PL.satisYok):'',ayni:0,konf:[],konfKutu:null,sorular:[],iptaller:[],degisen:[],yeniler:[],excelAd:'sejour-farklari',cevapla:sjCevapla};
   if(PL.konfVar){ K.konfKutu={on:_sjKonfAcik(),sec:_sjKonfKutu}; if(K.konfKutu.on) K.konf=_sjKonfModel(PL); }
-  O.bagli=new Map(); O.iptBag=new Map(); const ip=new Set(PL.iptal), yok=new Set(PL.yok), soruR=new Set(O.sorular.map(q=>q.rezId));
+  O.bagli=new Map(); O.iptBag=new Map(); O.bagSart=new Map(); const ip=new Set(PL.iptal), yok=new Set(PL.yok), soruR=new Set(O.sorular.map(q=>q.rezId));
   O.sorular.forEach(q=>{ if(q.tur==='urun'){ K.sorular.push({no:_sjSoruNo(q),tur:'urun',voucher:q.voucher,ust:[q.operator,q.rezId?'kayıtlı, ürünsüz':'yeni rezervasyon'].filter(Boolean).join(' · '),neden:q.neden,liste:{kod:q.kod,kalkis:q.kalkis,kisi:q.kisi,hava:q.hava},
       urunler:q.adaylar.map(id=>getPackages().find(p=>p.id===id)).filter(Boolean).map(p=>({id:p.id,ad:urunEtiket(p),hava:havaListe(p)}))}); return; }
     const r=JSON.parse(PL.once.get(q.rezId)); K.sorular.push({no:_sjSoruNo(q),voucher:r.voucher||'',ust:_sjUst(r),neden:q.neden,liste:q.liste,bizde:q.adaylar.map(id=>r.musteriler.find(m=>m.id===id)).filter(Boolean).map(m=>({id:m.id,m,kalan:dgKorunan(r,m)}))}); });
@@ -27527,27 +27556,45 @@ function _sjModel(){ const O=_sjOn, PL=O.PL, KR=O.kr, K={kaynak:'Sejour listesi'
     if(yok.has(r.id)) K.iptaller.push({no:'i|'+r.id+'|yok',voucher:v,ust,baslik:'rezervasyon listede yok',yazi:rezvPax(o).aktif+' kişi: '+isim(o)+(PL.vListe&&PL.vListe.has(_norm(v))?'. Voucher listede var, bu tarihle yok. Taşındıysa yeni tarih “Yeni rezervasyonlar”da. ':'. Bu operatör ve tarih aralığında listede hiç geçmiyor. ')+etki(o)});
     if(!PL.eslesen.has(r.id)) return; // zaten iptal rezervasyonda yolcunun iptal işareti ayrıca sorulmaz
     const F=degFark(o,r).filter(x=>!(x.iptal&&x.kisi&&o.durum==='iptal'&&r.durum==='iptal')), kr=O.kisi.get(r.id)||new Map(), bagli=new Set(), vN=[]; if(KR.kilitSor&&KR.kilitSor.has(r.id)) F.forEach(x=>{ if(x.anahtar==='r|kartlar'){ x.sec=false; x.cip=[x.cip,'kilitli satırın karşılığı kesin değil'].filter(Boolean).join(' · '); } }); // v1066
-    const TS=(KR.tasiSor&&KR.tasiSor.get(r.id))||[]; if(TS.length) F.forEach(x=>{ if(x.anahtar==='r|kartlar'){ x.sec=false; x.cip=[x.cip,'yalnız bu işaretlenirse eskisi de kalır'].filter(Boolean).join(' · '); } }); // v1068
+    const TH=(o.durum!=='iptal'&&KR.tasiSor&&KR.tasiSor.get(r.id))||[], TS=TH.filter(t=>t.k.length), TY=TH.filter(t=>!t.k.length); if(TS.length) F.forEach(x=>{ if(x.anahtar==='r|kartlar'){ x.sec=false; x.cip=[x.cip,'yalnız bu işaretlenirse eskisi de kalır'].filter(Boolean).join(' · '); } }); // v1068
     // cevaplanan sorunun kendi sonucu: ayrıca onay istemez
-    O.sorular.filter(q=>q.tur!=='urun'&&q.rezId===r.id&&kr.has(q.anahtar)).forEach(q=>{ const c=kr.get(q.anahtar); F.forEach(x=>{ if(c==='yeni'?(x.anahtar==='yk|'+q.anahtar||(x.iptal&&q.adaylar.includes(x.kisi))):(x.kisi===c&&/\|(ad|soyad|dogum)$/.test(x.anahtar))) bagli.add(x.anahtar); }); if(c==='yeni') F.forEach(x=>{ if(x.anahtar==='r|ukartlar'||(x.anahtar==='r|kartlar'&&x.sec&&x.kisiF)) bagli.add(x.anahtar); }); });
+    // v1069: “Başka biri” denen yeni kişinin odası ayrı onay bekliyorsa kişi de (yerine geldiği kişinin iptali de) onu bekler. beklet: yeni kişinin anahtarı → iptal sayılacak kişiler
+    const yeniOda=u=>{ const m=r.musteriler.find(y=>y.id===u); return !m||m.iptal?[]:(r.kartlar||[]).filter(k=>k&&k.tip!=='ulasim'&&(k.uyeler||[]).includes(u)); }, kF=F.find(x=>x.anahtar==='r|kartlar'), beklet=new Map();
+    O.sorular.filter(q=>q.tur!=='urun'&&q.rezId===r.id&&kr.get(q.anahtar)==='yeni').forEach(q=>{ const x=F.find(y=>y.anahtar==='yk|'+q.anahtar); if(x&&kF&&!(kF.sec&&kF.kisiF)&&yeniOda(x.kisiYeni).length) beklet.set(x.anahtar,F.filter(y=>y.iptal&&q.adaylar.includes(y.kisi)).map(y=>y.kisi)); });
+    O.bagSart.set(r.id,[...beklet].map(([a,L])=>({no:'d|'+r.id+'|'+a,uye:F.filter(y=>y.iptal&&L.includes(y.kisi)).map(y=>y.anahtar)})));
+    O.sorular.filter(q=>q.tur!=='urun'&&q.rezId===r.id&&kr.has(q.anahtar)).forEach(q=>{ const c=kr.get(q.anahtar); F.forEach(x=>{ if(beklet.has(x.anahtar)) return; if(c==='yeni'?(x.anahtar==='yk|'+q.anahtar||(x.iptal&&q.adaylar.includes(x.kisi))):(x.kisi===c&&/\|(ad|soyad|dogum)$/.test(x.anahtar))) bagli.add(x.anahtar); }); if(c==='yeni'&&!beklet.has('yk|'+q.anahtar)) F.forEach(x=>{ if(x.anahtar==='r|ukartlar'||(x.anahtar==='r|kartlar'&&x.sec&&x.kisiF)) bagli.add(x.anahtar); }); });
     O.bagli.set(r.id,bagli); const D=[], birles=new Map(), ayniKisi=new Set(); let bosluk=null; // boş ünvan / uyruk / pasaport dolması tek satır
     // kişi iptali ya da yeni kişi varsa oda / otel satırı ona bağlıdır: onaylanmadan oda küçülmez, büyümez. Rezervasyon yeniden geçerli olursa yolcuları da birlikte geçerli olur.
     const ipK=F.filter(x=>x.iptal&&x.kisi&&!bagli.has(x.anahtar)), ykK=F.filter(x=>x.kisiYeni&&!bagli.has(x.anahtar)), odaBag=ipK.concat(ykK), iptaleBagli=new Set(odaBag.length?F.filter(x=>x.sec&&!bagli.has(x.anahtar)&&(x.anahtar==='r|ukartlar'||(x.anahtar==='r|kartlar'&&(ipK.length||x.kisiF)))).map(x=>x.anahtar):[]); if(iptaleBagli.size) O.iptBag.set(r.id,{hepsi:odaBag.map(x=>'d|'+r.id+'|'+x.anahtar),sec:[...iptaleBagli]});
     const odaNot=odaBag.length>1?' (bu voucher’daki '+[ipK.length?'iptallerin':'',ykK.length?'yeni kişilerin':''].filter(Boolean).join(' ve ')+' hepsi işaretlenince)':'';
     const odaYazi=F.filter(x=>iptaleBagli.has(x.anahtar)).map(x=>x.alan+': '+x.eski+' → '+x.yeni).join('. '), durumF=F.find(x=>x.anahtar==='r|durum'&&!x.iptal), gecerli=durumF?F.filter(x=>x.kisi&&/\|iptal$/.test(x.anahtar)&&!x.iptal).map(x=>x.anahtar):[];
     const kalkisVar=F.some(x=>x.anahtar==='r|kalkis'), odaTarih=kalkisVar&&F.some(x=>x.anahtar==='r|ukartlar'&&x.tarih); // yalnız tarihi değişen oda kalkışla birlikte yazılır
+    // v1069: kişinin konaklamaları listeyle tutmayacaksa oda tek başına yazılmaz: kutu, “Otel satırı” değişikliği (ya da bağlı olduğu kişi işaretleri) yazılana kadar kapalıdır
+    const kSart=bagli.has('r|kartlar')?null:iptaleBagli.has('r|kartlar')?odaBag.map(x=>({no:'d|'+r.id+'|'+x.anahtar,ad:x.kim+(x.iptal?' iptali':' eklenmesi')})):[{no:'d|'+r.id+'|r|kartlar',ad:'“Otel satırı” değişikliği'}];
+    // v1069: yeni kişi odasıyla birlikte yazılır: satırı, odası “Otel satırı” ya da onu getiren “Oda taşındı mı?” ile yazılacaksa açılır
+    const kKendi=F.some(x=>x.anahtar==='r|kartlar')&&!bagli.has('r|kartlar')&&!iptaleBagli.has('r|kartlar'), ykNo=u=>{ const x=F.find(y=>y.kisiYeni===u); return x&&!bagli.has(x.anahtar)?'d|'+r.id+'|'+x.anahtar:''; };
+    // listede olmayan kişinin odası, iptali işaretlenmeden “Otel satırı” ya da “Oda taşındı mı?” ile çıkmaz
+    const ipOda=ipK.filter(x=>(o.kartlar||[]).some(k=>k&&k.tip!=='ulasim'&&(k.uyeler||[]).includes(x.kisi))).map(x=>({no:'d|'+r.id+'|'+x.anahtar,kisi:x.kisi,ad:x.kim+' iptali'}));
+    const ykSart=x=>{ if(!kKendi||!x.kisiYeni||!yeniOda(x.kisiYeni).length) return null; const R=yeniOda(x.kisiYeni), T=TS.filter(t=>R.every(k=>t.k.some(z=>z.id===k.id))), b=beklet.get(x.anahtar);
+      return {sartYa:[['d|'+r.id+'|r|kartlar'],...T.map(t=>['t|'+r.id+'|'+t.x.id])],cip:[F.find(y=>y.anahtar==='r|kartlar').sec?'':'odasıyla birlikte yazılır, önce “Otel satırı”'+(T.length?' ya da oda sorusu':'')+' işaretlenmeli',b&&b.length?b.map(id=>dgKisiAd(o.musteriler.find(m=>m.id===id))).join(', ')+' bununla iptal sayılır':''].filter(Boolean).join(' · ')}; };
     F.forEach(x=>{ if(odaTarih&&x.anahtar==='r|ukartlar') return; if(bagli.has(x.anahtar)||iptaleBagli.has(x.anahtar)||gecerli.includes(x.anahtar)) return; if(x.iptal){ const kal=rezvPax(o).aktif; K.iptaller.push({no:'d|'+r.id+'|'+x.anahtar,voucher:v,ust,baslik:'1 kişi iptal',yazi:x.kisi?x.kim+' iptal sayılır, kaydı silinmez. Şu an '+kal+' geçerli kişi var.'+((x.paket||[]).length?' Önceden alınmış paketi var: '+x.paket.join(', ')+'.':'')+(odaYazi?' '+odaYazi+odaNot+'.':''):'Rezervasyon iptal olur.'}); return; }
       if(x.kisi&&/\|(ad|soyad|dogum)$/.test(x.anahtar)&&x.eski!=='boş') ayniKisi.add(x.kisi);
       const k=JSON.stringify([x.alan,x.eski,x.yeni,x.cip]), b=x.kisi&&!/\|(ad|soyad|dogum|isim)$/.test(x.anahtar)&&birles.get(k); if(b){ b.uye.push(x.anahtar); b.kim=b.uye.length+' kişi'; return; }
       if(x.kisi&&x.eski==='boş'&&/\|(unvan|milliyet|pasaport)$/.test(x.anahtar)){ if(!bosluk){ bosluk={no:'d|'+r.id+'|bosluk',uye:[],kim:'Kişiler',alan:'Eksik bilgi',eski:'boş',yeni:'',sec:true,cip:''}; D.push(bosluk); } bosluk.uye.push(x.anahtar); if(!bosluk.yeni.split(', ').includes(x.alan)) bosluk.yeni+=(bosluk.yeni?', ':'')+x.alan; return; }
-      const s={no:'d|'+r.id+'|'+x.anahtar,uye:x===durumF?[x.anahtar,...gecerli]:(odaTarih&&x.anahtar==='r|kalkis'?[x.anahtar,'r|ukartlar']:[x.anahtar]),kim:x.kim,alan:x.alan,eski:x.eski,yeni:x.yeni+(x.kisiYeni&&odaYazi?' · '+odaYazi+odaNot:''),sec:x.sec,cip:x.cip}; if(x.kisi) birles.set(k,s); D.push(s); });
+      const s={no:'d|'+r.id+'|'+x.anahtar,uye:x===durumF?[x.anahtar,...gecerli]:(odaTarih&&x.anahtar==='r|kalkis'?[x.anahtar,'r|ukartlar']:[x.anahtar]),kim:x.kim,alan:x.alan,eski:x.eski,yeni:x.yeni+(x.kisiYeni&&odaYazi?' · '+odaYazi+odaNot:''),sec:x.sec,cip:x.cip}, yS=ykSart(x); if(x.anahtar==='r|kartlar'&&beklet.size) s.ceker=[...beklet.keys()].map(a=>'d|'+r.id+'|'+a); if(x.anahtar==='r|kartlar'&&ipOda.length){ s.sart=ipOda.map(y=>y.no); s.cip=[s.cip,_sjSartYazi(ipOda.map(y=>y.ad))].filter(Boolean).join(' · '); } if(yS){ s.sartYa=yS.sartYa; s.cip=[s.cip,yS.cip].filter(Boolean).join(' · '); } if(x.kisi) birles.set(k,s); D.push(s); });
     const E=KR.elle.get(r.id); if(E) D.push({no:'e|'+r.id,uye:['r|satisTarihi'],kim:'Rezervasyon',alan:'Satış tarihi',eski:_fmtDateTR(E.eski),yeni:_fmtDateTR(E.yeni),sec:false,elle:true,cip:'bizde elle girilmiş'});
-    TS.forEach(t=>D.push({no:'t|'+r.id+'|'+t.x.id,uye:['r|kartlar'],kim:'Rezervasyon',alan:'Oda taşındı mı?',eski:_sjTasiYazi(o,t.x),yeni:t.k.map(k=>_sjTasiYazi(r,k)).join(' ya da '),sec:false,tasi:t.x.id,cip:['işaretlenirse eski satır çıkar',rezvKonfDurum(t.x)==='Evet'?'eski satır konfirmeli':'',t.x.alisKilit?'eski satırın alışı elle girilmiş':''].filter(Boolean).join(' · ')})); // v1068
+    const // yeni satırında, eski odası ayrıca sorulan başka bir kişi varsa o sorular tek karardır: birlikte işaretlenir
+      grup=t=>{ const G=new Set([t]); for(let n=0;n<G.size;){ n=G.size; TS.forEach(a=>TS.forEach(b=>{ if(a!==b&&G.has(a)!==G.has(b)&&(a.k.some(k=>(k.uyeler||[]).some(u=>!(a.x.uyeler||[]).includes(u)&&(b.x.uyeler||[]).includes(u)&&!(r.musteriler.find(m=>m.id===u)||{}).iptal)))){ G.add(a); G.add(b); } })); if(G.size===n) break; } return TH.filter(z=>G.has(z)); },
+      sartL=t=>{ const bag=kSart?[...new Set(grup(t).flatMap(z=>_sjOdaBagli(o,r,z,TH)))]:[]; const bek=grup(t).concat(t).flatMap(z=>[...beklet].filter(([a,L])=>L.some(u=>(z.x.uyeler||[]).includes(u))&&!grup(t).concat(t).some(y=>y.k.some(k=>(k.uyeler||[]).includes(F.find(f=>f.anahtar===a).kisiYeni)))).map(([a])=>a)); // odadaki kişinin iptali yeni kişiyi bekliyorsa oda da bekler: iptal yazılmadan odası çıkmaz
+        const ipB=t.k.length?ipOda.filter(y=>grup(t).some(z=>(z.x.uyeler||[]).includes(y.kisi))):[];
+        return {bag,bek:bek.length+ipB.length,sart:(bag.length?kSart:[]).concat([...new Set(bek)].map(a=>({no:'d|'+r.id+'|'+a,ad:F.find(f=>f.anahtar===a).kim+' eklenmesi'})),ipB)}; };
+    TS.forEach(t=>{ const z=sartL(t), g=grup(t); D.push({no:'t|'+r.id+'|'+t.x.id,sart:z.sart.map(y=>y.no),ceker:kKendi?[...new Set(t.k.flatMap(k=>k.uyeler||[]))].map(ykNo).filter(Boolean):null,birlik:g.length>1?g.map(y=>'t|'+r.id+'|'+y.x.id):null,uye:[],kim:'Rezervasyon',alan:'Oda taşındı mı?',eski:_sjTasiYazi(o,t.x),yeni:t.k.map(k=>_sjTasiYazi(r,k)).join(' ya da '),sec:false,tasi:t.x.id,cip:['işaretlenirse eski satır çıkar',g.length>1?'bu voucher’daki '+g.length+' soru birlikte işaretlenir':'',rezvKonfDurum(t.x)==='Evet'?'eski satır konfirmeli':'',t.x.alisKilit?'eski satırın alışı elle girilmiş':'',z.bag.length||z.bek?_sjSartYazi(z.sart.map(y=>y.ad)):''].filter(Boolean).join(' · ')}); }); // v1068
+    TY.forEach(t=>{ const z=sartL(t); K.iptaller.push({no:'o|'+r.id+'|'+t.x.id,sart:z.sart.map(y=>y.no),voucher:v,ust,baslik:'Bu oda listede yok, çıksın mı?',yazi:_sjOdaYokYazi(o,r,t.x,new Set(TH.map(y=>y.x.id)),z.bag,z.sart.map(y=>y.ad))}); }); // v1069
     const B=new Map(); KR.notlar.filter(x=>x.rezId===r.id&&x.alan!=='Kişi').forEach(x=>{ const t=x.alan+': bizde '+x.eski+', listede '+x.yeni+' – '+x.not; B.set(t,(B.get(t)||0)+1); });
     ayniKisi.forEach(id=>{ const m=o.musteriler.find(y=>y.id===id), kal=dgKorunan(o,m); vN.push(dgKisiAd(m)+': aynı kişi sayıldı.'+(kal.length?' Kalanlar: '+kal.join(', ')+'.':'')); });
     { const KE=o.durum==='iptal'?null:_sjKonfEtki(o,r,new Set([...bagli].concat(...D.filter(x=>x.sec).map(x=>x.uye)))); if(KE){ vN.push(...KE.not); const s=KE.cip&&(D.find(x=>x.uye.includes('r|kartlar'))||D.find(x=>x.uye.includes('r|ukartlar'))); if(s) s.cip=[s.cip,KE.cip].filter(Boolean).join(' · '); } } // v1054
     const bilgi=[...B].map(([t,n])=>t+(n>1?' ('+n+' kişi)':''));
-    if(D.length||bilgi.length) K.degisen.push({no:'v|'+r.id,rezId:r.id,voucher:v,ust,satirlar:D,bilgi,not:vN.join('\n')}); else if(!F.length&&!ip.has(r.id)&&!soruR.has(r.id)) K.ayni++; });
+    if(D.length||bilgi.length) K.degisen.push({no:'v|'+r.id,rezId:r.id,voucher:v,ust,satirlar:D,bilgi,not:vN.join('\n')}); else if(!F.length&&!TY.length&&!ip.has(r.id)&&!soruR.has(r.id)) K.ayni++; });
   O.K=K; return K; }
 // Soru cevaplanınca yalnız o voucher yeniden planlanır (dosya bellekte); öteki işaretler yerinde kalır.
 async function sjCevapla(cevap){ const O=_sjOn, yeni=new Map(), urun=new Map(); O.sorular.forEach(q=>{ const c=cevap.get(_sjSoruNo(q)); if(!c) return; if(q.tur==='urun'){ urun.set(q.an,c); return; } if(!yeni.has(q.rezId)) yeni.set(q.rezId,new Map()); yeni.get(q.rezId).set(q.anahtar,c); });
@@ -27563,7 +27610,7 @@ function _sjOnizEskidi(){ const P=_sjOn.PL, L=getRezv()||[]; return L.length!==P
 // SAF: ekrandaki işaretler → yazma kararı (rezervasyon/220 EK)
 function _sjKarar(S){ const O=_sjOn, KR=_sjKararYeni(), E={sec:new Map(),yeni:new Set(),iptal:new Set(),yok:new Set(),konf:new Set([...S.konf].map(no=>no.slice(2)))}, ekle=(id,k)=>{ if(!E.sec.has(id)) E.sec.set(id,new Set()); E.sec.get(id).add(k); };
   O.K.degisen.forEach(v=>v.satirlar.forEach(x=>{ if(!S.deg.has(x.no)) return; x.uye.forEach(k=>ekle(v.rezId,k)); if(x.elle) KR.satis.add(v.rezId); if(x.tasi) KR.tasi.add(x.tasi); }));
-  S.iptal.forEach(no=>{ const p=no.split('|'), id=p[1]; if(p[0]==='d') ekle(id,p.slice(2).join('|')); else E[p[2]==='yok'?'yok':'iptal'].add(id); }); S.yeni.forEach(no=>E.yeni.add(no.slice(2))); O.bagli.forEach((B,id)=>B.forEach(k=>ekle(id,k))); O.iptBag.forEach((B,id)=>{ if(B.hepsi.every(no=>S.iptal.has(no)||S.deg.has(no))) B.sec.forEach(k=>ekle(id,k)); });
+  S.iptal.forEach(no=>{ const p=no.split('|'), id=p[1]; if(p[0]==='o') KR.tasi.add(p.slice(2).join('|')); else if(p[0]==='d') ekle(id,p.slice(2).join('|')); else E[p[2]==='yok'?'yok':'iptal'].add(id); }); S.yeni.forEach(no=>E.yeni.add(no.slice(2))); O.bagli.forEach((B,id)=>{ const bek=new Set((O.bagSart.get(id)||[]).filter(z=>!S.deg.has(z.no)).flatMap(z=>z.uye)); B.forEach(k=>{ if(!bek.has(k)) ekle(id,k); }); }); O.iptBag.forEach((B,id)=>{ if(B.hepsi.every(no=>S.iptal.has(no)||S.deg.has(no))) B.sec.forEach(k=>ekle(id,k)); });
   KR.kisi=O.kisi; KR.urun=O.urun; KR.ekran=E; return KR; }
 function sjOnizUygula(){ if(!_sjOn||!degOnayAcik()) return; const {f}=_sjOn; if(_sjOnizEskidi()){ degOnayKapat(); showToast('Kayıtlar bu arada değişti — liste yenileniyor, işaretleri yeniden koyun','error',6000); sjOnizBasla(f); return; }
   const KR=_sjKarar(degOnaySecim()); degOnayKapat(); _sjOn=null; _rzSejourOku(f,null,KR); }
@@ -27580,8 +27627,10 @@ function degOnayKapat(){ _dgO=null; const el=document.getElementById('sjOniz'); 
 function degOnayAcik(){ return !!_dgO; }
 try{ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&_dgO&&!_dgO.mesgul&&!document.querySelector('.confirm-overlay.open')){ e.preventDefault(); degOnayKapat(); } }); }catch(e){}
 function _dgOn(no,vars){ return _dgO.isaret.has(no)?_dgO.isaret.get(no):!!vars; }
+function _dgSartTam(x,S){ const T=L=>L.every(no=>S.deg.has(no)||S.iptal.has(no)); return T(x.sart||[])&&(!x.sartYa||x.sartYa.some(T)); } // x.sart: önce işaretlenmesi gerekenler (hepsi) · x.sartYa: seçenekler (biri yeter) · x.birlik: birlikte işaretlenip kalkanlar · x.ceker: işaretlenince bunlar da işaretlenir, onlarsız yazılmaz
 // SAF: şu an işaretli olanlar → {deg:Set, iptal:Set, yeni:Set, soru: cevaplanan, bos: cevapsız}
 function degOnaySecim(){ const K=_dgO.K, S={deg:new Set(),iptal:new Set(),yeni:new Set(),konf:new Set()}; K.degisen.forEach(v=>v.satirlar.forEach(x=>{ if(_dgOn(x.no,x.sec)) S.deg.add(x.no); })); K.iptaller.forEach(x=>{ if(_dgOn(x.no,false)) S.iptal.add(x.no); }); K.yeniler.forEach(x=>{ if(_dgOn(x.no,!x.uyari)) S.yeni.add(x.no); });
+  { const H=K.degisen.flatMap(v=>v.satirlar).concat(K.iptaller).filter(x=>x.sart||x.sartYa||x.ceker||x.birlik); for(let n=-1;n!==S.deg.size+S.iptal.size;){ n=S.deg.size+S.iptal.size; H.forEach(x=>{ if(!_dgSartTam(x,S)||(x.ceker||[]).some(no=>!_dgOn(no,true))||(x.birlik||[]).some(no=>!_dgOn(no,false))){ S.deg.delete(x.no); S.iptal.delete(x.no); } }); } } // v1069: şartı işaretli olmayan satır yazılmaz; biri düşünce ona bağlı olanlar da düşer
   const satir=new Set(K.degisen.flatMap(v=>v.satirlar.map(x=>x.no))); (K.konf||[]).forEach(x=>{ if(_dgOn(x.no,!x.uyari)&&!(x.bag&&((x.bag[0]==='y'&&!S.yeni.has(x.bag))||(x.bag[0]==='d'&&satir.has(x.bag)&&!S.deg.has(x.bag))))) S.konf.add(x.no); }); // yeni satırın konfirmesi satırla birlikte yazılır
   const cv=K.sorular.filter(q=>_dgO.cevap.has(q.no)); S.bos=K.sorular.length-cv.length; S.soru=cv.filter(q=>q.tur!=='urun').length; return S; } // ürün cevabının sonucu kendi satırında (yeni / kalkış) sayılır
 function _dgDugme(S){ const L=[]; if(S.konf.size) L.push(S.konf.size+' konfirmeyi'); if(S.deg.size+S.soru) L.push((S.deg.size+S.soru)+' değişikliği'); if(S.yeni.size) L.push(S.yeni.size+' yeniyi'); if(S.iptal.size) L.push(S.iptal.size+' iptali'); return L.length?L.join(', ')+' yaz':'Seçim yok'; }
@@ -27605,10 +27654,10 @@ function _dgCiz(){ if(!_dgO) return; const O=_dgO, K=O.K, N=_dgSayilar(), S=degO
   const bol=(k,n,bas,alt,ic)=>n&&gor(k)?'<section data-b="'+k+'"><h4>'+bas+'</h4><div class="vc-kucuk">'+alt+'</div>'+ic+'</section>':'';
   const elle=K.degisen.flatMap(v=>v.satirlar.filter(x=>x.elle));
   const govde=bol('soru',N.soru,(!K.sorular.some(q=>q.tur==='urun')?'Bu kişi mi? ':K.sorular.every(q=>q.tur==='urun')?'Hangi ürün? ':'Sorular ')+_vcChip(S.bos?S.bos+' cevap bekliyor':'hepsi cevaplandı',S.bos?'sor':'ok'),'Cevaplanmayan voucher’a dokunulmaz.',L(K.sorular,_dgSoruH))
-    +bol('iptal',N.iptal,'İptaller ve listeden çıkanlar '+_vcChip(String(N.iptal),'ipt'),'İşaretsiz gelir, tek tek işaretlenir.',L(K.iptaller,x=>_dgKart('ipt','data-dg-ipt="'+esc(x.no)+'"',S.iptal.has(x.no),x,_vcChip(x.baslik,'ipt'),'<div class="dg-sonuc">'+esc(x.yazi)+'</div>')))
+    +bol('iptal',N.iptal,'İptaller ve listeden çıkanlar '+_vcChip(String(N.iptal),'ipt'),'İşaretsiz gelir, tek tek işaretlenir.',L(K.iptaller,x=>_dgKart('ipt','data-dg-ipt="'+esc(x.no)+'"'+(_dgSartTam(x,S)?'':' disabled'),S.iptal.has(x.no),x,_vcChip(x.baslik,'ipt'),'<div class="dg-sonuc">'+esc(x.yazi)+'</div>')))
     +bol('konf',N.konf,'Otel konfirmeleri '+_vcChip(N.konf+' otel satırı','ok'),'DMC’de henüz olmayanlar. İşaretli gelir; uyarısı olan işaretsizdir. Sejour’daki “gönderilmedi” DMC’deki konfirmeyi düşürmez.',N.konf?'<div class="dg-kart">'+L(K.konf,x=>{ const on=S.konf.has(x.no); return '<label class="dg-sat'+(on?'':' yok')+'" data-v="'+esc(x.voucher)+'"><input type="checkbox" data-dg-konf="'+esc(x.no)+'"'+(on?' checked':'')+'><span class="dg-kim"><b>'+esc(x.voucher||'—')+'</b></span><span class="dg-alan">'+esc(x.otel)+'<br>'+esc(x.yer)+'</span><span class="dg-fark"><span class="dg-esk">'+esc(x.eski)+'</span> → <b>'+esc(x.yeni)+'</b>'+(x.uyari?' '+_vcChip(x.uyari,'sor'):'')+'</span></label>'; })+'</div>':'')
     +bol('degisen',N.degisen,'Değişiklikler '+_vcChip(N.degisen+' voucher','mavi'),'İşaretli gelir. İstemediğinizin işaretini kaldırın.'+(elle.length>1?'<label class="dg-elle"><input type="checkbox" id="sjOnHepsi"'+(elle.every(x=>S.deg.has(x.no))?' checked':'')+'> Elle girilmiş '+elle.length+' satış tarihinin hepsini değiştir</label>':''),
-      L(K.degisen,v=>_dgKart('','data-dg-hep="'+esc(v.no)+'"',v.satirlar.some(x=>S.deg.has(x.no)),v,'',v.satirlar.map(x=>_dgSatir(x,S.deg.has(x.no),'data-dg-deg="'+esc(x.no)+'"')).join('')+v.bilgi.map(x=>'<div class="dg-bilgi">'+esc(x)+'</div>').join('')+(v.not?'<div class="dg-not">'+esc(v.not)+'</div>':''))))
+      L(K.degisen,v=>_dgKart('','data-dg-hep="'+esc(v.no)+'"',v.satirlar.some(x=>S.deg.has(x.no)),v,'',v.satirlar.map(x=>_dgSatir(x,S.deg.has(x.no),'data-dg-deg="'+esc(x.no)+'"'+(_dgSartTam(x,S)?'':' disabled'))).join('')+v.bilgi.map(x=>'<div class="dg-bilgi">'+esc(x)+'</div>').join('')+(v.not?'<div class="dg-not">'+esc(v.not)+'</div>':''))))
     +bol('yeni',N.yeni,'Yeni rezervasyonlar '+_vcChip(String(N.yeni),'ok'),'İşaretli gelir; uyarısı olan işaretsizdir.',N.yeni?'<div class="dg-kart">'+L(K.yeniler,x=>{ const on=S.yeni.has(x.no); return '<label class="dg-sat'+(on?'':' yok')+'" data-v="'+esc(x.voucher)+'"><input type="checkbox" data-dg-yeni="'+esc(x.no)+'"'+(on?' checked':'')+'><span class="dg-kim"><b>'+esc(x.voucher||'—')+'</b></span><span class="dg-alan">'+esc(x.kisi)+'</span><span class="dg-fark">'+esc(x.yazi)+(x.uyari?' '+_vcChip(x.uyari,'sor'):'')+(x.cip?' '+_vcChip(x.cip,'gri'):'')+'</span></label>'; })+'</div>':'')
     +(N.soru+N.iptal+N.degisen+N.yeni+N.konf?'':'<div class="dg-bos">Dosya kayıtlarla aynı.</div>');
   const yaz=S.deg.size+S.iptal.size+S.yeni.size+S.konf.size+S.soru>0;
@@ -27619,11 +27668,11 @@ function _dgCiz(){ if(!_dgO) return; const O=_dgO, K=O.K, N=_dgSayilar(), S=degO
   el.onclick=e=>{ const t=e.target, b=t.closest&&t.closest('button'); if(t===el&&!O.isaret.size&&!O.cevap.size&&!O.mesgul){ degOnayKapat(); return; } if(!b) return; // işaret konduysa boşluğa basınca kapanmaz
     if(b.dataset.dgCevap) degOnayCevap(b.dataset.dgCevap,b.dataset.d); else if(b.dataset.dgSuz!=null){ O.suz=b.dataset.dgSuz; _dgCiz(); el.querySelector('.dg-govde').scrollTop=0; } else if('dgDaha' in b.dataset){ O.sinir+=500; _dgCiz(); }
     else if(b.id==='sjOnVazgec') degOnayKapat(); else if(b.id==='sjOnExcel') degOnayExcel(); else if(b.id==='sjOnUygula') sjOnizUygula(); };
-  el.onchange=e=>{ const t=e.target, d=t.dataset||{}, v=t.checked; if(t.id==='sjOnKonf'){ O.K=K.konfKutu.sec(v); if(O.suz==='konf') O.suz=''; _dgCiz(); return; } if(t.id==='sjOnHepsi') elle.forEach(x=>O.isaret.set(x.no,v)); else if(d.dgHep!=null) K.degisen.find(x=>x.no===d.dgHep).satirlar.forEach(x=>O.isaret.set(x.no,v&&(x.sec||O.isaret.get(x.no)===true))); else { const no=d.dgIpt||d.dgDeg||d.dgYeni||d.dgKonf; if(no==null) return; O.isaret.set(no,v); }
-    if(v&&d.dgHep!=null){ const V=K.degisen.find(x=>x.no===d.dgHep).satirlar; if(!V.some(x=>_dgOn(x.no,x.sec))) V.forEach(x=>O.isaret.set(x.no,true)); } _dgCiz(); }; }
+  el.onchange=e=>{ const t=e.target, d=t.dataset||{}, v=t.checked; if(t.id==='sjOnKonf'){ O.K=K.konfKutu.sec(v); if(O.suz==='konf') O.suz=''; _dgCiz(); return; } if(t.id==='sjOnHepsi') elle.forEach(x=>O.isaret.set(x.no,v)); else if(d.dgHep!=null) K.degisen.find(x=>x.no===d.dgHep).satirlar.forEach(x=>O.isaret.set(x.no,v&&(x.sec||O.isaret.get(x.no)===true))); else { const no=d.dgIpt||d.dgDeg||d.dgYeni||d.dgKonf; if(no==null) return; O.isaret.set(no,v); const B=d.dgDeg&&K.degisen.flatMap(y=>y.satirlar).find(y=>y.no===no); if(B&&B.birlik) B.birlik.forEach(y=>O.isaret.set(y,v)); if(v&&B) K.degisen.flatMap(y=>y.satirlar).forEach(y=>{ if(y.ceker&&(y===B||(B.birlik||[]).includes(y.no))) y.ceker.forEach(z=>O.isaret.set(z,true)); }); }
+    if(v&&d.dgHep!=null){ const V=K.degisen.find(x=>x.no===d.dgHep).satirlar; const Y=degOnaySecim(); if(!V.some(x=>Y.deg.has(x.no))) V.forEach(x=>O.isaret.set(x.no,true)); } _dgCiz(); }; }
 function degOnayTablo(){ const K=_dgO.K, S=degOnaySecim(), e=(on,x)=>on?(x||'yazılacak'):'yazılmaz', T=[['Voucher','Rezervasyon','Bölüm','Kim','Alan','Eski','Yeni','Karar','Not']];
   K.sorular.forEach(q=>{ if(q.tur==='urun'){ const u=q.urunler.find(x=>x.id===_dgO.cevap.get(q.no)); T.push([q.voucher,q.ust,'Soru','','Hangi ürün?',q.urunler.map(x=>x.ad).join(' / '),[q.liste.kod,q.liste.kalkis?_fmtDateTR(q.liste.kalkis):'',q.liste.hava.join(', ')].filter(Boolean).join(' · '),u?u.ad:'cevapsız',q.neden]); return; } const c=_dgO.cevap.get(q.no), y=m=>[dgKisiAd(m),m.dogum?_fmtDateTR(m.dogum):''].filter(Boolean).join(' · '); T.push([q.voucher,q.ust,'Soru','','Bu kişi mi?',q.bizde.map(x=>y(x.m)).join(' / '),y(q.liste),!c?'cevapsız':(c==='yeni'?'başka biri':'aynı kişi'),q.neden]); });
-  K.iptaller.forEach(x=>T.push([x.voucher,x.ust,'İptal','',x.baslik,'','',e(S.iptal.has(x.no),'iptal edilecek'),x.yazi]));
+  K.iptaller.forEach(x=>T.push([x.voucher,x.ust,'İptal','',x.baslik,'','',e(S.iptal.has(x.no),x.no[0]==='o'?'çıkacak':'iptal edilecek'),x.yazi]));
   (K.konf||[]).forEach(x=>T.push([x.voucher,x.otel+' · '+x.yer,'Otel konfirmesi','','Konfirme',x.eski,x.yeni,e(S.konf.has(x.no)),x.uyari]));
   K.degisen.forEach(v=>{ v.satirlar.forEach(x=>T.push([v.voucher,v.ust,'Değişiklik',x.kim,x.alan,x.eski,x.yeni,e(S.deg.has(x.no)),x.cip||''])); v.bilgi.forEach(x=>T.push([v.voucher,v.ust,'Bilgi','','','','','',x])); });
   K.yeniler.forEach(x=>T.push([x.voucher,x.yazi,'Yeni',x.kisi,'','','',e(S.yeni.has(x.no),'açılacak'),[x.uyari,x.cip].filter(Boolean).join(' · ')])); return T; }
@@ -28012,7 +28061,7 @@ async function _dailyBackup(){
     const key='yedek_'+new Date().toISOString().slice(0,10);
     const ex=await sb.from('kv_store').select('key').eq('key',key).maybeSingle();
     if(ex.data) return;
-    const snap={ts:new Date().toISOString(),packages:getPackages(),operators:getOperators(),res:_resCache,pnr:_pnrCache,ops:_opsCache,transfer:getTransfer(),opsgrup:getOpsGrup(),tanimlar:_tanimCache,rezervasyonlar:_rezvCache,kontratlar:_kontratCache,magmuh:getMagMuh(),ekip:_ekipCache||[],gorevler:_gorevCache||[],duyurular:_duyuruCache||[],ekipek:getEkipEk(),rehbildirim:getRehBildirim()}; if(getDoluluk().length) snap.doluluk=getDoluluk(); if(getBlokaj().length) snap.blokaj=getBlokaj(); if(getKalkisAyar().length) snap.kalkisayar=getKalkisAyar(); if(getEsnaf().length) snap.esnaf=getEsnaf(); if(getOtelFat().length) snap.otelfat=getOtelFat(); // G-116: günlük yedeğe doluluk kümesi de girer (boşken anahtar eklenmez)
+    const snap={ts:new Date().toISOString(),packages:getPackages(),operators:getOperators(),res:_resCache,pnr:_pnrCache,ops:_opsCache,transfer:getTransfer(),opsgrup:getOpsGrup(),tanimlar:_tanimCache,rezervasyonlar:_rezvCache,kontratlar:_kontratCache,magmuh:getMagMuh(),ekip:_ekipCache||[],gorevler:_gorevCache||[],duyurular:_duyuruCache||[],ekipek:getEkipEk(),rehbildirim:getRehBildirim()}; if(getDoluluk().length) snap.doluluk=getDoluluk(); if(getBlokaj().length) snap.blokaj=getBlokaj(); if(getKalkisAyar().length) snap.kalkisayar=getKalkisAyar(); if(getEsnaf().length) snap.esnaf=getEsnaf(); if(getOtelFat().length) snap.otelfat=getOtelFat(); if(getAracKm().length) snap.arackm=getAracKm(); // G-116: günlük yedeğe doluluk kümesi de girer (boşken anahtar eklenmez)
     await sb.from('kv_store').upsert({key,data:snap,updated_at:new Date().toISOString(),updated_by:sbUser?sbUser.id:null});
     const all=await sb.from('kv_store').select('key').like('key','yedek_%');
     const keys=(all.data||[]).map(r=>r.key).sort();
@@ -28109,6 +28158,7 @@ async function _cloudPullFull(){
     if(Array.isArray(kvMap.kalkisayar)){ _kvGelen('kalkisayar',kvMap.kalkisayar); } // G-141
     if(Array.isArray(kvMap.esnaf)){ _kvGelen('esnaf',kvMap.esnaf); } // G-145
     if(Array.isArray(kvMap.otelfat)){ _kvGelen('otelfat',kvMap.otelfat); } // v1064
+    if(Array.isArray(kvMap.arackm)&&!_rehberCihazMi()){ _kvGelen('arackm',kvMap.arackm); } // v1070
     const docBy={res:[],pnr:[],ops:[],transfer:[],opsgrup:[],rezv:[],kontrat:[]};
     _silTomb=new Map();
     if(!dr.error) (dr.data||[]).forEach(r=>{ if(r.col==='sil'){ _silTomb.set(r.id,(r.data&&r.data.ts)||0); return; } if(docBy[r.col]) docBy[r.col].push(r); });
@@ -28237,6 +28287,7 @@ async function _cloudPullIncre(last){
     else if(r.key==='kalkisayar'&&Array.isArray(r.data)){ _kvGelen('kalkisayar',r.data); degisti++; } // G-141
     else if(r.key==='esnaf'&&Array.isArray(r.data)){ _kvGelen('esnaf',r.data); degisti++; } // G-145
     else if(r.key==='otelfat'&&Array.isArray(r.data)){ _kvGelen('otelfat',r.data); degisti++; } // v1064
+    else if(r.key==='arackm'&&Array.isArray(r.data)&&!_rehberCihazMi()){ _kvGelen('arackm',r.data); degisti++; } // v1070
     else if(r.key==='rehbildirim'&&Array.isArray(r.data)){ _kvGelen('rehbildirim',r.data); degisti++; try{ _nsYenile(true); }catch(e){}
       try{ const ap3=document.querySelector('.page.active')?.id; if(ap3==='page-magmuh'&&window._mmTab==='muh') renderMagMuh&&renderMagMuh(); }catch(e){} }
   });
@@ -28590,7 +28641,7 @@ async function _topluSilmeIptal(kind,ids,neden){
   _cloudQueue(kind); // kirli işaretini kapatmak için (değişiklik yoksa hiçbir şey gönderilmez)
 }
 // (F) durum göstergesi: "Bulut: bekliyor… (ürünler)" / "Bulut: gönderiliyor… (ürünler 1)"
-const _BULUT_ETIKET={packages:'ürünler',operators:'operatörler',reservations:'uçak listeleri',rezervasyonlar:'rezervasyonlar',kontratlar:'otel kontratları',pnrLedger:'PNR',operasyon:'operasyon',transfer:'transfer',opsgrup:'gruplar',tanimlar:'tanımlar',gorevler:'görevler',duyurular:'duyurular',ekip:'ekip',magmuh:'mağaza muhasebesi',ekipek:'ekip ayarları',rehbildirim:'rehber bildirimleri',doluluk:'doluluk bildirimleri',blokaj:'blokaj',kalkisayar:'kalkış ayarları',esnaf:'esnaf fiyat listesi',otelfat:'otel faturaları'};
+const _BULUT_ETIKET={packages:'ürünler',operators:'operatörler',reservations:'uçak listeleri',rezervasyonlar:'rezervasyonlar',kontratlar:'otel kontratları',pnrLedger:'PNR',operasyon:'operasyon',transfer:'transfer',opsgrup:'gruplar',tanimlar:'tanımlar',gorevler:'görevler',duyurular:'duyurular',ekip:'ekip',magmuh:'mağaza muhasebesi',ekipek:'ekip ayarları',rehbildirim:'rehber bildirimleri',doluluk:'doluluk bildirimleri',blokaj:'blokaj',kalkisayar:'kalkış ayarları',esnaf:'esnaf fiyat listesi',otelfat:'otel faturaları',arackm:'araç kilometreleri'};
 function _bulutEtiket(kind){ return _BULUT_ETIKET[kind]||kind; }
 function _bulutBekliyorGoster(){
   try{
@@ -28759,6 +28810,7 @@ function _onRemote(kind,p){
       if(row.key==='kalkisayar'&&Array.isArray(row.data)){ _kvGelen('kalkisayar',row.data); try{ vcHavaTazele(); }catch(e){} } // G-141
       if(row.key==='esnaf'&&Array.isArray(row.data)){ _kvGelen('esnaf',row.data); esnafEkranTazele(); } // G-145
       if(row.key==='otelfat'&&Array.isArray(row.data)){ _kvGelen('otelfat',row.data); otfEkranTazele(); } // v1064
+      if(row.key==='arackm'&&Array.isArray(row.data)&&!_rehberCihazMi()){ _kvGelen('arackm',row.data); _kmYaz(); } // v1070
       if(row.key==='ekipek'&&row.data&&typeof row.data==='object'&&!Array.isArray(row.data)){ _kvGelen('ekipek',row.data); if(document.querySelector('.page.active')?.id==='page-ekip') renderEkipPanel&&renderEkipPanel(); }
       if(row.key==='rehbildirim'&&Array.isArray(row.data)){ const _rbOnce=getRehBildirim()||[]; const onceki=_rbOnce.length; const _rbYeni=(function(){ const S=new Set(_rbOnce.map(b=>b&&b.id)); return row.data.filter(b=>b&&!S.has(b.id)); })(); _kvGelen('rehbildirim',row.data);
         const ap2=document.querySelector('.page.active')?.id;
@@ -28786,7 +28838,7 @@ function _kvCacheSet(kind,v){
   // mevcut dizi/nesne referansı korunur (ekranda tutulan referanslar bayatlamasın)
   if(Array.isArray(cur)&&Array.isArray(v)&&cur!==v){ cur.length=0; cur.push(...v); v=cur; }
   else if(cur&&v&&!Array.isArray(cur)&&!Array.isArray(v)&&typeof cur==='object'&&typeof v==='object'&&cur!==v){ Object.keys(cur).forEach(k=>{ if(!(k in v)) delete cur[k]; }); Object.assign(cur,v); v=cur; }
-  switch(kind){ case 'tanimlar':_tanimCache=v;break; case 'gorevler':_gorevCache=v;break; case 'duyurular':_duyuruCache=v;break; case 'ekip':_ekipCache=v;break; case 'magmuh':_mmCache=v;break; case 'ekipek':_ekipEkCache=v;break; case 'rehbildirim':_rbCache=v;break; case 'doluluk':_dolCache=v; try{ _dolDizinSifirla(); }catch(e){} break; case 'blokaj':_blkCache=v; turSifirla(); break; case 'kalkisayar':_kayCache=v; turSifirla(); break; case 'esnaf':_esnCache=v; turSifirla(); break; case 'otelfat':_otfCache=v; turSifirla(); otfFoto(); break; }
+  switch(kind){ case 'tanimlar':_tanimCache=v;break; case 'gorevler':_gorevCache=v;break; case 'duyurular':_duyuruCache=v;break; case 'ekip':_ekipCache=v;break; case 'magmuh':_mmCache=v;break; case 'ekipek':_ekipEkCache=v;break; case 'rehbildirim':_rbCache=v;break; case 'doluluk':_dolCache=v; try{ _dolDizinSifirla(); }catch(e){} break; case 'blokaj':_blkCache=v; turSifirla(); break; case 'kalkisayar':_kayCache=v; turSifirla(); break; case 'esnaf':_esnCache=v; turSifirla(); break; case 'otelfat':_otfCache=v; turSifirla(); otfFoto(); break; case 'arackm':_akmCache=v;break; }
   try{ idbSet(kind,v); }catch(e){}
   try{ if(_kvSatirSig[kind]){ const M=new Map(); (Array.isArray(v)?v:[]).forEach(x=>{ if(x&&x.id!=null) M.set(String(x.id),_kvOgeAnlam(kind,null,x)); }); _kvSatirSig[kind]=M; } }catch(e){}
   return v;
@@ -28979,7 +29031,7 @@ async function _kvGonder(kind){
   const nesil=_kvNesil[kind]||0; const neden=_kvNeden[kind]||'kullanıcı'; delete _kvNeden[kind];
   if(neden!=='kullanıcı'&&!_kvYazabilir(kind)){ _kvKirliTemizle(kind,nesil); return; } // salt-okunur rol kendiliğinden yazmaz
   if(kind==='rehbildirim'&&_rehberCihazMi()&&await _rehbBildGonder(nesil)) return; // v1055: rehber listenin tamamını değil, yalnız kendi yeni kaydını gönderir
-  let val=kind==='tanimlar'?(_tanimCache||{}):(kind==='gorevler'?(_gorevCache||[]):(kind==='duyurular'?(_duyuruCache||[]):(kind==='magmuh'?(getMagMuh()):(kind==='ekipek'?(getEkipEk()):(kind==='rehbildirim'?(getRehBildirim()):(kind==='doluluk'?(getDoluluk()):(kind==='blokaj'?(getBlokaj()):(kind==='kalkisayar'?(getKalkisAyar()):(kind==='esnaf'?(getEsnaf()):(kind==='otelfat'?(getOtelFat()):(_ekipCache||[])))))))))));
+  let val=kind==='tanimlar'?(_tanimCache||{}):(kind==='gorevler'?(_gorevCache||[]):(kind==='duyurular'?(_duyuruCache||[]):(kind==='magmuh'?(getMagMuh()):(kind==='ekipek'?(getEkipEk()):(kind==='rehbildirim'?(getRehBildirim()):(kind==='doluluk'?(getDoluluk()):(kind==='blokaj'?(getBlokaj()):(kind==='kalkisayar'?(getKalkisAyar()):(kind==='esnaf'?(getEsnaf()):(kind==='otelfat'?(getOtelFat()):(kind==='arackm'?(getAracKm()):(_ekipCache||[]))))))))))));
   if(kind==='magmuh') _kvDamga(kind,val);
   const B=_sigKvA.get(kind);
   if(B!=null&&_kvAnlam(kind,val)===B){ _kvKirliTemizle(kind,nesil); return; }
@@ -29151,6 +29203,7 @@ async function _boot(){
   let blk = await idbGet('blokaj');        _blkCache    = Array.isArray(blk)?blk:[]; // G-140
   let kay = await idbGet('kalkisayar');    _kayCache    = Array.isArray(kay)?kay:[]; // G-141
   let otf = await idbGet('otelfat');       _otfCache    = Array.isArray(otf)?otf:[]; otfFoto(); // v1064
+  let akm = await idbGet('arackm');        _akmCache    = Array.isArray(akm)?akm:[]; // v1070
   let esn = await idbGet('esnaf');         _esnCache    = Array.isArray(esn)?esn:[]; // G-145
   let trf = await idbGet('transfer');      _trCache = (trf&&typeof trf==='object')?trf:null;
   let ogr = await idbGet('opsgrup');       _ogCache = (ogr&&typeof ogr==='object')?ogr:null;
@@ -29423,7 +29476,7 @@ function esikVazgecKaldir(kind,id){ const E=_esik[kind]; id=String(id); const x=
 // ── 4) "Bu cihazı buluttan yeniden yükle" ──
 // Temizlenenler: eşitlenen türlerin yerel önbelleği + "son eşitlenen hâl" imzaları + kirli işaretleri + son eşitleme zamanı. Oturum (sb-…), sekme kimliği,
 // görünüm tercihleri ve süzgeçler (dmc_… öteki anahtarlar) KALIR.
-const YENIDEN_IDB=['packages','operators','reservations','pnrLedger','operasyon','transfer','opsgrup','rezervasyonlar','kontratlar','tanimlar','magmuh','ekip','ekipek','gorevler','duyurular','rehbildirim','doluluk','blokaj','kalkisayar','esnaf','otelfat','docSig','sync_kirli'];
+const YENIDEN_IDB=['packages','operators','reservations','pnrLedger','operasyon','transfer','opsgrup','rezervasyonlar','kontratlar','tanimlar','magmuh','ekip','ekipek','gorevler','duyurular','rehbildirim','doluluk','blokaj','kalkisayar','esnaf','otelfat','arackm','docSig','sync_kirli'];
 const YENIDEN_LS=['dmcSyncTs','dmc_esik'];
 // gönderilmemiş değişiklikler (okunur liste)
 function yenidenBekleyenler(){ const L=[]; const ad=k=>{ try{ return _bulutEtiket(k); }catch(e){ return k; } };
@@ -29521,7 +29574,7 @@ function _acilisYerelOzet(){
     out.kontratlar=dizi(getKontratlar());
     out.transfer={adet:Object.keys(tr.gruplar||{}).length+Object.keys(tr.sat||{}).length+Object.keys(tr.vsat||{}).length,bayt:boy(tr)};
     out.opsgrup={adet:Object.keys(og.gruplar||{}).length,bayt:boy(og)};
-    out.magmuh=dizi(getMagMuh()); out.rehbildirim=dizi(getRehBildirim()); out.doluluk=dizi(getDoluluk()); out.blokaj=dizi(getBlokaj()); out.kalkisayar=dizi(getKalkisAyar()); out.esnaf=dizi(getEsnaf()); out.otelfat=dizi(getOtelFat()); out.gorevler=dizi(getGorevler()); out.duyurular=dizi(getDuyurular()); out.ekip=dizi(getEkip());
+    out.magmuh=dizi(getMagMuh()); out.rehbildirim=dizi(getRehBildirim()); out.doluluk=dizi(getDoluluk()); out.blokaj=dizi(getBlokaj()); out.kalkisayar=dizi(getKalkisAyar()); out.esnaf=dizi(getEsnaf()); out.otelfat=dizi(getOtelFat()); out.arackm=dizi(getAracKm()); out.gorevler=dizi(getGorevler()); out.duyurular=dizi(getDuyurular()); out.ekip=dizi(getEkip());
     out.ekipek={bayt:boy(getEkipEk())};
     out.toplamBayt=Object.keys(out).reduce((t,k)=>t+((out[k]&&out[k].bayt)||0),0);
   }catch(e){ out.hata=String(e&&e.message||e); }
@@ -41574,7 +41627,7 @@ function thsGuncelle(gid,aid){
 function thsSil(gid,aid){
   showConfirm('🗑','Tahsisi Kaldır','Bu tahsis ataması silinecek.','Sil',()=>{
     const S=getOpsGrup(); const g=(S.gruplar||{})[gid]; if(!g) return;
-    g.araclar=(g.araclar||[]).filter(a=>a.id!==aid);
+    g.araclar=(g.araclar||[]).filter(a=>a.id!==aid); kmSil(aid); // v1070
     setOpsGrup(S); renderOpsTahsis(); showToast('Tahsis kaldırıldı','success');
   });
 }
@@ -41638,15 +41691,16 @@ function thsExcel(){
   if(typeof XLSX==='undefined'){ showToast('Excel kütüphanesi yüklenemedi (internet gerekli)','error'); return; }
   const L=_thsListe(_opsToday());
   if(!L.length){ showToast('Listelenecek tahsis yok','error'); return; }
+  const km=akKuruluMu();
   const filtreTxt=[_thsFirmaF||'tüm firmalar',(_thsBasF||_thsBitF)?((_thsBasF?_fmtDateTR(_thsBasF):'…')+' – '+(_thsBitF?_fmtDateTR(_thsBitF):'…')):'bugün ve sonrası'].join(' · ');
   const aoa=[['DIOGENES TRAVEL — TAHSİS LİSTESİ'],[filtreTxt],[],
-    ['Başlangıç','Bitiş','Başlangıç Yeri','Tur','Görev','Program / Yapılacak İş','Firma','Araç','Plaka','Şoför','Şoför Tel','Pax','Rehber','Rehber Tel','Fiyat','Gönderim']]; // G-012: iç not sütunu kaldırıldı (belgeye çıkmaz)
-  L.forEach(t=>aoa.push([_thsGun(t.bas),_thsGun(t.bit),[t.basYer,t.basSaat].filter(Boolean).join(' · '),t.tur,t.gorev,t.prog,t.firma,t.arac,t.plaka,t.sofor,t.stel,+t.pax||'',t.reh,t.reh?_rehTelBul(t.reh):'',t.fiyat,t.gon==='✓'?'gönderildi':(t.gon==='YENI'?'GÖNDERİLMEDİ':'')]));
+    ['Başlangıç','Bitiş','Başlangıç Yeri','Tur','Görev','Program / Yapılacak İş','Firma','Araç','Plaka','Şoför','Şoför Tel','Pax','Rehber','Rehber Tel','Fiyat','Gönderim',...(km?['Başlangıç Sayacı','Bitiş Sayacı','İşin Km’si']:[])]]; // v1070: km sütunları yalnız araç takibi kuruluysa · G-012: iç not sütunu kaldırıldı (belgeye çıkmaz)
+  L.forEach(t=>aoa.push([_thsGun(t.bas),_thsGun(t.bit),[t.basYer,t.basSaat].filter(Boolean).join(' · '),t.tur,t.gorev,t.prog,t.firma,t.arac,t.plaka,t.sofor,t.stel,+t.pax||'',t.reh,t.reh?_rehTelBul(t.reh):'',t.fiyat,t.gon==='✓'?'gönderildi':(t.gon==='YENI'?'GÖNDERİLMEDİ':''),...(km?_kmExcel(t):[])]));
   aoa.push([]); aoa.push(['TOPLAM','','','','','','','','','',L.length+' tahsis araç']);
   const ws=XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols']=[21,21,16,14,16,30,14,16,11,14,13,6,16,13,9,13].map(w2=>({wch:w2}));
+  ws['!cols']=[21,21,16,14,16,30,14,16,11,14,13,6,16,13,9,13,...(km?[15,15,11]:[])].map(w2=>({wch:w2}));
   try{
-    const nC=16; ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:nC-1}},{s:{r:1,c:0},e:{r:1,c:nC-1}}];
+    const nC=km?19:16; ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:nC-1}},{s:{r:1,c:0},e:{r:1,c:nC-1}}];
     ws['!rows']=[{hpt:30},{hpt:16},null,{hpt:20}];
     _xsSatirStil(ws,0,nC,{fill:{fgColor:{rgb:_XSC.navy}}});
     _xsSet(ws,0,0,{font:{bold:true,sz:14,color:{rgb:_XSC.beyaz}},fill:{fgColor:{rgb:_XSC.navy}},alignment:{horizontal:'left',vertical:'center',indent:1}});
@@ -42005,11 +42059,11 @@ function _thsTekTablo(C){
   const durum=x=>x.gonDeg?'<span class="trc-bd r" data-gon-degisti="1" title="Araç firmaya gönderildikten / elle işaretlendikten sonra değişti — yeniden gönder, sonra yeniden işaretle">Gönderildikten sonra değişti</span>':x.gon==='YENI'?'<span class="trc-bd o" title="Firmaya henüz gönderilmedi">Gönderilmedi</span>':x.gon==='✓'?'<span class="trc-bd g">Gönderildi</span>':'<span class="sm">—</span>';
   const DIS={bitti:['bitti','Süzgecin tarih aralığından önce bitti'],ileride:['ileride','Süzgecin tarih aralığından sonra başlıyor'],suzgec:['süzgeç dışında','Firma süzgecine uymuyor']};
   const satir=x=>{ const bg=!!(x.bas&&x.bit&&x.bas<=bugun&&bugun<=x.bit);
-    return `<button type="button" class="ths-ar${bg?' bugun':''}${x.dis?' dis':''}" aria-expanded="${acikMi(x)?'true':'false'}" onclick="_thsDetayTog('${escJs(anh(x))}')" title="Ayrıntı ve işlemler"><span class="ths-ok" aria-hidden="true"></span><span class="ths-am">${_fmtDateTR(x.bas).slice(0,5)} → ${_fmtDateTR(x.bit).slice(0,5)}${(x.bas&&x.bit)?' · '+(_isoDiff(x.bas,x.bit)+1)+' gün':''} · ${esc(x.arac)} · ${x.plaka?esc(x.plaka):'<span class="ths-uy">plaka bekliyor</span>'}${x.sofor?' · '+esc(x.sofor):''}${x.firma?'':' · <span class="ths-uy">firma yok</span>'}</span></button>${akH(x.plaka)}${x.dis?` <span class="cp" data-dis="${x.dis}" title="${DIS[x.dis][1]}">${DIS[x.dis][0]}</span>`:''}`; };
+    return `<button type="button" class="ths-ar${bg?' bugun':''}${x.dis?' dis':''}" aria-expanded="${acikMi(x)?'true':'false'}" onclick="_thsDetayTog('${escJs(anh(x))}')" title="Ayrıntı ve işlemler"><span class="ths-ok" aria-hidden="true"></span><span class="ths-am">${_fmtDateTR(x.bas).slice(0,5)} → ${_fmtDateTR(x.bit).slice(0,5)}${(x.bas&&x.bit)?' · '+(_isoDiff(x.bas,x.bit)+1)+' gün':''} · ${esc(x.arac)} · ${x.plaka?esc(x.plaka):'<span class="ths-uy">plaka bekliyor</span>'}${x.sofor?' · '+esc(x.sofor):''}${x.firma?'':' · <span class="ths-uy">firma yok</span>'}</span></button>${akH(x.plaka)}${akKmH(x)}${x.dis?` <span class="cp" data-dis="${x.dis}" title="${DIS[x.dis][1]}">${DIS[x.dis][0]}</span>`:''}`; };
   const kv=(ad,v)=>v?`<span class="ths-kv"><i>${ad}</i>${v}</span>`:'';
   const bolumUyar=x=>x.bolumUyar?`<div style="font-size:.64rem;color:#b91c1c;font-weight:700" title="Sefer bölünmüş ama bu tahsis bir bölüme bağlı değil — pax ve rehber tüm seferden görünüyor">Bölüm seçilmedi <select onchange="thsBolumSet('${escJs(x.gid)}','${escJs(x.aid)}',this.value)" style="font-size:.66rem;padding:2px 4px;border:1.5px solid #fca5a5;border-radius:6px;font-family:inherit"><option value="">bölüm seç…</option>${x.bolumler.map(b=>`<option value="${b}">G${b}</option>`).join('')}</select></div>`:'';
   const islem=x=>`<button class="opt-is${window._thsEdit===anh(x)?' on':''}" ${yaz?'':'disabled'} onclick="thsEditAc('${escJs(x.gid)}','${escJs(x.aid)}')" title="Araç bilgilerini düzelt — rehberin ekranına düşer">Düzelt</button> <button class="opt-is" onclick="thsPrint('${escJs(x.gid)}','${escJs(x.aid)}')" title="Görev emri: isim listesi + yapılacak iş (yazdır / PDF)">Görev emri</button> <button class="opt-is" onclick="thsTekExcel('${escJs(x.gid)}','${escJs(x.aid)}')" title="Görev emri Excel">Excel</button>${x.firma?` <button class="opt-is" data-ths-elle ${yaz?'':'disabled'} onclick="thsElleGonderildi('${escJs(x.gid)}','${escJs(x.aid)}')" title="Görev emrini sistem dışından (WhatsApp, telefon) gönderdiysen işaretle — tarih-saat ve kim yazılır; araç sonradan değişirse uyarı çıkar">${x.gon==='✓'&&!x.gonDeg?'Yeniden işaretle':'Elle gönderildi'}</button>${x.gonElle?` <button class="opt-is" data-ths-elle-geri ${yaz?'':'disabled'} onclick="thsElleGeriAl('${escJs(x.gid)}','${escJs(x.aid)}')" title="Son elle işareti kaldırır">İşareti geri al</button>`:''}`:''} <button class="opt-is" onclick="trTahsisDosya('${escJs(x.gid)}')" title="Tur dosyasının Araçlar sekmesi">Dosya</button>${yaz?` <button class="opt-is sil" onclick="thsSil('${escJs(x.gid)}','${escJs(x.aid)}')">Sil</button>`:''}`;
-  const detay=x=>`<div class="ths-dty">${kv('Firma',esc(x.firma)||'<span class="ths-uy">firma yok</span>')}${kv('Şoför telefonu',esc(x.stel))}${kv('Başlar',esc([x.basYer,x.basSaat].filter(Boolean).join(' · ')))}${kv('Görev',esc(x.gorev))}${kv('Güzergâh',esc(x.prog))}${kv('İç not',esc(x.not))}</div><div class="ths-dis">${islem(x)}</div>`;
+  const detay=x=>`<div class="ths-dty">${kv('Firma',esc(x.firma)||'<span class="ths-uy">firma yok</span>')}${kv('Şoför telefonu',esc(x.stel))}${kv('Başlar',esc([x.basYer,x.basSaat].filter(Boolean).join(' · ')))}${kv('Görev',esc(x.gorev))}${kv('Güzergâh',esc(x.prog))}${kv('İç not',esc(x.not))}</div>${akKmDetayH(x)}<div class="ths-dis">${islem(x)}</div>`;
   const oz=x=>x.dis?'data-ths-dis':'data-ths'; // süzgeç dışı araç sayaçlara girmez → ayrı öz nitelik
   const ozel=!!(F.bas||F.bit), son30=F.bas===_isoAdd(bugun,-30)&&F.bit===bugun; const suzN=(ozel&&!son30?1:0)+(_thsFirmaF?1:0)+(F.reh?1:0);
   const seg=(ad,fn,on,tit)=>`<button type="button" role="radio" aria-checked="${on?'true':'false'}" class="${on?'on':''}" onclick="${fn}" title="${tit}">${ad}</button>`;
@@ -42021,7 +42075,7 @@ function _thsTekTablo(C){
         <button class="chip ${suzN||window._thsSuzAcik?'on':''}" id="thsSuzBtn" aria-expanded="${window._thsSuzAcik?'true':'false'}" onclick="_thsSuzAcKapa()">Süzgeç · ${suzN?suzN+' etkin':'tarih, firma, rehber'}</button>
         ${(F.bas||F.bit||F.reh||_thsFirmaF||window._thsYalniz)?`<button type="button" class="trg-bag" onclick="window._thsF={bas:'',bit:'',reh:''};_thsFirmaF='';_thsBasF='';_thsBitF='';window._thsYalniz=false;renderOpsTahsis()">Süzgeçleri temizle</button>`:''}
       </div>
-      <div class="otg-sag">${akTopluH(L.filter(t=>t.plaka&&t.bas&&t.bit&&t.bas<=bugun&&bugun<=t.bit).map(t=>t.plaka))}<button class="btn btn-outline btn-sm" onclick="thsExcel()" title="Süzgece göre tahsis listesini Excel olarak indirir">${_TR_IK('download')}Excel</button><button class="btn btn-outline btn-sm" onclick="trGonderimAc()" title="Aralıktaki transfer + tahsisleri firmaya paket halinde gönder">${_TR_IK('share')}Firmaya iş gönder</button></div>
+      <div class="otg-sag">${akTopluH(L.filter(t=>t.plaka&&t.bas&&t.bit&&t.bas<=bugun&&bugun<=t.bit).map(t=>t.plaka))}${akKmTopluH(S.flatMap(z=>z.kendi).concat(artan))}<button class="btn btn-outline btn-sm" onclick="thsExcel()" title="Süzgece göre tahsis listesini Excel olarak indirir">${_TR_IK('download')}Excel</button><button class="btn btn-outline btn-sm" onclick="trGonderimAc()" title="Aralıktaki transfer + tahsisleri firmaya paket halinde gönder">${_TR_IK('share')}Firmaya iş gönder</button></div>
     </div>
     ${window._thsSuzAcik?`<div class="otg-suz" id="thsSuzPanel"><label><span>Aralık başı</span><input type="date" value="${esc(V.fBas)}" onchange="_thsAralik(this.value,'${escJs(F.bit||V.fBit)}')"></label><label><span>Aralık sonu</span><input type="date" value="${esc(V.fBit)}" onchange="_thsAralik('${escJs(F.bas||V.fBas)}',this.value)"></label><label><span>Firma</span><select onchange="thsFiltre('firma',this.value)"><option value="">Hepsi</option>${firmalar.map(f=>`<option ${_thsFirmaF===f?'selected':''}>${esc(f)}</option>`).join('')}</select></label><label><span>Rehber</span><select onchange="_thsFSet('reh',this.value)"><option value="">Hepsi</option>${V.rehOpt.map(r=>`<option value="${esc(r)}"${F.reh===r?' selected':''}>${esc(r)}</option>`).join('')}</select></label><button class="btn btn-outline btn-sm" onclick="_thsSuzAcKapa()">Kapat</button></div>`:''}
     <div class="tdg-say" id="thsTekOzet"><span><b>${S.length}</b>tur</span><span><b>${L.length}</b>tahsis aracı</span><span><b>${gun}</b>gün</span><span class="${tahsissizN?'bad':''}"><b>${tahsissizN}</b>tahsissiz</span></div>`;
@@ -43284,6 +43338,164 @@ function trElleBarH(rows){ const A=(rows||[]).filter(r=>r&&r.grup&&String((_trGr
   const durum=deg?trGonDegistiTag():(hepsi?(son?`<span class="tge-ok">${son.yol==='elle'?'Elle gönderildi':'Gönderildi'} · ${esc(_trElleZaman(son))}${son.yol==='elle'&&_trElleKimAd(son)?' · '+esc(_trElleKimAd(son)):''}</span>`:'<span class="tge-ok">Gönderildi</span>'):(hic?'<span class="tge-yok">Taşımacıya gönderim kaydı yok</span>':'<span class="tge-yok">Bir bölümü gönderilmedi</span>'));
   const yaz=_trYazar(); const geri=F.length===1&&son&&son.yol==='elle'&&A.some(r=>(son.elleIds||[]).includes(r.id));
   return `<div class="tge" id="trElleBar"><span class="tge-d" id="trElleDurum">${durum}</span><span class="tge-b"><button type="button" class="btn btn-outline btn-sm" id="trElleBtn" ${yaz?'':'disabled'} onclick="trElleSecili()" title="Listeyi sistem dışından (WhatsApp, telefon) gönderdiysen işaretle: tarih-saat ve kim yazılır. Mesaj gönderilmez, dosya inmez.">${hepsi&&!deg?'Yeniden işaretle':'Elle gönderildi olarak işaretle'}</button>${geri?`<button type="button" class="btn btn-outline btn-sm" id="trElleGeri" ${yaz?'':'disabled'} onclick="trElleGeriAl('${escJs(F[0])}')" title="Son elle işareti kaldırır; bir önceki gönderim kaydı geçerli olur">İşareti geri al</button>`:''}</span></div>`; }
+// ═══ v1070 — İŞİN KİLOMETRESİ (Tahsisler): başlangıç otelinden çıkıştan bitiş oteline varışa kadar, aracın kendi sayacından ═══
+// Sunucudaki "arac-konum" parçası o günlerin DURAKLARINI verir; hangi durağın otel olduğuna burada karar verilir (kmHesap, SAF).
+// Otelin yeri bilinmiyorsa TAHMİN YOK: kullanıcı aracın duraklarından seçer, yer o otel için hatırlanır.
+// Yalnız düğmeye basınca sorulur ve yazılır; ekranı açmak ne sorar ne yazar. Görenler: "nerede?" ile aynı roller (akKuruluMu).
+// KAYIT YERİ (iki sekme birbirini ezmesin diye iş ve otel başına ayrı kayıt; ikisi de yedekte):
+//   araç km      getAracKm() → {id: tahsis id, gid, plaka,bas,bit,yerElle,basYer,bitYer,k0,k1,z0,z1,km,gunler,bos,ts,kim} · tur dosyasında DURMAZ, rehberin cihazına inmez
+//   tanımlar     t['aracYeri:'+ad]   = {ad,enlem,boylam,adres,ts,kim}
+const _KM_YAKIN=400;       // m — durak otelin kayıtlı yerine bu kadar yakınsa "otelde" sayılır
+const _KM_EN_COK_GUN=62;   // gün — tek işin en uzun süresi (sunucu parçasıyla aynı)
+const _KM_GERIYE=179;      // gün — araç takip servisi 180 günden eskisini vermez
+function _kmD(){ const D=_akDurum(); if(!D.km){ D.km={}; D.kmYok={}; D.kmSec={}; D.kmDeg={}; D.kmIste=new Set(); D.kmMesgul=new Set(); D.kmToplu=''; } return D; }
+const _kmAnh=x=>x.gid+'|'+x.aid;
+const _kmBellekAnh=x=>_akAnahtar(x.plaka)+'|'+x.bas+'|'+x.bit;
+const _kmSay=n=>Math.round(+n||0).toLocaleString('tr-TR');
+const _kmGunAy=t=>String(t||'').slice(8,10)+'.'+String(t||'').slice(5,7);
+const _kmZaman=t=>_kmGunAy(t)+' · '+String(t||'').slice(11,16);
+function _kmMetre(a,b){ const r=Math.PI/180, dE=(b.enlem-a.enlem)*r, dB=(b.boylam-a.boylam)*r; const h=Math.pow(Math.sin(dE/2),2)+Math.cos(a.enlem*r)*Math.cos(b.enlem*r)*Math.pow(Math.sin(dB/2),2); return 12742000*Math.asin(Math.min(1,Math.sqrt(h))); }
+const _kmAdlar=yer=>String(yer||'').split(' / ').map(s=>s.trim()).filter(Boolean); // yolcular iki otele dağılmışsa "A / B"
+function _kmYerAl(ad){ const y=(getTanimlar()||{})['aracYeri:'+_norm(ad)]; return (y&&typeof y.enlem==='number'&&typeof y.boylam==='number')?y:null; }
+// İşin güncel bilgisi, kayıttan. Tahsis yoksa null.
+function _kmIs(gid,aid){ const g=(getOpsGrup().gruplar||{})[gid], a=g&&(g.araclar||[]).find(x=>x.id===aid); if(!a) return null;
+  const bas=_pdate(a.bas)||''; return {gid,aid,plaka:a.plaka||'',bas,bit:_pdate(a.bit)||bas,basSaat:a.basSaat||'',yerElle:a.basYer||''}; }
+// Oteller rezervasyondan: bitiş = son günün gecesinin oteli. O gece otel yoksa BOŞ döner (tahmin yok, ekranda seçtirilir).
+function _kmOteller(is){ const g=(getOpsGrup().gruplar||{})[is.gid]||{}; let U=g.uyeler||[];
+  if(!U.length&&g.sefer) U=(getRezv()||[]).filter(r=>_opsRezvSayilir(r)&&r.pkgId===g.sefer.pkgId&&r.kalkis===g.sefer.kalkis).map(r=>({pkgId:r.pkgId,kalkis:r.kalkis,resno:r.voucher||''}));
+  return {basYer:is.yerElle||_thsBasOtel(U,is.bas),bitYer:_thsBitOtel(U,is.bit)}; }
+function _thsBitOtel(uyeler,bit){ try{ if(!bit||!(uyeler||[]).length) return ''; const say={};
+    uyeler.forEach(u=>{ const ks=_trRezvKartlar(u.pkgId,u.kalkis,u.resno); if(!ks.length) return; const o=(_trOtelSec(ks,'kapsayan',bit)||'').trim(); if(!o) return; const k=_norm(o); say[k]=say[k]||{ad:o,n:0}; say[k].n++; });
+    return Object.values(say).sort((a,b)=>b.n-a.n).slice(0,2).map(x=>x.ad).join(' / ');
+  }catch(e){ return ''; } }
+// SAF hesap. j: sunucunun yanıtı · o: {bas,bit,basSaat,basL,bitL:[{ad,yer}],sec:{bas,bit} (elle seçilen durağın varış zamanı),deg:'bas'|'bit'|'' (yeri değiştir),bitti,bugun}
+// Son gün bitiş oteline birden çok kez varılmışsa hangisi olduğu SORULUR (sor + cok).
+// Dönen tip: ok · yol (sürüyor) · bekle (araç otele varmadı) · sor {uc,ad,adaylar,kayitli} · bozuk · bos
+function kmHesap(j,o){
+  const D=(j&&j.duraklar)||[]; if(!D.length||!j.son) return {tip:'bos'}; if(j.sayacBozuk) return {tip:'bozuk'};
+  const sec=o.sec||{}, gunde=(d,g)=>d.varis.slice(0,10)<=g&&g<=d.cikis.slice(0,10);
+  const otelde=(d,L)=>L.some(y=>y.yer&&_kmMetre(d,y.yer)<=_KM_YAKIN);
+  const sor=(uc,L,ix,k0)=>{ const bos=L.find(y=>!y.yer); return {tip:'sor',uc,ad:(bos||L[0]||{}).ad||'',kayitli:!!L.length&&!bos,adaylar:ix.map(i=>({varis:D[i].varis,saat:(t=>(t.slice(0,10)===o[uc]?'':_kmGunAy(t)+' ')+t.slice(11,16))(uc==='bas'?D[i].cikis:D[i].varis),yer:D[i].yer||'adres yok',km:k0==null?null:D[i].sayacVaris-k0}))}; };
+  // başlangıç: ilk gün otelden çıkış (başlangıç saati yazılıysa ondan yarım saat öncesinden sonraki ilk çıkış)
+  const ix0=D.map((d,i)=>i).filter(i=>gunde(D[i],o.bas)); let b=-1;
+  if(o.deg!=='bas'&&sec.bas) b=D.findIndex(d=>d.varis===sec.bas);
+  if(b<0){ if(o.deg==='bas'||!o.basL.length||o.basL.some(y=>!y.yer)) return sor('bas',o.basL,ix0,null);
+    const A=ix0.filter(i=>otelde(D[i],o.basL)); if(!A.length) return (!o.bitti&&o.bugun===o.bas)?{tip:'bekle'}:sor('bas',o.basL,ix0,null);
+    const m=/^(\d\d?):(\d\d)$/.exec(o.basSaat||''); let sinir=''; if(m){ const dk=Math.max(0,+m[1]*60+(+m[2])-30); sinir=o.bas+'T'+('0'+Math.floor(dk/60)).slice(-2)+':'+('0'+dk%60).slice(-2); }
+    b=sinir?(A.find(i=>D[i].cikis>=sinir)):A[0]; if(b==null) b=A[A.length-1]; }
+  const k0=D[b].sayacCikis, z0=D[b].cikis; let k1,z1,y1='';
+  if(o.bitti){ const ix1=D.map((d,i)=>i).filter(i=>i>b&&gunde(D[i],o.bit)); let e=-1;
+    if(o.deg!=='bit'&&sec.bit) e=D.findIndex((d,i)=>i>b&&d.varis===sec.bit);
+    if(e<0){ if(o.deg==='bit'||!o.bitL.length||o.bitL.some(y=>!y.yer)) return sor('bit',o.bitL,ix1,k0);
+      const A=ix1.filter(i=>otelde(D[i],o.bitL)); if(!A.length) return sor('bit',o.bitL,ix1,k0); 
+      // aynı gelişin parçaları (otelin önünde yer değiştirme, 1 km'den az) tek varış; geceden kalma durak varış sayılmaz
+      const Z=A.filter((i,n)=>!n||D[i].sayacVaris-D[A[n-1]].sayacCikis>=1), V=Z.filter(i=>D[i].varis.slice(0,10)===o.bit);
+      if(V.length>1) return Object.assign(sor('bit',o.bitL,V,k0),{cok:V.length}); e=(V.length?V:Z).pop(); }
+    k1=D[e].sayacVaris; z1=D[e].varis; y1=D[e].yer; }
+  else { k1=j.son.sayac; z1=j.son.zaman; y1=j.son.yer; }
+  const G=new Map((j.gunler||[]).map(g=>[g.gun,g])), gunler=[]; let on=k0; const sonGun=z1.slice(0,10);
+  for(let g=z0.slice(0,10),n=0;g<=sonGun&&n<70;g=_isoAdd(g,1),n++){ const x=G.get(g), s=g===sonGun?k1:Math.min(k1,x?x.son:on); gunler.push([g,Math.max(0,Math.round(s-k0)-Math.round(on-k0))]); on=Math.max(on,s); }
+  const ilk=G.get(o.bas), son=G.get(o.bit);
+  return {tip:o.bitti?'ok':'yol',k0,k1,z0,z1,km:Math.max(0,Math.round(k1-k0)),gunler,yer0:D[b].yer||'',yer1:y1||'',bos:[ilk?Math.max(0,Math.round(k0-ilk.ilk)):0,(o.bitti&&son)?Math.max(0,Math.round(son.son-k1)):0]};
+}
+function kmSil(aid){ const L=getAracKm(); if(L.some(k=>k&&k.id===aid)) setAracKm(L.filter(k=>!k||k.id!==aid)); }
+// Bellekteki döküm. İş SÜRERKEN alınmış döküm, iş bitince yarımdır → yok sayılır, yeniden sorulur
+function _kmDokum(is){ const m=_kmD().km[_kmBellekAnh(is)]; return (m&&(m.bitti||is.bit>=_opsToday()))?m:null; }
+function _kmKayit(gid,aid){ const k=getAracKm().find(x=>x&&x.id===aid); return (k&&typeof k.km==='number')?k:null; }
+function _kmAyniIs(k,is){ return _akAnahtar(k.plaka)===_akAnahtar(is.plaka)&&k.bas===is.bas&&k.bit===is.bit&&_norm(k.yerElle||'')===_norm(is.yerElle||''); }
+// Satırın durumu. tip: '' (gösterme) · al · degisti · yok · eski · hesap tipleri (ok / yol / bekle / sor / bozuk / bos). kayitli: kayıttan geldi
+function _kmDurum(x){
+  if(!akKuruluMu()) return {tip:''}; const is=_kmIs(x.gid,x.aid), bugun=_opsToday(); if(!is||!is.plaka||!is.bas||is.bas>bugun) return {tip:''};
+  const D=_kmD(), a=_kmAnh(is), k=_kmKayit(is.gid,is.aid), ayni=!!k&&_kmAyniIs(k,is), deg=D.kmDeg[a]||'';
+  if(ayni&&!deg) return Object.assign({},k,{tip:'ok',kayitli:true,is});
+  if(_isoDiff(is.bas,is.bit)+1>_KM_EN_COK_GUN) return {tip:'uzun',is};
+  const m=_kmDokum(is);
+  if(!m||!D.kmIste.has(a)){ if(D.kmYok[_akAnahtar(is.plaka)]) return {tip:'yok',is}; if(is.bas<_isoAdd(bugun,-_KM_GERIYE)) return {tip:'eski',is}; return {tip:k?'degisti':'al',eskiKm:k?k.km:null,is}; }
+  if(m.eski) return {tip:'eski',is};
+  const O=_kmOteller(is), L=yer=>_kmAdlar(yer).map(ad=>({ad,yer:_kmYerAl(ad)}));
+  return Object.assign(kmHesap(m,{bas:is.bas,bit:is.bit,basSaat:is.basSaat,basL:L(O.basYer),bitL:L(O.bitYer),sec:D.kmSec[a],deg,bitti:is.bit<bugun,bugun}),O,{is});
+}
+// Çip / düğme
+const _KM_CIP={yok:['yok','bu plaka takipte yok'],eski:['yok','180 gün geçti, km alınamaz'],uzun:['yok','62 günden uzun iş, km alınamaz'],bozuk:['yok','sayaç tutmuyor, km yazılmadı'],bos:['yok','o günlerin takip verisi yok'],bekle:['kapali','araç başlangıç oteline varmadı']};
+function akKmH(x){
+  const d=_kmDurum(x); if(!d.tip) return ''; const a=_kmAnh(x), D=_kmD(), oz=`data-akkm="${esc(a)}"`;
+  if(D.kmMesgul.has(a)) return ` <button type="button" class="ak-kmb" ${oz} disabled>km alınıyor…</button>`;
+  if(d.tip==='al'||d.tip==='degisti') return ` <button type="button" class="ak-kmb" ${oz} onclick="event.stopPropagation();akKmSor(this.dataset.akkm)" title="${d.tip==='degisti'?'Km alındıktan sonra plaka, tarih ya da başlangıç yeri değişti (eski kayıt '+_kmSay(d.eskiKm)+' km)':'Aracın sayacından işin kilometresini al'}">${d.tip==='degisti'?'iş değişti, km’yi yeniden al':'km’yi al'}</button>`;
+  let s='', tx=''; if(d.tip==='ok') tx=_kmSay(d.km)+' km'; else if(d.tip==='yol'){ s=' kapali'; tx='şu ana kadar '+_kmSay(d.km)+' km'; }
+  else if(d.tip==='sor'){ s=' yok'; tx=D.kmDeg[a]?(d.uc==='bas'?'başlangıç':'bitiş')+' yerini seçin':d.cok?'otele '+d.cok+' kez vardı, seçin':(d.uc==='bas'?'başlangıç':'bitiş')+' oteli bulunamadı, seçin'; } else { s=' '+_KM_CIP[d.tip][0]; tx=_KM_CIP[d.tip][1]; }
+  return ` <button type="button" class="ak-kmc${s}" ${oz} onclick="event.stopPropagation();_thsDetayTog(this.dataset.akkm)" title="Ayrıntı: sayaçlar, gün gün km">${esc(tx)}</button>`;
+}
+// Satırın açılan ayrıntısı
+function akKmDetayH(x){ if(!akKuruluMu()) return ''; return `<div class="ak-kmd" data-akkmd="${esc(_kmAnh(x))}">${_kmDetayIc(x)}</div>`; }
+function _kmDetayIc(x){
+  const d=_kmDurum(x), a=_kmAnh(x), D=_kmD(); if(!d.tip||d.tip==='al'||d.tip==='degisti') return '';
+  const kutu=(ad,k,yer,z)=>`<div class="ak-kk"><i>${ad}</i><b>${_kmSay(k)}</b><small>${esc(yer)}<br>${_kmZaman(z)}</small></div>`;
+  if(d.tip==='sor'){ const bas=d.uc==='bas', yaz=_trYazar();
+    return `<div class="ak-kms"><i>${bas?'Başlangıç':'Bitiş'} oteli: ${esc(d.ad)||'rezervasyondan bulunamadı'}</i><strong>${d.cok?'Araç son gün bu otele '+d.cok+' kez vardı. ':d.ad?(d.kayitli?(D.kmDeg[a]?'':'Araç o gün bu otelin kayıtlı yerinde durmadı. '):'Otelin yeri kayıtlı değil. '):''}${bas?'Araç ilk gün işe nereden başladı?':d.cok?'İş hangisinde bitti?':'Araç son gün nerede bıraktı?'}</strong>
+      ${d.adaylar.length?`<div class="ak-kmsec">${d.adaylar.map(y=>`<button type="button" class="btn btn-outline btn-sm" onclick="akKmSec('${escJs(a)}','${d.uc}','${escJs(y.varis)}')">${esc(y.yer)}<small>${bas?'çıkış ':'varış '}${y.saat}${y.km!=null?' · '+_kmSay(y.km)+' km':''}</small></button>`).join('')}</div>`:'<p class="ak-kma">Araç o gün hiçbir yerde durmamış görünüyor.</p>'}
+      ${d.ad&&!d.cok&&yaz&&d.adaylar.length?`<label class="ak-kma"><input type="checkbox" data-akkmh="${esc(a)}" ${d.kayitli?'':'checked'}> Bu yeri ${esc(d.ad)} için hatırla, bir daha sorma</label>`:''}
+      ${D.kmDeg[a]?`<button type="button" class="opt-is" onclick="akKmDeg('${escJs(a)}','')">Vazgeç</button>`:''}</div>`; }
+  if(d.tip!=='ok'&&d.tip!=='yol') return `<p class="ak-kma">${{yok:'Araç takip servisinde bu plaka yok. Plaka yanlış yazılmış olabilir ya da araç SEVGİ’nin takip sisteminde değildir.',eski:'Araç takip servisi 180 günden eski günleri vermiyor. Bu işin km’si zamanında alınmamış.',uzun:'Bu iş 62 günden uzun yazılmış. Tarihleri kontrol edin; doğruysa işi parçalara bölmeden km alınamaz.',bozuk:'Aracın sayacı bu günlerde geri gitmiş ya da gidilen yolla uyuşmuyor. Yanlış km yazmamak için kayıt yapılmadı.',bos:'Araç takip servisinde bu plakanın o günlere ait kaydı yok.',bekle:'Araç bugün başlangıç otelinde henüz durmadı.'}[d.tip]}</p>`;
+  const yol=d.tip==='yol', G=d.gunler||[], enc=Math.max(1,...G.map(g=>g[1])), bos=d.bos||[0,0];
+  return `<div class="ak-km3">${kutu('Başlangıç sayacı',d.k0,d.basYer||d.yer0,d.z0)}${kutu(yol?'Şu anki sayaç':'Bitiş sayacı',d.k1,yol?(d.yer1||'yolda'):(d.bitYer||d.yer1),d.z1)}<div class="ak-kk ana"><i>${yol?'Şu ana kadar':'İşin km’si'}</i><b>${_kmSay(d.km)} km</b><small>${G.length} gün, günde ortalama ${_kmSay(d.km/Math.max(1,G.length))} km</small></div></div>
+    <div class="ak-kmg">${G.map(g=>`<div><span>${_kmGunAy(g[0])}</span><u style="width:${Math.round(g[1]/enc*100)}%"></u><span>${_kmSay(g[1])} km</span></div>`).join('')}</div>
+    ${bos[0]||bos[1]?`<p class="ak-kma">Boş km (işe katılmaz): ${[bos[0]?'otele gelene kadar '+_kmSay(bos[0])+' km':'',bos[1]?'otelden sonra '+_kmSay(bos[1])+' km':''].filter(Boolean).join(', ')}</p>`:''}
+    ${!yol&&!d.kayitli?`<p class="ak-kma">${_trYazar()?'Henüz kaydedilmedi.':'Yalnız görüntüleme yetkiniz var, km kaydedilmedi.'}</p>`:''}
+    ${!yol&&d.kayitli&&_trYazar()?`<div class="ths-dis"><button type="button" class="opt-is" onclick="akKmDeg('${escJs(a)}','bit')">Bitiş yerini değiştir</button><button type="button" class="opt-is" onclick="akKmDeg('${escJs(a)}','bas')">Başlangıç yerini değiştir</button></div>`:''}`;
+}
+// Üstteki toplu düğme: ekrandaki bitmiş ve km'si alınmamış işler
+function akKmTopluH(satirlar){ if(!akKuruluMu()||!_trYazar()) return ''; const D=_kmD(), bugun=_opsToday(); D.kmSatir=[...new Set((satirlar||[]).filter(x=>x.plaka&&x.bit&&x.bit<bugun).map(_kmAnh))]; return _kmTopluIc(); }
+function _kmBekleyen(){ return (_kmD().kmSatir||[]).filter(a=>{ const p=a.split('|'), t=_kmDurum({gid:p[0],aid:p[1]}).tip; return t==='al'||t==='degisti'; }); }
+function _kmTopluIc(){ const D=_kmD(); if(!(D.kmSatir||[]).length) return ''; const n=D.kmToplu?0:_kmBekleyen().length;
+  return `<button type="button" class="btn btn-outline btn-sm ak-toplu" id="akKmTopluBtn" ${n?'':'disabled'} onclick="akKmToplu()" title="Ekrandaki bitmiş işlerin km’sini aracın sayacından alır ve kaydeder">${D.kmToplu||('Biten işlerin km’sini al'+(n?' · '+n:''))}</button>`; }
+async function akKmToplu(){ const D=_kmD(); if(D.kmToplu) return; const L=_kmBekleyen(), S={ok:0,sor:0,yok:0,hata:0,diger:0}; if(!L.length) return; let art=0, kes=false;
+  try{ for(let i=0;i<L.length;i++){ D.kmToplu='Km alınıyor · '+(i+1)+' / '+L.length; const t=await akKmSor(L[i],true); S[t in S?t:'diger']++; art=t==='hata'?art+1:0; if(art>=3){ kes=i<L.length-1; break; } } // sorunlu iş ötekileri durdurmaz; art arda üç hata = servis kapalı
+  }finally{ D.kmToplu=''; _kmYaz(); }
+  const tx=[S.ok?S.ok+' işin km’si kaydedildi':'',S.sor?S.sor+' işte yer seçilecek':'',S.yok?S.yok+' plaka takipte yok':'',S.diger?S.diger+' işin km’si alınamadı':'',S.hata?S.hata+' işte araç takip servisi yanıt vermedi'+(kes?', kalanlar için yeniden basın':''):''].filter(Boolean).join(' · ');
+  if(tx) showToast(tx,S.hata?'error':(S.ok?'success':'info'),6000); }
+// Km'yi sor (tek iş). Dönen: sonuç tipi | 'hata'
+async function akKmSor(anh,toplu){
+  const D=_kmD(), p=String(anh).split('|'), is=_kmIs(p[0],p[1]); if(!akKuruluMu()||!is||!is.plaka) return 'hata'; if(D.kmMesgul.has(anh)) return 'mesgul'; if(_isoDiff(is.bas,is.bit)+1>_KM_EN_COK_GUN) return 'uzun';
+  const ba=_kmBellekAnh(is), v=_kmDokum(is), bitti=is.bit<_opsToday();
+  if(!(v&&(bitti||Date.now()-v.alindi<_AK_BEKLE))){ D.kmMesgul.add(anh); _kmYaz(); let j=null;
+    try{ const r=await sb.functions.invoke('arac-konum',{body:{km:{plaka:is.plaka,bas:is.bas,bit:is.bit}}}); if(r&&!r.error&&r.data&&typeof r.data==='object') j=r.data; }catch(e){} finally{ D.kmMesgul.delete(anh); }
+    if(!j||j.hata||!j.km){ _kmYaz(); if(!toplu) showToast('Araç takip servisi yanıt vermedi, biraz sonra yeniden deneyin','error'); return 'hata'; }
+    if(!j.km.bulundu){ D.kmYok[_akAnahtar(is.plaka)]=true; _kmYaz(); return 'yok'; }
+    D.km[ba]=Object.assign({alindi:Date.now(),bitti},j.km); }
+  D.kmIste.add(anh); return _kmBitir(anh);
+}
+// Düğmesine basılmış bir işin sonucu hazırsa kaydeder. Dönen: sonuç tipi
+function _kmBitir(anh){ const p=anh.split('|'), x={gid:p[0],aid:p[1]}; const d=_kmDurum(x); if(d.tip==='ok'&&!d.kayitli) _kmKaydet(d); _kmYaz(); return d.tip; }
+function _kmKaydet(d){ if(!_trYazar()) return false; const is=d.is, S=getOpsGrup(), g=(S.gruplar||{})[is.gid]; if(!g||!(g.araclar||[]).some(a=>a.id===is.aid)) return false;
+  const k={id:is.aid,gid:is.gid,plaka:is.plaka,bas:is.bas,bit:is.bit,yerElle:is.yerElle,basYer:d.basYer||d.yer0,bitYer:d.bitYer||d.yer1,k0:d.k0,k1:d.k1,z0:d.z0,z1:d.z1,km:d.km,gunler:d.gunler,bos:d.bos,ts:Date.now(),kim:_rzTasiKim()};
+  const L=getAracKm().slice(), i=L.findIndex(x=>x&&x.id===is.aid); if(i>=0) L[i]=k; else L.push(k); setAracKm(L); return true; }
+// Durak seçimi (uc: 'bas' | 'bit'). "Hatırla" işaretliyse yer o otelin adıyla saklanır; aynı oteli bekleyen, km'si istenmiş öbür işler de tamamlanır.
+function akKmSec(anh,uc,varis){ const D=_kmD(), p=anh.split('|'), d=_kmDurum({gid:p[0],aid:p[1]}); if(d.tip!=='sor'||d.uc!==uc) return;
+  const m=D.km[_kmBellekAnh(d.is)], du=((m&&m.duraklar)||[]).find(z=>z.varis===varis); if(!du) return;
+  const kutu=[...document.querySelectorAll('[data-akkmh]')].find(e=>e.dataset.akkmh===anh), hatirla=!!(kutu&&kutu.checked&&d.ad&&_trYazar());
+  if(hatirla){ const t=getTanimlar(); t['aracYeri:'+_norm(d.ad)]={ad:d.ad,enlem:du.enlem,boylam:du.boylam,adres:du.yer||'',ts:Date.now(),kim:_rzTasiKim()}; setTanimlar(t); }
+  D.kmSec[anh]=Object.assign({},D.kmSec[anh],{[uc]:varis});
+  if(D.kmDeg[anh]){ delete D.kmDeg[anh]; const y=_kmHamHesap(anh); if(y&&y.tip==='ok') _kmKaydet(y); } // "yerini değiştir": eski kaydın yerine geçer
+  _kmBitir(anh); if(hatirla) [...D.kmIste].forEach(a=>{ if(a!==anh) _kmBitir(a); });
+}
+// Kayıt dursa da bellekteki dökümden yeniden hesap
+function _kmHamHesap(anh){ const D=_kmD(), p=anh.split('|'), is=_kmIs(p[0],p[1]), m=is&&_kmDokum(is); if(!m) return null; const O=_kmOteller(is), L=yer=>_kmAdlar(yer).map(ad=>({ad,yer:_kmYerAl(ad)})), b=_opsToday();
+  return Object.assign(kmHesap(m,{bas:is.bas,bit:is.bit,basSaat:is.basSaat,basL:L(O.basYer),bitL:L(O.bitYer),sec:D.kmSec[anh],bitti:is.bit<b,bugun:b}),O,{is}); }
+async function akKmDeg(anh,uc){ const D=_kmD(); if(!uc){ delete D.kmDeg[anh]; _kmYaz(); return; } if(!_trYazar()) return;
+  const p=anh.split('|'), is=_kmIs(p[0],p[1]); if(!is) return; if(is.bas<_isoAdd(_opsToday(),-_KM_GERIYE)){ showToast('180 gün geçti, aracın durakları artık alınamıyor','error'); return; }
+  const k=_kmKayit(is.gid,is.aid); D.kmSec[anh]=Object.assign({},D.kmSec[anh]);
+  const t=await akKmSor(anh); if(['hata','yok','mesgul','uzun'].includes(t)) return; const m=D.km[_kmBellekAnh(is)]; if(!m||m.eski) return;
+  // değişmeyen uç, kayıttaki sayacından bulunur (yeniden sorulmaz)
+  if(k){ const o=uc==='bas'?'bit':'bas', du=(m.duraklar||[]).find(z=>o==='bas'?z.cikis===k.z0:z.varis===k.z1); if(du) D.kmSec[anh][o]=du.varis; }
+  D.kmDeg[anh]=uc; _kmYaz(); }
+// Ekrandaki km çipleri, ayrıntılar ve toplu düğme YERİNDE yenilenir (liste yeniden çizilmez; açık form bozulmaz)
+function _kmYaz(){ try{ const x=a=>{ const p=a.split('|'); return {gid:p[0],aid:p[1]}; };
+    document.querySelectorAll('[data-akkm]').forEach(el=>{ const t=document.createElement('span'); t.innerHTML=akKmH(x(el.dataset.akkm)).trim(); if(t.firstElementChild) el.replaceWith(t.firstElementChild); else el.remove(); });
+    document.querySelectorAll('[data-akkmd]').forEach(el=>{ el.innerHTML=_kmDetayIc(x(el.dataset.akkmd)); });
+    const b=document.getElementById('akKmTopluBtn'); if(b){ const t=document.createElement('span'); t.innerHTML=_kmTopluIc(); if(t.firstElementChild) b.replaceWith(t.firstElementChild); }
+  }catch(e){ try{ _hataKaydet('ARAÇ-KM',String(e&&e.message||e)); }catch(z){} } }
+// Excel: başlangıç sayacı, bitiş sayacı, işin km'si (yalnız kayıtlı km; yoksa boş)
+function _kmExcel(x){ const d=_kmDurum(x); return d.tip==='ok'&&d.kayitli?[Math.round(d.k0),Math.round(d.k1),d.km]:['','','']; }
 // ═══ v1050: TRANSFER GÜVENLİĞİ — uçuş değişince aracın kalması, "değişti, yeniden gönder", alışın uçuşa 3 saatten az kalması ═══
 // Uyarılar transfer satırının altında tek kalıp şerittir (trUyariH). Taşımacıya hiçbir şey kendiliğinden gitmez; şeritteki düğme yalnız gönderim penceresini açar.
 
